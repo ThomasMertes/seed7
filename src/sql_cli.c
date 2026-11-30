@@ -838,7 +838,7 @@ static void closePreparedStmt (sqlStmtType sqlStatement)
       FREE_TABLE(preparedStmt->param_array, bindDataRecordCli, preparedStmt->param_array_size);
     } /* if */
     if (preparedStmt->result_descr_array != NULL) {
-      FREE_TABLE(preparedStmt->result_descr_array, resultDataRecordCli, preparedStmt->result_array_size);
+      FREE_TABLE(preparedStmt->result_descr_array, resultDescrRecord, preparedStmt->result_array_size);
     } /* if */
     freePrefetched(preparedStmt);
     freeFetchData(preparedStmt, &preparedStmt->fetchRecord);
