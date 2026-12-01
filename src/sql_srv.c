@@ -208,8 +208,9 @@ static boolType createConnectionString (connectDataType connectData,
         connectionStringLength += 1 + STRLEN(pwdKey) + connectData->pwdLength;
       } /* if */
 
-      if (unlikely(connectionStringLength > SHRT_MAX ||
-                   !ALLOC_SQLWSTRI(connectionString, connectionStringLength))) {
+      if (unlikely(connectionStringLength > SHRT_MAX)) {
+        *err_info = RANGE_ERROR;
+      } else if (unlikely(!ALLOC_SQLWSTRI(connectionString, connectionStringLength))) {
         *err_info = MEMORY_ERROR;
       } else {
         connectData->connectionString = connectionString;
