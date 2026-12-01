@@ -538,23 +538,23 @@ databaseType sqlOpenOdbc (const const_striType driver,
       logError(printf("sqlOpenOdbc: findDll() failed\n"););
       err_info = DATABASE_ERROR;
       database = NULL;
-    } else if (unlikely((connectData.driverW = stri_to_sqlwstri(driver,
+    } else if (unlikely((connectData.driverW = getQuotedSqlWStri(driver,
                              &connectData.driverW_length, &err_info)) == NULL)) {
       database = NULL;
     } else {
-      connectData.serverW = stri_to_sqlwstri(server, &connectData.serverW_length, &err_info);
+      connectData.serverW = getQuotedSqlWStri(server, &connectData.serverW_length, &err_info);
       if (unlikely(connectData.serverW == NULL)) {
         database = NULL;
       } else {
-        connectData.dbNameW = stri_to_sqlwstri(dbName, &connectData.dbNameW_length, &err_info);
+        connectData.dbNameW = getQuotedSqlWStri(dbName, &connectData.dbNameW_length, &err_info);
         if (unlikely(connectData.dbNameW == NULL)) {
           database = NULL;
         } else {
-          connectData.userW = stri_to_sqlwstri(user, &connectData.userW_length, &err_info);
+          connectData.userW = getQuotedSqlWStri(user, &connectData.userW_length, &err_info);
           if (unlikely(connectData.userW == NULL)) {
             database = NULL;
           } else {
-            connectData.passwordW = stri_to_sqlwstri(password, &connectData.passwordW_length, &err_info);
+            connectData.passwordW = getQuotedSqlWStri(password, &connectData.passwordW_length, &err_info);
             if (unlikely(connectData.passwordW == NULL)) {
               database = NULL;
             } else {
@@ -571,7 +571,11 @@ databaseType sqlOpenOdbc (const const_striType driver,
                 if (unlikely(err_info != OKAY_NO_ERROR)) {
                   database = NULL;
                 } else {
-                  if (connectData.driverW_length == 0 && connectData.serverW_length == 0) {
+                  if (connectData.driverW_length == 0 &&
+                      connectData.serverW_length == 0 &&
+                      connectData.dbNameW[0] != '{' &&
+                      connectData.userW[0] != '{' &&
+                      connectData.passwordW[0] != '{') {
                     logMessage(printf("sqlOpenOdbc: SQLConnectW(" FMT_U_MEM
                                       ", %s%s%s, " FMT_U_MEM,
                                       (memSizeType) sql_connection,
@@ -613,15 +617,15 @@ databaseType sqlOpenOdbc (const const_striType driver,
                   } /* if */
                 } /* if */
               } /* if */
-              UNALLOC_SQLWSTRI(connectData.passwordW, password);
+              UNALLOC_SQLWSTRI(connectData.passwordW, connectData.passwordW_length);
             } /* if */
-            UNALLOC_SQLWSTRI(connectData.userW, user);
+            UNALLOC_SQLWSTRI(connectData.userW, connectData.userW_length);
           } /* if */
-          UNALLOC_SQLWSTRI(connectData.dbNameW, dbName);
+          UNALLOC_SQLWSTRI(connectData.dbNameW, connectData.dbNameW_length);
         } /* if */
-        UNALLOC_SQLWSTRI(connectData.serverW, server);
+        UNALLOC_SQLWSTRI(connectData.serverW, connectData.serverW_length);
       } /* if */
-      UNALLOC_SQLWSTRI(connectData.driverW, driver);
+      UNALLOC_SQLWSTRI(connectData.driverW, connectData.driverW_length);
     } /* if */
     if (unlikely(err_info != OKAY_NO_ERROR)) {
       raise_error(err_info);
