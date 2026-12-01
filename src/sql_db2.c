@@ -246,33 +246,36 @@ static databaseType doOpenDb2 (connectDataType connectData, errInfoType *err_inf
       } else {
         returnCode = SQL_ERROR;
       } /* if */
-      if (err_info == OKAY_NO_ERROR &&
-          returnCode != SQL_SUCCESS &&
-          returnCode != SQL_SUCCESS_WITH_INFO) {
-        returnCode = SQLDriverConnectW(sql_connection,
-                                       NULL, /* GetDesktopWindow(), */
-                                       (SQLWCHAR *) connectData->connectionString,
-                                       (SQLSMALLINT) connectData->connectionStringLength,
-                                       NULL, /* outConnectionString */
-                                       0,
-                                       &outConnectionStringLength,
-                                       SQL_DRIVER_NOPROMPT);
-      } /* if */
-      if (returnCode != SQL_SUCCESS &&
-          returnCode != SQL_SUCCESS_WITH_INFO) {
-        if (connectData->hostnameLength != 0 ||
-            connectData->port != 0) {
-          setDbErrorMsg("sqlOpenDb2", "SQLDriverConnect",
-                        SQL_HANDLE_DBC, sql_connection);
-          logError(printf("sqlOpenDb2: SQLDriverConnect:\n%s\n",
-                          dbError.message););
-        } /* if */
-        *err_info = DATABASE_ERROR;
-        SQLFreeHandle(SQL_HANDLE_DBC, sql_connection);
-        SQLFreeHandle(SQL_HANDLE_ENV, sql_environment);
+      if (unlikely(err_info != OKAY_NO_ERROR)) {
         database = NULL;
       } else {
-        database = createDbRecord(sql_environment, sql_connection, DB_CATEGORY_DB2, err_info);
+        if (returnCode != SQL_SUCCESS &&
+            returnCode != SQL_SUCCESS_WITH_INFO) {
+          returnCode = SQLDriverConnectW(sql_connection,
+                                         NULL, /* GetDesktopWindow(), */
+                                         (SQLWCHAR *) connectData->connectionString,
+                                         (SQLSMALLINT) connectData->connectionStringLength,
+                                         NULL, /* outConnectionString */
+                                         0,
+                                         &outConnectionStringLength,
+                                         SQL_DRIVER_NOPROMPT);
+        } /* if */
+        if (returnCode != SQL_SUCCESS &&
+            returnCode != SQL_SUCCESS_WITH_INFO) {
+          if (connectData->hostnameLength != 0 ||
+              connectData->port != 0) {
+            setDbErrorMsg("sqlOpenDb2", "SQLDriverConnect",
+                          SQL_HANDLE_DBC, sql_connection);
+            logError(printf("sqlOpenDb2: SQLDriverConnect:\n%s\n",
+                            dbError.message););
+          } /* if */
+          *err_info = DATABASE_ERROR;
+          SQLFreeHandle(SQL_HANDLE_DBC, sql_connection);
+          SQLFreeHandle(SQL_HANDLE_ENV, sql_environment);
+          database = NULL;
+        } else {
+          database = createDbRecord(sql_environment, sql_connection, DB_CATEGORY_DB2, err_info);
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("doOpenDb2 --> " FMT_U_MEM " (err_info=%d)\n",

@@ -579,22 +579,25 @@ databaseType sqlOpenOdbc (const const_striType driver,
                   } else {
                     returnCode = SQL_ERROR;
                   } /* if */
-                  if ((err_info == OKAY_NO_ERROR &&
-                       returnCode != SQL_SUCCESS &&
-                       returnCode != SQL_SUCCESS_WITH_INFO) &&
-                      !driverConnect(&connectData, sql_connection, sql_environment)) {
-                    setDbErrorMsg("sqlOpenOdbc", "SQLConnect",
-                                  SQL_HANDLE_DBC, sql_connection);
-                    logError(printf("sqlOpenOdbc: SQLConnect:\n%s\n",
-                                    dbError.message);
-                             listDrivers(&connectData, sql_connection, sql_environment);
-                             listDataSources(sql_environment););
-                    err_info = DATABASE_ERROR;
-                    SQLFreeHandle(SQL_HANDLE_DBC, sql_connection);
-                    SQLFreeHandle(SQL_HANDLE_ENV, sql_environment);
+                  if (unlikely(err_info != OKAY_NO_ERROR)) {
                     database = NULL;
                   } else {
-                    database = createDbRecord(sql_environment, sql_connection, DB_CATEGORY_ODBC, &err_info);
+                    if ((returnCode != SQL_SUCCESS &&
+                         returnCode != SQL_SUCCESS_WITH_INFO) &&
+                        !driverConnect(&connectData, sql_connection, sql_environment)) {
+                      setDbErrorMsg("sqlOpenOdbc", "SQLConnect",
+                                    SQL_HANDLE_DBC, sql_connection);
+                      logError(printf("sqlOpenOdbc: SQLConnect:\n%s\n",
+                                      dbError.message);
+                               listDrivers(&connectData, sql_connection, sql_environment);
+                               listDataSources(sql_environment););
+                      err_info = DATABASE_ERROR;
+                      SQLFreeHandle(SQL_HANDLE_DBC, sql_connection);
+                      SQLFreeHandle(SQL_HANDLE_ENV, sql_environment);
+                      database = NULL;
+                    } else {
+                      database = createDbRecord(sql_environment, sql_connection, DB_CATEGORY_ODBC, &err_info);
+                    } /* if */
                   } /* if */
                 } /* if */
               } /* if */
