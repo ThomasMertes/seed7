@@ -6214,6 +6214,7 @@ static sqlStmtType doPrepare (databaseType database,
                             SQL_HANDLE_STMT, preparedStmt->ppStmt);
               logError(printf("doPrepare: SQLPrepare:\n%s\n",
                               dbError.message););
+              SQLFreeHandle(SQL_HANDLE_STMT, preparedStmt->ppStmt);
               FREE_RECORD2(preparedStmt, preparedStmtRecordCli,
                           count.prepared_stmt, count.prepared_stmt_bytes);
               *err_info = DATABASE_ERROR;
