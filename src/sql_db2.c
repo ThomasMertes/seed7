@@ -90,7 +90,8 @@ typedef struct {
 
 
 
-static boolType createConnectionString (connectDataType connectData)
+static boolType createConnectionString (connectDataType connectData,
+    errInfoType *err_info)
 
   {
     const SQLWCHAR databaseKey[] = {'D', 'A', 'T', 'A', 'B', 'A', 'S', 'E', '=', '\0'};
@@ -108,7 +109,6 @@ static boolType createConnectionString (connectDataType connectData)
     memSizeType connectionStringLength;
     SQLWCHAR *connectionString;
     memSizeType pos = 0;
-    boolType okay = FALSE;
 
   /* createConnectionString */
     logFunction(printf("createConnectionString([hostname=\"%s\", port=" FMT_D,
@@ -133,10 +133,12 @@ static boolType createConnectionString (connectDataType connectData)
     connectData->connectionString = NULL;
     connectData->connectionStringLength = 0;
 
-    if (likely(connectData->databaseLength <= SHRT_MAX &&
-               connectData->hostnameLength <= SHRT_MAX &&
-               connectData->uidLength <= SHRT_MAX &&
-               connectData->pwdLength <= SHRT_MAX)) {
+    if (unlikely(connectData->databaseLength > SHRT_MAX ||
+                 connectData->hostnameLength > SHRT_MAX ||
+                 connectData->uidLength > SHRT_MAX ||
+                 connectData->pwdLength > SHRT_MAX)) {
+      *err_info = RANGE_ERROR;
+    } else {
       connectionStringLength = STRLEN(databaseKey) + connectData->databaseLength +
                                1 + STRLEN(hostnameKey) + hostnameLength +
                                1 + STRLEN(portKey) + portNameLength +
@@ -148,8 +150,11 @@ static boolType createConnectionString (connectDataType connectData)
         connectionStringLength += 1 + STRLEN(pwdKey) + connectData->pwdLength;
       } /* if */
 
-      if (likely(connectionStringLength <= SHRT_MAX &&
-                 ALLOC_SQLWSTRI(connectionString, connectionStringLength))) {
+      if (unlikely(connectionStringLength > SHRT_MAX)) {
+        *err_info = RANGE_ERROR;
+      } else if (unlikely(!ALLOC_SQLWSTRI(connectionString, connectionStringLength))) {
+        *err_info = MEMORY_ERROR;
+      } else {
         connectData->connectionString = connectionString;
         connectData->connectionStringLength = connectionStringLength;
 
@@ -196,12 +201,11 @@ static boolType createConnectionString (connectDataType connectData)
         } /* if */
 
         connectionString[pos] = '\0';
-        okay = TRUE;
       } /* if */
     } /* if */
-    logFunctionIfTrue(!okay,
+    logFunctionIfTrue(*err_info != OKAY_NO_ERROR,
                       printf("createConnectionString --> FALSE\n"););
-    return okay;
+    return *err_info == OKAY_NO_ERROR;
   } /* createConnectionString */
 
 
@@ -302,24 +306,23 @@ databaseType sqlOpenDb2 (const const_striType host, intType port,
       database = NULL;
     } else {
       connectData.port = port;
-      connectData.hostname = stri_to_sqlwstri(host, &connectData.hostnameLength, &err_info);
+      connectData.hostname = getQuotedSqlWStri(host, &connectData.hostnameLength, &err_info);
       if (unlikely(connectData.hostname == NULL)) {
         database = NULL;
       } else {
-        connectData.database = stri_to_sqlwstri(dbName, &connectData.databaseLength, &err_info);
+        connectData.database = getQuotedSqlWStri(dbName, &connectData.databaseLength, &err_info);
         if (unlikely(connectData.database == NULL)) {
           database = NULL;
         } else {
-          connectData.uid = stri_to_sqlwstri(user, &connectData.uidLength, &err_info);
+          connectData.uid = getQuotedSqlWStri(user, &connectData.uidLength, &err_info);
           if (unlikely(connectData.uid == NULL)) {
             database = NULL;
           } else {
-            connectData.pwd = stri_to_sqlwstri(password, &connectData.pwdLength, &err_info);
+            connectData.pwd = getQuotedSqlWStri(password, &connectData.pwdLength, &err_info);
             if (unlikely(connectData.pwd == NULL)) {
               database = NULL;
             } else {
-              if (unlikely(!createConnectionString(&connectData))) {
-                err_info = MEMORY_ERROR;
+              if (unlikely(!createConnectionString(&connectData, &err_info))) {
                 database = NULL;
               } else {
                 database = doOpenDb2(&connectData, &err_info);
