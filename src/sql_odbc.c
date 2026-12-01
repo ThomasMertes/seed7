@@ -573,9 +573,25 @@ databaseType sqlOpenOdbc (const const_striType driver,
                 } else {
                   if (connectData.driverW_length == 0 &&
                       connectData.serverW_length == 0) {
-                    returnCode = doSqlConnectW(sql_connection, dbName, user, password, &err_info);
-                    logMessage(printf("sqlOpenOdbc: SQLConnectW returns " FMT_D16 "\n",
-                                      returnCode););
+                    returnCode = doSqlConnectW(sql_connection,
+                                               dbName, user, password,
+                                               &err_info);
+                    if (err_info == OKAY_NO_ERROR &&
+                        returnCode != SQL_SUCCESS &&
+                        returnCode != SQL_SUCCESS_WITH_INFO) {
+                      setDbErrorMsg("sqlOpenOdbc", "SQLConnectW",
+                                    SQL_HANDLE_DBC, sql_connection);
+                      logError(printf("sqlOpenOdbc: SQLConnectW(" FMT_U_MEM
+                                      ", \"%s\", " FMT_U_MEM,
+                                      (memSizeType) sql_connection,
+                                      striAsUnquotedCStri(dbName),
+                                      connectData->dbName->size);
+                               printf(", \"%s\", " FMT_U_MEM ", *, *):\n"
+                                      "returnCode: " FMT_D16 "\n%s\n",
+                                      striAsUnquotedCStri(user),
+                                      connectData->user->size,
+                                      returnCode, dbError.message););
+                    } /* if */
                   } else {
                     returnCode = SQL_ERROR;
                   } /* if */
@@ -587,12 +603,15 @@ databaseType sqlOpenOdbc (const const_striType driver,
                     if ((returnCode != SQL_SUCCESS &&
                          returnCode != SQL_SUCCESS_WITH_INFO) &&
                         !driverConnect(&connectData, sql_connection, sql_environment)) {
-                      setDbErrorMsg("sqlOpenOdbc", "SQLConnect",
-                                    SQL_HANDLE_DBC, sql_connection);
-                      logError(printf("sqlOpenOdbc: SQLConnect:\n%s\n",
-                                      dbError.message);
-                               listDrivers(&connectData, sql_connection, sql_environment);
-                               listDataSources(sql_environment););
+                      if (connectData.driverW_length != 0 ||
+                          connectData.serverW_length != 0) {
+                        setDbErrorMsg("sqlOpenOdbc", "SQLConnect",
+                                      SQL_HANDLE_DBC, sql_connection);
+                        logError(printf("sqlOpenOdbc: SQLConnect:\n%s\n",
+                                        dbError.message);
+                                 listDrivers(&connectData, sql_connection, sql_environment);
+                                 listDataSources(sql_environment););
+                      } /* if */
                       err_info = DATABASE_ERROR;
                       SQLFreeHandle(SQL_HANDLE_DBC, sql_connection);
                       SQLFreeHandle(SQL_HANDLE_ENV, sql_environment);

@@ -235,18 +235,28 @@ static databaseType doOpenDb2 (connectDataType connectData, errInfoType *err_inf
                                    connectData->user,
                                    connectData->password,
                                    err_info);
-        if ((err_info == OKAY_NO_ERROR &&
-             returnCode != SQL_SUCCESS &&
-             returnCode != SQL_SUCCESS_WITH_INFO)) {
+        if (err_info == OKAY_NO_ERROR &&
+            returnCode != SQL_SUCCESS &&
+            returnCode != SQL_SUCCESS_WITH_INFO) {
           setDbErrorMsg("sqlOpenDb2", "SQLConnectW",
                         SQL_HANDLE_DBC, sql_connection);
-          logError(printf("sqlOpenDb2: SQLConnectW:\n%s\n",
-                          dbError.message););
+          logError(printf("sqlOpenDb2: SQLConnectW(" FMT_U_MEM
+                          ", \"%s\", " FMT_U_MEM,
+                          (memSizeType) sql_connection,
+                          striAsUnquotedCStri(connectData->dbName),
+                          connectData->dbName->size);
+                   printf(", \"%s\", " FMT_U_MEM ", *, *):\n"
+                          "returnCode: " FMT_D16 "\n%s\n",
+                          striAsUnquotedCStri(connectData->user),
+                          connectData->user->size,
+                          returnCode, dbError.message););
         } /* if */
       } else {
         returnCode = SQL_ERROR;
       } /* if */
       if (unlikely(err_info != OKAY_NO_ERROR)) {
+        SQLFreeHandle(SQL_HANDLE_DBC, sql_connection);
+        SQLFreeHandle(SQL_HANDLE_ENV, sql_environment);
         database = NULL;
       } else {
         if (returnCode != SQL_SUCCESS &&

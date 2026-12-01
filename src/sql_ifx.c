@@ -79,6 +79,9 @@ static void loadBaseDlls (void);
 #include "sql_cli.c"
 
 typedef struct {
+    const_striType dbName;
+    const_striType user;
+    const_striType password;
     SQLWCHAR *hostname;
     memSizeType hostnameLength;
     intType port;
@@ -285,72 +288,73 @@ static databaseType doOpenInformix (connectDataType connectData, errInfoType *er
         database = NULL;
       } else {
         if (connectData->hostnameLength == 0 && connectData->port == 0) {
-          logMessage(printf("doOpenInformix: SQLConnectW(" FMT_U_MEM
-                            ", \"%s\", " FMT_U_MEM,
-                            (memSizeType) sql_connection,
-                            sqlwstriAsUnquotedCStri(connectData->database),
-                            connectData->databaseLength);
-                     printf(", \"%s\", " FMT_U_MEM ", *, *)\n",
-                            sqlwstriAsUnquotedCStri(connectData->uid),
-                            connectData->uidLength););
-          returnCode = SQLConnectW(sql_connection,
-              connectData->database, (SQLSMALLINT) connectData->databaseLength,
-              connectData->uid, (SQLSMALLINT) connectData->uidLength,
-              connectData->pwd, (SQLSMALLINT) connectData->pwdLength);
-          if (returnCode != SQL_SUCCESS &&
+          returnCode = doSqlConnectW(sql_connection,
+                                     connectData->dbName,
+                                     connectData->user,
+                                     connectData->password,
+                                     err_info);
+          if (err_info == OKAY_NO_ERROR &&
+              returnCode != SQL_SUCCESS &&
               returnCode != SQL_SUCCESS_WITH_INFO) {
             setDbErrorMsg("sqlOpenInformix", "SQLConnectW",
                           SQL_HANDLE_DBC, sql_connection);
             logError(printf("sqlOpenInformix: SQLConnectW(" FMT_U_MEM
                             ", \"%s\", " FMT_U_MEM,
                             (memSizeType) sql_connection,
-                            sqlwstriAsUnquotedCStri(connectData->database),
-                            connectData->databaseLength);
+                            striAsUnquotedCStri(connectData->dbName),
+                            connectData->dbName->size);
                      printf(", \"%s\", " FMT_U_MEM ", *, *):\n"
                             "returnCode: " FMT_D16 "\n%s\n",
-                            sqlwstriAsUnquotedCStri(connectData->uid),
-                            connectData->uidLength,
+                            striAsUnquotedCStri(connectData->user),
+                            connectData->user->size,
                             returnCode, dbError.message););
           } /* if */
         } else {
           returnCode = SQL_ERROR;
         } /* if */
-        if (returnCode != SQL_SUCCESS &&
-            returnCode != SQL_SUCCESS_WITH_INFO) {
-          returnCode = SQLDriverConnectW(sql_connection,
-                                         NULL, /* GetDesktopWindow(), */
-                                         (SQLWCHAR *) connectData->connectionString1,
-                                         (SQLSMALLINT) connectData->connectionStringLength1,
-                                         NULL, /* outConnectionString */
-                                         0,
-                                         &outConnectionStringLength,
-                                         SQL_DRIVER_NOPROMPT);
-        } /* if */
-        if (returnCode != SQL_SUCCESS &&
-            returnCode != SQL_SUCCESS_WITH_INFO) {
-          returnCode = SQLDriverConnectW(sql_connection,
-                                         NULL, /* GetDesktopWindow(), */
-                                         (SQLWCHAR *) connectData->connectionString2,
-                                         (SQLSMALLINT) connectData->connectionStringLength2,
-                                         NULL, /* outConnectionString */
-                                         0,
-                                         &outConnectionStringLength,
-                                         SQL_DRIVER_NOPROMPT);
-        } /* if */
-        if (returnCode != SQL_SUCCESS &&
-            returnCode != SQL_SUCCESS_WITH_INFO) {
-          if (connectData->hostnameLength != 0 || connectData->port != 0) {
-            setDbErrorMsg("sqlOpenInformix", "SQLDriverConnect",
-                          SQL_HANDLE_DBC, sql_connection);
-            logError(printf("sqlOpenInformix: SQLDriverConnect:\n%s\n",
-                            dbError.message););
-          } /* if */
-          *err_info = DATABASE_ERROR;
+        if (unlikely(err_info != OKAY_NO_ERROR)) {
           SQLFreeHandle(SQL_HANDLE_DBC, sql_connection);
           SQLFreeHandle(SQL_HANDLE_ENV, sql_environment);
           database = NULL;
         } else {
-          database = createDbRecord(sql_environment, sql_connection, DB_CATEGORY_INFORMIX, err_info);
+          if (returnCode != SQL_SUCCESS &&
+              returnCode != SQL_SUCCESS_WITH_INFO) {
+            returnCode = SQLDriverConnectW(sql_connection,
+                                           NULL, /* GetDesktopWindow(), */
+                                           (SQLWCHAR *) connectData->connectionString1,
+                                           (SQLSMALLINT) connectData->connectionStringLength1,
+                                           NULL, /* outConnectionString */
+                                           0,
+                                           &outConnectionStringLength,
+                                           SQL_DRIVER_NOPROMPT);
+          } /* if */
+          if (returnCode != SQL_SUCCESS &&
+              returnCode != SQL_SUCCESS_WITH_INFO) {
+            returnCode = SQLDriverConnectW(sql_connection,
+                                           NULL, /* GetDesktopWindow(), */
+                                           (SQLWCHAR *) connectData->connectionString2,
+                                           (SQLSMALLINT) connectData->connectionStringLength2,
+                                           NULL, /* outConnectionString */
+                                           0,
+                                           &outConnectionStringLength,
+                                           SQL_DRIVER_NOPROMPT);
+          } /* if */
+          if (returnCode != SQL_SUCCESS &&
+              returnCode != SQL_SUCCESS_WITH_INFO) {
+            if (connectData->hostnameLength != 0 ||
+                connectData->port != 0) {
+              setDbErrorMsg("sqlOpenInformix", "SQLDriverConnect",
+                            SQL_HANDLE_DBC, sql_connection);
+              logError(printf("sqlOpenInformix: SQLDriverConnect:\n%s\n",
+                              dbError.message););
+            } /* if */
+            *err_info = DATABASE_ERROR;
+            SQLFreeHandle(SQL_HANDLE_DBC, sql_connection);
+            SQLFreeHandle(SQL_HANDLE_ENV, sql_environment);
+            database = NULL;
+          } else {
+            database = createDbRecord(sql_environment, sql_connection, DB_CATEGORY_INFORMIX, err_info);
+          } /* if */
         } /* if */
       } /* if */
     } /* if */
@@ -385,6 +389,11 @@ databaseType sqlOpenInformix (const const_striType host, intType port,
       err_info = RANGE_ERROR;
       database = NULL;
     } else {
+#if 0 /* def INFORMIXDIR */
+      if (getenv("INFORMIXDIR") == NULL) {
+        setenv("INFORMIXDIR", INFORMIXDIR, 1);
+      } /* if */
+#endif
       memset(&connectData, 0, sizeof(connectDataRecordIfx));
       connectData.port = port;
       connectData.hostname = stri_to_sqlwstri(host, &connectData.hostnameLength, &err_info);
@@ -416,6 +425,9 @@ databaseType sqlOpenInformix (const const_striType host, intType port,
                   err_info = MEMORY_ERROR;
                   database = NULL;
                 } else {
+                  connectData.dbName = dbName;
+                  connectData.user = user;
+                  connectData.password = password;
                   database = doOpenInformix(&connectData, &err_info);
                   UNALLOC_SQLWSTRI(connectData.connectionString1, connectData.connectionStringLength1);
                   UNALLOC_SQLWSTRI(connectData.connectionString2, connectData.connectionStringLength2);
