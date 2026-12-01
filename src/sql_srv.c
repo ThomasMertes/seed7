@@ -459,67 +459,59 @@ static databaseType doOpenSqlServer (connectDataType connectData, errInfoType *e
 
   /* doOpenSqlServer */
     logFunction(printf("doOpenSqlServer(*, %d)\n", *err_info););
-    if (unlikely(connectData->databaseLength > SHRT_MAX ||
-                 connectData->uidLength > SHRT_MAX ||
-                 connectData->pwdLength > SHRT_MAX ||
-                 connectData->connectionStringLength > SHRT_MAX)) {
-      *err_info = MEMORY_ERROR;
+    *err_info = prepareSqlConnection(&sql_environment, &sql_connection);
+    if (unlikely(*err_info != OKAY_NO_ERROR)) {
       database = NULL;
     } else {
-      *err_info = prepareSqlConnection(&sql_environment, &sql_connection);
-      if (unlikely(*err_info != OKAY_NO_ERROR)) {
+      if (connectData->serverLength == 0 && connectData->port == 0 &&
+          FUNCTION_PRESENT(SQLBrowseConnectW)) {
+        okay = connectToLocalServer(connectData, sql_connection);
+      } else {
+        okay = FALSE;
+      } /* if */
+      if (!okay && connectData->databaseLength != 0) {
+        /* The connection string must contain a database name. */
+        logMessage(printf("inConnectionString: %s\n",
+                          sqlwstriAsUnquotedCStri(connectData->connectionString)););
+        outConnectionString[0] = '\0';
+        logMessage(printf("doOpenSqlServer: SQLDriverConnectW(" FMT_U_MEM
+                          ", NULL, " FMT_U_MEM ", " FMT_U_MEM ", " FMT_U_MEM
+                          ", " FMT_U_MEM ", %d, SQL_DRIVER_NOPROMPT)\n",
+                          (memSizeType) sql_connection,
+                          (memSizeType) connectData->connectionString,
+                          connectData->connectionStringLength,
+                          (memSizeType) outConnectionString,
+                          sizeof(outConnectionString) / sizeof(SQLWCHAR),
+                          (int) outConnectionStringLength););
+        returnCode = SQLDriverConnectW(sql_connection,
+                                       NULL, /* GetDesktopWindow(), */
+                                       (SQLWCHAR *) connectData->connectionString,
+                                       (SQLSMALLINT) connectData->connectionStringLength,
+                                       outConnectionString,
+                                       sizeof(outConnectionString) / sizeof(SQLWCHAR),
+                                       &outConnectionStringLength,
+                                       SQL_DRIVER_NOPROMPT);
+        logMessage(printf("returnCode: %d\n", returnCode);
+                   printf("outConnectionString: %s\n",
+                          sqlwstriAsUnquotedCStri(outConnectionString)););
+        if (unlikely(returnCode != SQL_SUCCESS &&
+                     returnCode != SQL_SUCCESS_WITH_INFO)) {
+          setDbErrorMsg("sqlOpenSqlServer", "SQLDriverConnectW",
+                        SQL_HANDLE_DBC, sql_connection);
+          logError(printf("sqlOpenSqlServer: SQLDriverConnectW:\n%s\n",
+                          dbError.message););
+          okay = FALSE;
+        } else {
+          okay = TRUE;
+        } /* if */
+      } /* if */
+      if (unlikely(!okay)) {
+        *err_info = DATABASE_ERROR;
+        SQLFreeHandle(SQL_HANDLE_DBC, sql_connection);
+        SQLFreeHandle(SQL_HANDLE_ENV, sql_environment);
         database = NULL;
       } else {
-        if (connectData->serverLength == 0 && connectData->port == 0 &&
-            FUNCTION_PRESENT(SQLBrowseConnectW)) {
-          okay = connectToLocalServer(connectData, sql_connection);
-        } else {
-          okay = FALSE;
-        } /* if */
-        if (!okay && connectData->databaseLength != 0) {
-          /* The connection string must contain a database name. */
-          logMessage(printf("inConnectionString: %s\n",
-                            sqlwstriAsUnquotedCStri(connectData->connectionString)););
-          outConnectionString[0] = '\0';
-          logMessage(printf("doOpenSqlServer: SQLDriverConnectW(" FMT_U_MEM
-                            ", NULL, " FMT_U_MEM ", " FMT_U_MEM ", " FMT_U_MEM
-                            ", " FMT_U_MEM ", %d, SQL_DRIVER_NOPROMPT)\n",
-                            (memSizeType) sql_connection,
-                            (memSizeType) connectData->connectionString,
-                            connectData->connectionStringLength,
-                            (memSizeType) outConnectionString,
-                            sizeof(outConnectionString) / sizeof(SQLWCHAR),
-                            (int) outConnectionStringLength););
-          returnCode = SQLDriverConnectW(sql_connection,
-                                         NULL, /* GetDesktopWindow(), */
-                                         (SQLWCHAR *) connectData->connectionString,
-                                         (SQLSMALLINT) connectData->connectionStringLength,
-                                         outConnectionString,
-                                         sizeof(outConnectionString) / sizeof(SQLWCHAR),
-                                         &outConnectionStringLength,
-                                         SQL_DRIVER_NOPROMPT);
-          logMessage(printf("returnCode: %d\n", returnCode);
-                     printf("outConnectionString: %s\n",
-                            sqlwstriAsUnquotedCStri(outConnectionString)););
-          if (unlikely(returnCode != SQL_SUCCESS &&
-                       returnCode != SQL_SUCCESS_WITH_INFO)) {
-            setDbErrorMsg("sqlOpenSqlServer", "SQLDriverConnectW",
-                          SQL_HANDLE_DBC, sql_connection);
-            logError(printf("sqlOpenSqlServer: SQLDriverConnectW:\n%s\n",
-                            dbError.message););
-            okay = FALSE;
-          } else {
-            okay = TRUE;
-          } /* if */
-        } /* if */
-        if (unlikely(!okay)) {
-          *err_info = DATABASE_ERROR;
-          SQLFreeHandle(SQL_HANDLE_DBC, sql_connection);
-          SQLFreeHandle(SQL_HANDLE_ENV, sql_environment);
-          database = NULL;
-        } else {
-          database = createDbRecord(sql_environment, sql_connection, DB_CATEGORY_SQL_SERVER, err_info);
-        } /* if */
+        database = createDbRecord(sql_environment, sql_connection, DB_CATEGORY_SQL_SERVER, err_info);
       } /* if */
     } /* if */
     logFunction(printf("doOpenSqlServer --> " FMT_U_MEM " (err_info=%d)\n",
