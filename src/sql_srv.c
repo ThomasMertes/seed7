@@ -98,59 +98,6 @@ typedef struct {
 
 
 
-static SQLWCHAR *getQuotedSqlWStri (const const_striType stri,
-    memSizeType *length, errInfoType *err_info)
-
-  {
-    intType closingBracePos;
-    memSizeType quotedStriLength;
-    striType quotedStri;
-    memSizeType pos;
-    memSizeType quotedPos;
-    SQLWCHAR *quotedSqlWStri;
-
-  /* getQuotedSqlWStri */
-    if (unlikely(strChPos(stri, (charType) '\0') != 0)) {
-      *err_info = RANGE_ERROR;
-      quotedSqlWStri = NULL;
-    } else if (strChPos(stri, (charType) ';') != 0 ||
-               (stri->size != 0 && (stri->mem[0] == '{' ||
-                                    stri->mem[0] == ' ' ||
-                                    stri->mem[stri->size - 1] == ' '))) {
-      /* Wrapping in braces (quoting) is needed. */
-      quotedStriLength = stri->size + 2;
-      closingBracePos = strChPos(stri, (charType) '}');
-      while (closingBracePos != 0) {
-        quotedStriLength++;
-        closingBracePos = strChIPos(stri, (charType) '}', closingBracePos);
-      } /* while */
-      if (unlikely(!ALLOC_STRI_CHECK_SIZE(quotedStri, quotedStriLength) )) {
-        *err_info = MEMORY_ERROR;
-        quotedSqlWStri = NULL;
-      } else {
-        quotedStri->size = quotedStriLength;
-        quotedStri->mem[0] = '{';
-        quotedPos = 1;
-        for (pos = 0; pos < stri->size; pos++) {
-          if (stri->mem[pos] == '}') {
-            quotedStri->mem[quotedPos] = '}';
-            quotedPos++;
-          } /* if */
-          quotedStri->mem[quotedPos] = stri->mem[pos];
-          quotedPos++;
-        } /* for */
-        quotedStri->mem[quotedPos] = '}';
-        quotedSqlWStri = stri_to_sqlwstri(quotedStri, length, err_info);
-        FREE_STRI(quotedStri);
-      } /* if */
-    } else {
-      quotedSqlWStri = stri_to_sqlwstri(stri, length, err_info);
-    } /* if */
-    return quotedSqlWStri;
-  } /* getQuotedSqlWStri */
-
-
-
 static boolType createConnectionString (connectDataType connectData,
     errInfoType *err_info)
 
