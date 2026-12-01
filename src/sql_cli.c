@@ -6540,6 +6540,68 @@ static errInfoType prepareSqlConnection (SQLHENV *sql_environment,
 
 
 
+static SQLRETURN doSqlConnectW (SQLHDBC sql_connection,
+    const const_striType dbName, const const_striType user,
+    const const_striType password, errInfoType *err_info)
+
+  {
+    SQLWCHAR *dbNameUQ = NULL;
+    memSizeType dbNameUQLength;
+    SQLWCHAR *userUQ = NULL;
+    memSizeType userUQLength;
+    SQLWCHAR *passwordUQ = NULL;
+    memSizeType passwordUQLength;
+    SQLRETURN returnCode;
+
+  /* doSqlConnectW */
+    logFunction(printf("doSqlConnectW(" FMT_U_MEM ", \"%s\", ",
+                       (memSizeType) sql_connection,
+                       striAsUnquotedCStri(dbName));
+                printf("\"%s\", *)\n", striAsUnquotedCStri(user)););
+    dbNameUQ = stri_to_sqlwstri(dbName, &dbNameUQLength, err_info);
+    if (unlikely(dbNameUQ == NULL)) {
+      returnCode = SQL_ERROR;
+    } else {
+      userUQ = stri_to_sqlwstri(user, &userUQLength, err_info);
+      if (unlikely(userUQ == NULL)) {
+        returnCode = SQL_ERROR;
+      } else {
+        passwordUQ = stri_to_sqlwstri(password, &passwordUQLength, err_info);
+        if (unlikely(passwordUQ == NULL)) {
+          returnCode = SQL_ERROR;
+        } else {
+          if (unlikely(dbNameUQLength   > SHRT_MAX ||
+                       userUQLength     > SHRT_MAX ||
+                       passwordUQLength > SHRT_MAX)) {
+            *err_info = RANGE_ERROR;
+            returnCode = SQL_ERROR;
+          } else {
+            logMessage(printf("doSqlConnectW: SQLConnectW(" FMT_U_MEM
+                              ", \"%s\", " FMT_U_MEM,
+                              (memSizeType) sql_connection,
+                              sqlwstriAsUnquotedCStri(dbNameUQ),
+                              dbNameUQLength);
+                       printf(", \"%s\", " FMT_U_MEM ", *, *)\n",
+                              sqlwstriAsUnquotedCStri(userUQ),
+                              userUQLength););
+            returnCode = SQLConnectW(sql_connection,
+                                     dbNameUQ,   (SQLSMALLINT) dbNameUQLength,
+                                     userUQ,     (SQLSMALLINT) userUQLength,
+                                     passwordUQ, (SQLSMALLINT) passwordUQLength);
+            logMessage(printf("doSqlConnectW: SQLConnectW returns " FMT_D16 "\n",
+                            returnCode););
+          } /* if */
+          UNALLOC_SQLWSTRI(passwordUQ, passwordUQLength);
+        } /* if */
+        UNALLOC_SQLWSTRI(userUQ, userUQLength);
+      } /* if */
+      UNALLOC_SQLWSTRI(dbNameUQ, dbNameUQLength);
+    } /* if */
+    return returnCode;
+  } /* doSqlConnectW */
+
+
+
 static boolType determineIfBackslashEscapes (dbType database)
 
   {

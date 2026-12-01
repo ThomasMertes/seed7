@@ -73,6 +73,9 @@
 #include "sql_cli.c"
 
 typedef struct {
+    const_striType dbName;
+    const_striType user;
+    const_striType password;
     SQLWCHAR *hostname;
     memSizeType hostnameLength;
     intType port;
@@ -226,15 +229,14 @@ static databaseType doOpenDb2 (connectDataType connectData, errInfoType *err_inf
       database = NULL;
     } else {
       if (connectData->hostnameLength == 0 &&
-          connectData->port == 0 &&
-          connectData->database[0] != '{' &&
-          connectData->uid[0] != '{' &&
-          connectData->pwd[0] != '{') {
-        returnCode = SQLConnectW(sql_connection,
-            (SQLWCHAR *) connectData->database, (SQLSMALLINT) connectData->databaseLength,
-            (SQLWCHAR *) connectData->uid, (SQLSMALLINT) connectData->uidLength,
-            (SQLWCHAR *) connectData->pwd, (SQLSMALLINT) connectData->pwdLength);
-        if ((returnCode != SQL_SUCCESS &&
+          connectData->port == 0) {
+        returnCode = doSqlConnectW(sql_connection,
+                                   connectData->dbName,
+                                   connectData->user,
+                                   connectData->password,
+                                   err_info);
+        if ((err_info == OKAY_NO_ERROR &&
+             returnCode != SQL_SUCCESS &&
              returnCode != SQL_SUCCESS_WITH_INFO)) {
           setDbErrorMsg("sqlOpenDb2", "SQLConnectW",
                         SQL_HANDLE_DBC, sql_connection);
@@ -244,7 +246,8 @@ static databaseType doOpenDb2 (connectDataType connectData, errInfoType *err_inf
       } else {
         returnCode = SQL_ERROR;
       } /* if */
-      if (returnCode != SQL_SUCCESS &&
+      if (err_info == OKAY_NO_ERROR &&
+          returnCode != SQL_SUCCESS &&
           returnCode != SQL_SUCCESS_WITH_INFO) {
         returnCode = SQLDriverConnectW(sql_connection,
                                        NULL, /* GetDesktopWindow(), */
@@ -258,10 +261,7 @@ static databaseType doOpenDb2 (connectDataType connectData, errInfoType *err_inf
       if (returnCode != SQL_SUCCESS &&
           returnCode != SQL_SUCCESS_WITH_INFO) {
         if (connectData->hostnameLength != 0 ||
-            connectData->port != 0 ||
-            connectData->database[0] == '{' ||
-            connectData->uid[0] == '{' ||
-            connectData->pwd[0] == '{') {
+            connectData->port != 0) {
           setDbErrorMsg("sqlOpenDb2", "SQLDriverConnect",
                         SQL_HANDLE_DBC, sql_connection);
           logError(printf("sqlOpenDb2: SQLDriverConnect:\n%s\n",
@@ -325,6 +325,9 @@ databaseType sqlOpenDb2 (const const_striType host, intType port,
               if (unlikely(!createConnectionString(&connectData, &err_info))) {
                 database = NULL;
               } else {
+                connectData.dbName = dbName;
+                connectData.user = user;
+                connectData.password = password;
                 database = doOpenDb2(&connectData, &err_info);
                 UNALLOC_SQLWSTRI(connectData.connectionString, connectData.connectionStringLength);
               } /* if */

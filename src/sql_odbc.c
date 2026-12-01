@@ -564,7 +564,7 @@ databaseType sqlOpenOdbc (const const_striType driver,
               if (unlikely(connectData.dbNameW_length   > SHRT_MAX ||
                            connectData.userW_length     > SHRT_MAX ||
                            connectData.passwordW_length > SHRT_MAX)) {
-                err_info = MEMORY_ERROR;
+                err_info = RANGE_ERROR;
                 database = NULL;
               } else {
                 err_info = prepareSqlConnection(&sql_environment, &sql_connection);
@@ -572,34 +572,15 @@ databaseType sqlOpenOdbc (const const_striType driver,
                   database = NULL;
                 } else {
                   if (connectData.driverW_length == 0 &&
-                      connectData.serverW_length == 0 &&
-                      connectData.dbNameW[0] != '{' &&
-                      connectData.userW[0] != '{' &&
-                      connectData.passwordW[0] != '{') {
-                    logMessage(printf("sqlOpenOdbc: SQLConnectW(" FMT_U_MEM
-                                      ", %s%s%s, " FMT_U_MEM,
-                                      (memSizeType) sql_connection,
-                                      connectData.dbNameW == NULL ? "" : "\"",
-                                      connectData.dbNameW == NULL ? "NULL" :
-                                          sqlwstriAsUnquotedCStri(connectData.dbNameW),
-                                      connectData.dbNameW == NULL ? "" : "\"",
-                                      connectData.dbNameW_length);
-                               printf(", %s%s%s, " FMT_U_MEM ", *, *)\n",
-                                      connectData.userW == NULL ? "" : "\"",
-                                      connectData.userW == NULL ? "NULL" :
-                                          sqlwstriAsUnquotedCStri(connectData.userW),
-                                      connectData.userW == NULL ? "" : "\"",
-                                      connectData.userW_length););
-                    returnCode = SQLConnectW(sql_connection,
-                        (SQLWCHAR *) connectData.dbNameW, (SQLSMALLINT) connectData.dbNameW_length,
-                        (SQLWCHAR *) connectData.userW, (SQLSMALLINT) connectData.userW_length,
-                        (SQLWCHAR *) connectData.passwordW, (SQLSMALLINT) connectData.passwordW_length);
+                      connectData.serverW_length == 0) {
+                    returnCode = doSqlConnectW(sql_connection, dbName, user, password, &err_info);
                     logMessage(printf("sqlOpenOdbc: SQLConnectW returns " FMT_D16 "\n",
                                       returnCode););
                   } else {
                     returnCode = SQL_ERROR;
                   } /* if */
-                  if ((returnCode != SQL_SUCCESS &&
+                  if ((err_info == OKAY_NO_ERROR &&
+                       returnCode != SQL_SUCCESS &&
                        returnCode != SQL_SUCCESS_WITH_INFO) &&
                       !driverConnect(&connectData, sql_connection, sql_environment)) {
                     setDbErrorMsg("sqlOpenOdbc", "SQLConnect",
