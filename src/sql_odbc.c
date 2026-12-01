@@ -301,7 +301,7 @@ static boolType connectToDriver (connectDataType connectData,
     SQLWCHAR *regularServerName;
     boolType lastServer;
     SQLRETURN returnCode;
-    boolType okay = FALSE;
+    boolType okay = TRUE;
 
   /* connectToDriver */
     logFunction(printf("connectToDriver(*, " FMT_U_MEM ", \"%s\", " FMT_U_MEM ")\n",
@@ -338,20 +338,28 @@ static boolType connectToDriver (connectDataType connectData,
           logMessage(printf("returnCode: %d\n", returnCode);
                      printf("outConnectionString: %s\n",
                             sqlwstriAsUnquotedCStri(outConnectionString)););
-          if (returnCode == SQL_SUCCESS || returnCode == SQL_SUCCESS_WITH_INFO ||
-              returnCode == SQL_NEED_DATA) {
+          if (returnCode != SQL_SUCCESS &&
+              returnCode != SQL_SUCCESS_WITH_INFO &&
+              returnCode != SQL_NEED_DATA) {
+            okay = FALSE;
+          } else {
             SQLDisconnect(sql_connection);
             posFound = wstriSearch(outConnectionString, serverKey);
-            if (posFound != NULL) {
+            if (posFound == NULL) {
+              okay = FALSE;
+            } else {
               posFound += STRLEN(serverKey);
               while (*posFound != '=' && *posFound != '\0') {
                 posFound++;
               } /* while */
-              if (*posFound == '=') {
+              if (*posFound != '=') {
+                okay = FALSE;
+              } else {
                 posFound++;
                 if (*posFound == '{') {
                   posFound++;
                 } /* if */
+                okay = FALSE;
                 do {
                   server = posFound;
                   while (*posFound != ',' && *posFound != '}' &&
