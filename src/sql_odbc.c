@@ -580,6 +580,8 @@ databaseType sqlOpenOdbc (const const_striType driver,
                     returnCode = SQL_ERROR;
                   } /* if */
                   if (unlikely(err_info != OKAY_NO_ERROR)) {
+                    SQLFreeHandle(SQL_HANDLE_DBC, sql_connection);
+                    SQLFreeHandle(SQL_HANDLE_ENV, sql_environment);
                     database = NULL;
                   } else {
                     if ((returnCode != SQL_SUCCESS &&
