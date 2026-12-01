@@ -340,8 +340,8 @@ static boolType connectToServer (connectDataType connectData,
                                        sizeof(outConnectionString) / sizeof(SQLWCHAR),
                                        &outConnectionStringLength,
                                        SQL_DRIVER_NOPROMPT);
-        /* printf("returnCode: %d\n", returnCode); */
-        logMessage(printf("outConnectionString: %s\n",
+        logMessage(printf("returnCode: %d\n", returnCode);
+                   printf("outConnectionString: %s\n",
                           sqlwstriAsUnquotedCStri(outConnectionString)););
         if (unlikely(returnCode != SQL_SUCCESS &&
                      returnCode != SQL_SUCCESS_WITH_INFO)) {
