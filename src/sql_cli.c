@@ -6245,7 +6245,7 @@ static sqlStmtType doPrepare (databaseType database,
               } /* if */
             } /* if */
           } /* if */
-          UNALLOC_SQLWSTRI(query, statementStri);
+          UNALLOC_SQLWSTRI(query, queryLength);
         } /* if */
         FREE_STRI(statementStri);
       } /* if */
