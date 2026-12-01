@@ -257,7 +257,11 @@ static databaseType doOpenDb2 (connectDataType connectData, errInfoType *err_inf
       } /* if */
       if (returnCode != SQL_SUCCESS &&
           returnCode != SQL_SUCCESS_WITH_INFO) {
-        if (connectData->hostnameLength != 0 || connectData->port != 0) {
+        if (connectData->hostnameLength != 0 ||
+            connectData->port != 0 ||
+            connectData->database[0] == '{' ||
+            connectData->uid[0] == '{' ||
+            connectData->pwd[0] == '{') {
           setDbErrorMsg("sqlOpenDb2", "SQLDriverConnect",
                         SQL_HANDLE_DBC, sql_connection);
           logError(printf("sqlOpenDb2: SQLDriverConnect:\n%s\n",
