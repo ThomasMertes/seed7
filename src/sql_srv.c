@@ -131,7 +131,7 @@ static SQLWCHAR *getQuotedSqlWStri (const const_striType stri,
 	quotedStri->size = quotedStriLength;
 	quotedStri->mem[0] = '{';
 	quotedPos = 1;
-	for (pos = 0; pos < quotedStriLength; pos++) {
+	for (pos = 0; pos < stri->size; pos++) {
 	  if (stri->mem[pos] == '}') {
 	    quotedStri->mem[quotedPos] = '}';
             quotedPos++;
@@ -151,7 +151,8 @@ static SQLWCHAR *getQuotedSqlWStri (const const_striType stri,
 
 
 
-static boolType createConnectionString (connectDataType connectData)
+static boolType createConnectionString (connectDataType connectData,
+    errInfoType *err_info)
 
   {
     const SQLWCHAR serverKey[] = {'S', 'E', 'R', 'V', 'E', 'R', '=', '\0'};
@@ -166,7 +167,6 @@ static boolType createConnectionString (connectDataType connectData)
     memSizeType connectionStringLength;
     SQLWCHAR *connectionString;
     memSizeType pos = 0;
-    boolType okay = FALSE;
 
   /* createConnectionString */
     logFunction(printf("createConnectionString([server=\"%s\", port=" FMT_D,
@@ -193,10 +193,12 @@ static boolType createConnectionString (connectDataType connectData)
     connectData->connectionString = NULL;
     connectData->connectionStringLength = 0;
 
-    if (likely(connectData->serverLength <= SHRT_MAX &&
-               connectData->databaseLength <= SHRT_MAX &&
-               connectData->uidLength <= SHRT_MAX &&
-               connectData->pwdLength <= SHRT_MAX)) {
+    if (unlikely(connectData->serverLength > SHRT_MAX ||
+                 connectData->databaseLength > SHRT_MAX ||
+                 connectData->uidLength > SHRT_MAX ||
+                 connectData->pwdLength > SHRT_MAX)) {
+      *err_info = RANGE_ERROR;
+    } else {
       connectionStringLength = STRLEN(serverKey) + serverLength + portNameLength +
                                1 + STRLEN(databaseKey) + connectData->databaseLength;
       if (connectData->uidLength != 0) {
@@ -206,8 +208,10 @@ static boolType createConnectionString (connectDataType connectData)
         connectionStringLength += 1 + STRLEN(pwdKey) + connectData->pwdLength;
       } /* if */
 
-      if (likely(connectionStringLength <= SHRT_MAX &&
-                 ALLOC_SQLWSTRI(connectionString, connectionStringLength))) {
+      if (unlikely(connectionStringLength > SHRT_MAX ||
+                   !ALLOC_SQLWSTRI(connectionString, connectionStringLength))) {
+        *err_info = MEMORY_ERROR;
+      } else {
         connectData->connectionString = connectionString;
         connectData->connectionStringLength = connectionStringLength;
 
@@ -246,12 +250,11 @@ static boolType createConnectionString (connectDataType connectData)
         } /* if */
 
         connectionString[pos] = '\0';
-        okay = TRUE;
       } /* if */
     } /* if */
-    logFunctionIfTrue(!okay,
+    logFunctionIfTrue(*err_info != OKAY_NO_ERROR,
                       printf("createConnectionString --> FALSE\n"););
-    return okay;
+    return *err_info == OKAY_NO_ERROR;
   } /* createConnectionString */
 
 
@@ -314,78 +317,85 @@ static boolType connectToServer (connectDataType connectData,
     logFunction(printf("connectToServer(*, " FMT_U_MEM ", \"%s\", " FMT_U_MEM ")\n",
                        (memSizeType) sql_connection,
                        sqlwstriAsUnquotedCStri(server), serverLength););
-    connectionStringLength = STRLEN(serverKey) + serverLength;
-    if (connectData->databaseLength != 0) {
-      connectionStringLength += 1 + STRLEN(databaseKey) + connectData->databaseLength;
-    } /* if */
-    if (connectData->uidLength != 0) {
-      connectionStringLength += 1 + STRLEN(uidKey) + connectData->uidLength;
-    } /* if */
-    if (connectData->pwdLength != 0) {
-      connectionStringLength += 1 + STRLEN(pwdKey) + connectData->pwdLength;
-    } /* if */
-    if (unlikely(connectionStringLength > SHRT_MAX ||
-                 !ALLOC_SQLWSTRI(inConnectionString, connectionStringLength))) {
+    if (unlikely(serverLength > SHRT_MAX ||
+                 connectData->databaseLength > SHRT_MAX ||
+		 connectData->uidLength > SHRT_MAX ||
+                 connectData->pwdLength > SHRT_MAX)) {
       okay = FALSE;
     } else {
-      memcpy(&inConnectionString[pos], serverKey, STRLEN(serverKey) * sizeof(SQLWCHAR));
-      pos += STRLEN(serverKey);
-      memcpy(&inConnectionString[pos], server, serverLength * sizeof(SQLWCHAR));
-      pos += serverLength;
+      connectionStringLength = STRLEN(serverKey) + serverLength;
       if (connectData->databaseLength != 0) {
-        inConnectionString[pos++] = ';';
-        memcpy(&inConnectionString[pos], databaseKey, STRLEN(databaseKey) * sizeof(SQLWCHAR));
-        pos += STRLEN(databaseKey);
-        memcpy(&inConnectionString[pos], connectData->database, connectData->databaseLength * sizeof(SQLWCHAR));
-        pos += connectData->databaseLength;
+        connectionStringLength += 1 + STRLEN(databaseKey) + connectData->databaseLength;
       } /* if */
       if (connectData->uidLength != 0) {
-        inConnectionString[pos++] = ';';
-        memcpy(&inConnectionString[pos], uidKey, STRLEN(uidKey) * sizeof(SQLWCHAR));
-        pos += STRLEN(uidKey);
-        memcpy(&inConnectionString[pos], connectData->uid, connectData->uidLength * sizeof(SQLWCHAR));
-        pos += connectData->uidLength;
+        connectionStringLength += 1 + STRLEN(uidKey) + connectData->uidLength;
       } /* if */
       if (connectData->pwdLength != 0) {
-        inConnectionString[pos++] = ';';
-        memcpy(&inConnectionString[pos], pwdKey, STRLEN(pwdKey) * sizeof(SQLWCHAR));
-        pos += STRLEN(pwdKey);
-        memcpy(&inConnectionString[pos], connectData->pwd, connectData->pwdLength * sizeof(SQLWCHAR));
-        pos += connectData->pwdLength;
+        connectionStringLength += 1 + STRLEN(pwdKey) + connectData->pwdLength;
       } /* if */
-      inConnectionString[pos] = '\0';
-      logMessage(printf("inConnectionString: %s\n",
-                        sqlwstriAsUnquotedCStri(inConnectionString)););
-      outConnectionString[0] = '\0';
-      logMessage(printf("connectToServer: SQLDriverConnectW(" FMT_U_MEM
-                        ", NULL, " FMT_U_MEM ", " FMT_U_MEM ", " FMT_U_MEM
-                        ", " FMT_U_MEM ", %d, SQL_DRIVER_NOPROMPT)\n",
-                        (memSizeType) sql_connection,
-                        (memSizeType) inConnectionString,
-                        pos,
-                        (memSizeType) outConnectionString,
-                        sizeof(outConnectionString) / sizeof(SQLWCHAR),
-                        (int) outConnectionStringLength););
-      returnCode = SQLDriverConnectW(sql_connection,
-                                     NULL, /* GetDesktopWindow(), */
-                                     (SQLWCHAR *) inConnectionString,
-                                     (SQLSMALLINT) pos,
-                                     outConnectionString,
-                                     sizeof(outConnectionString) / sizeof(SQLWCHAR),
-                                     &outConnectionStringLength,
-                                     SQL_DRIVER_NOPROMPT);
-      /* printf("returnCode: %d\n", returnCode); */
-      logMessage(printf("outConnectionString: %s\n",
-                        sqlwstriAsUnquotedCStri(outConnectionString)););
-      if (unlikely(returnCode != SQL_SUCCESS &&
-                   returnCode != SQL_SUCCESS_WITH_INFO)) {
-        setDbErrorMsg("connectToServer", "SQLDriverConnectW",
-                      SQL_HANDLE_DBC, sql_connection);
-        logError(printf("connectToServer: SQLDriverConnectW:\n%s\n",
-                        dbError.message););
+      if (unlikely(connectionStringLength > SHRT_MAX ||
+                   !ALLOC_SQLWSTRI(inConnectionString, connectionStringLength))) {
         okay = FALSE;
+      } else {
+        memcpy(&inConnectionString[pos], serverKey, STRLEN(serverKey) * sizeof(SQLWCHAR));
+        pos += STRLEN(serverKey);
+        memcpy(&inConnectionString[pos], server, serverLength * sizeof(SQLWCHAR));
+        pos += serverLength;
+        if (connectData->databaseLength != 0) {
+          inConnectionString[pos++] = ';';
+          memcpy(&inConnectionString[pos], databaseKey, STRLEN(databaseKey) * sizeof(SQLWCHAR));
+          pos += STRLEN(databaseKey);
+          memcpy(&inConnectionString[pos], connectData->database, connectData->databaseLength * sizeof(SQLWCHAR));
+          pos += connectData->databaseLength;
+        } /* if */
+        if (connectData->uidLength != 0) {
+          inConnectionString[pos++] = ';';
+          memcpy(&inConnectionString[pos], uidKey, STRLEN(uidKey) * sizeof(SQLWCHAR));
+          pos += STRLEN(uidKey);
+          memcpy(&inConnectionString[pos], connectData->uid, connectData->uidLength * sizeof(SQLWCHAR));
+          pos += connectData->uidLength;
+        } /* if */
+        if (connectData->pwdLength != 0) {
+          inConnectionString[pos++] = ';';
+          memcpy(&inConnectionString[pos], pwdKey, STRLEN(pwdKey) * sizeof(SQLWCHAR));
+          pos += STRLEN(pwdKey);
+          memcpy(&inConnectionString[pos], connectData->pwd, connectData->pwdLength * sizeof(SQLWCHAR));
+          pos += connectData->pwdLength;
+        } /* if */
+        inConnectionString[pos] = '\0';
+        logMessage(printf("inConnectionString: %s\n",
+                          sqlwstriAsUnquotedCStri(inConnectionString)););
+        outConnectionString[0] = '\0';
+        logMessage(printf("connectToServer: SQLDriverConnectW(" FMT_U_MEM
+                          ", NULL, " FMT_U_MEM ", " FMT_U_MEM ", " FMT_U_MEM
+                          ", " FMT_U_MEM ", %d, SQL_DRIVER_NOPROMPT)\n",
+                          (memSizeType) sql_connection,
+                          (memSizeType) inConnectionString,
+                          pos,
+                          (memSizeType) outConnectionString,
+                          sizeof(outConnectionString) / sizeof(SQLWCHAR),
+                          (int) outConnectionStringLength););
+        returnCode = SQLDriverConnectW(sql_connection,
+                                       NULL, /* GetDesktopWindow(), */
+                                       (SQLWCHAR *) inConnectionString,
+                                       (SQLSMALLINT) pos,
+                                       outConnectionString,
+                                       sizeof(outConnectionString) / sizeof(SQLWCHAR),
+                                       &outConnectionStringLength,
+                                       SQL_DRIVER_NOPROMPT);
+        /* printf("returnCode: %d\n", returnCode); */
+        logMessage(printf("outConnectionString: %s\n",
+                          sqlwstriAsUnquotedCStri(outConnectionString)););
+        if (unlikely(returnCode != SQL_SUCCESS &&
+                     returnCode != SQL_SUCCESS_WITH_INFO)) {
+          setDbErrorMsg("connectToServer", "SQLDriverConnectW",
+                        SQL_HANDLE_DBC, sql_connection);
+          logError(printf("connectToServer: SQLDriverConnectW:\n%s\n",
+                          dbError.message););
+          okay = FALSE;
+        } /* if */
+        UNALLOC_SQLWSTRI(inConnectionString, connectionStringLength);
       } /* if */
-      UNALLOC_SQLWSTRI(inConnectionString, connectionStringLength);
     } /* if */
     logFunction(printf("connectToServer --> %s\n", okay ? "TRUE" : "FALSE"););
     return okay;
@@ -590,7 +600,7 @@ databaseType sqlOpenSqlServer (const const_striType host, intType port,
       if (unlikely(connectData.server == NULL)) {
         database = NULL;
       } else {
-        connectData.database = getQuotedSqlWStri(dbName, &connectData.databaseLength, &err_info);
+        connectData.database = stri_to_sqlwstri(dbName, &connectData.databaseLength, &err_info);
         if (unlikely(connectData.database == NULL)) {
           database = NULL;
         } else {
@@ -602,8 +612,7 @@ databaseType sqlOpenSqlServer (const const_striType host, intType port,
             if (unlikely(connectData.pwd == NULL)) {
               database = NULL;
             } else {
-              if (unlikely(!createConnectionString(&connectData))) {
-                err_info = MEMORY_ERROR;
+              if (unlikely(!createConnectionString(&connectData, &err_info))) {
                 database = NULL;
               } else {
                 database = doOpenSqlServer(&connectData, &err_info);
