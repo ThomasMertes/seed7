@@ -965,7 +965,7 @@ const func string: durationType (in dbCategory: databaseKind) is func
       when {DB_MYSQL}:      durationType := "DATETIME(6)";
       when {DB_SQLITE}:     durationType := "VARCHAR(32)";
       when {DB_POSTGRESQL}: durationType := "INTERVAL";
-      when {DB_OCI}:        durationType := "INTERVAL DAY TO SECOND";
+      when {DB_OCI}:        durationType := "INTERVAL DAY TO SECOND(9)";
       when {DB_FIRE}:       durationType := "TIMESTAMP";
       when {DB_SQL_SERVER}: durationType := "VARCHAR(53)";
       when {DB_DB2}:        durationType := "TIMESTAMP";
