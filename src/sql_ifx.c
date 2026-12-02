@@ -293,7 +293,7 @@ static databaseType doOpenInformix (connectDataType connectData, errInfoType *er
                                      connectData->user,
                                      connectData->password,
                                      err_info);
-          if (err_info == OKAY_NO_ERROR &&
+          if (*err_info == OKAY_NO_ERROR &&
               returnCode != SQL_SUCCESS &&
               returnCode != SQL_SUCCESS_WITH_INFO) {
             setDbErrorMsg("sqlOpenInformix", "SQLConnectW",
@@ -422,6 +422,10 @@ databaseType sqlOpenInformix (const const_striType host, intType port,
                              !createConnectionString(&connectData, TRUE,
                                                      &connectData.connectionString2,
                                                      &connectData.connectionStringLength2))) {
+                  if (connectData.connectionString1 != NULL) {
+                    UNALLOC_SQLWSTRI(connectData.connectionString1,
+                                     connectData.connectionStringLength1);
+                  } /* if */
                   err_info = MEMORY_ERROR;
                   database = NULL;
                 } else {
@@ -429,8 +433,10 @@ databaseType sqlOpenInformix (const const_striType host, intType port,
                   connectData.user = user;
                   connectData.password = password;
                   database = doOpenInformix(&connectData, &err_info);
-                  UNALLOC_SQLWSTRI(connectData.connectionString1, connectData.connectionStringLength1);
-                  UNALLOC_SQLWSTRI(connectData.connectionString2, connectData.connectionStringLength2);
+                  UNALLOC_SQLWSTRI(connectData.connectionString1,
+                                   connectData.connectionStringLength1);
+                  UNALLOC_SQLWSTRI(connectData.connectionString2,
+                                   connectData.connectionStringLength2);
                 } /* if */
                 UNALLOC_SQLWSTRI(connectData.pwd, connectData.pwdLength);
               } /* if */
