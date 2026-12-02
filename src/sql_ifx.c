@@ -396,23 +396,23 @@ databaseType sqlOpenInformix (const const_striType host, intType port,
 #endif
       memset(&connectData, 0, sizeof(connectDataRecordIfx));
       connectData.port = port;
-      connectData.hostname = stri_to_sqlwstri(host, &connectData.hostnameLength, &err_info);
+      connectData.hostname = getQuotedSqlWStri(host, &connectData.hostnameLength, &err_info);
       if (unlikely(connectData.hostname == NULL)) {
         database = NULL;
       } else {
-        connectData.server = stri_to_sqlwstri(server, &connectData.serverLength, &err_info);
+        connectData.server = getQuotedSqlWStri(server, &connectData.serverLength, &err_info);
         if (unlikely(connectData.server == NULL)) {
           database = NULL;
         } else {
-          connectData.database = stri_to_sqlwstri(dbName, &connectData.databaseLength, &err_info);
+          connectData.database = getQuotedSqlWStri(dbName, &connectData.databaseLength, &err_info);
           if (unlikely(connectData.database == NULL)) {
             database = NULL;
           } else {
-            connectData.uid = stri_to_sqlwstri(user, &connectData.uidLength, &err_info);
+            connectData.uid = getQuotedSqlWStri(user, &connectData.uidLength, &err_info);
             if (unlikely(connectData.uid == NULL)) {
               database = NULL;
             } else {
-              connectData.pwd = stri_to_sqlwstri(password, &connectData.pwdLength, &err_info);
+              connectData.pwd = getQuotedSqlWStri(password, &connectData.pwdLength, &err_info);
               if (unlikely(connectData.pwd == NULL)) {
                 database = NULL;
               } else {
