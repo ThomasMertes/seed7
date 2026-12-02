@@ -312,7 +312,7 @@ static databaseType doOpenInformix (connectDataType connectData, errInfoType *er
         } else {
           returnCode = SQL_ERROR;
         } /* if */
-        if (unlikely(err_info != OKAY_NO_ERROR)) {
+        if (unlikely(*err_info != OKAY_NO_ERROR)) {
           SQLFreeHandle(SQL_HANDLE_DBC, sql_connection);
           SQLFreeHandle(SQL_HANDLE_ENV, sql_environment);
           database = NULL;
