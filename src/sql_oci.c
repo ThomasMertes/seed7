@@ -3000,7 +3000,11 @@ static void sqlBindDuration (sqlStmtType sqlStatement, intType pos,
       } /* if */
       if (likely(err_info == OKAY_NO_ERROR)) {
         if (year == 0 && month == 0) {
-          buffer_type = SQLT_INTERVAL_DS;
+	  if (day == 0 && hour == 0 && minute == 0 && second == 0 && micro_second == 0) {
+            buffer_type = SQLT_CHR;
+          } else {
+            buffer_type = SQLT_INTERVAL_DS;
+          } /* if */
         } else if (day == 0 && hour == 0 && minute == 0 && second == 0 && micro_second == 0) {
           buffer_type = SQLT_INTERVAL_YM;
         } else {
@@ -3009,83 +3013,107 @@ static void sqlBindDuration (sqlStmtType sqlStatement, intType pos,
         } /* if */
       } /* if */
       if (likely(err_info == OKAY_NO_ERROR)) {
-        if (param->buffer_type != buffer_type && param->descriptor != NULL) {
-          freeDescriptor(preparedStmt,
-                         param->descriptor,
-                         param->buffer_type, &err_info);
+        if (buffer_type == SQLT_CHR) {
+          param->indicator = -1;
+          if (unlikely(OCIBindByPos(preparedStmt->ppStmt,
+                                    &param->bind_handle,
+                                    preparedStmt->oci_error,
+                                    (ub4) pos,
+                                    NULL,
+                                    0,
+                                    SQLT_CHR,
+                                    &param->indicator,
+                                    NULL, NULL, 0, NULL,
+                                    OCI_DEFAULT) != OCI_SUCCESS)) {
+            setDbErrorMsg("sqlBindNull", "OCIBindByPos",
+                          preparedStmt->oci_error);
+            logError(printf("sqlBindNull: OCIBindByPos:\n%s\n",
+                            dbError.message););
+            raise_error(DATABASE_ERROR);
+          } else {
+            preparedStmt->executeSuccessful = FALSE;
+            preparedStmt->fetchOkay = FALSE;
+            param->bound = TRUE;
+          } /* if */
+        } else {
+          if (param->buffer_type != buffer_type && param->descriptor != NULL) {
+            freeDescriptor(preparedStmt,
+                           param->descriptor,
+                           param->buffer_type, &err_info);
+            if (likely(err_info == OKAY_NO_ERROR)) {
+              param->descriptor = NULL;
+            } /* if */
+          } /* if */
+          if (param->descriptor == NULL) {
+            if (buffer_type == SQLT_INTERVAL_YM) {
+              if (OCIDescriptorAlloc(preparedStmt->oci_environment,
+                                     &param->descriptor,
+                                     OCI_DTYPE_INTERVAL_YM,  /* INTERVAL YEAR TO MONTH descriptor */
+                                     0, NULL) != OCI_SUCCESS) {
+                logError(printf("sqlBindDuration: OCIDescriptorAlloc: Out of memory.\n"););
+                err_info = MEMORY_ERROR;
+              } /* if */
+            } else if (buffer_type == SQLT_INTERVAL_DS) {
+              if (OCIDescriptorAlloc(preparedStmt->oci_environment,
+                                     &param->descriptor,
+                                     OCI_DTYPE_INTERVAL_DS,  /* INTERVAL DAY TO SECOND descriptor */
+                                     0, NULL) != OCI_SUCCESS) {
+                logError(printf("sqlBindDuration: OCIDescriptorAlloc: Out of memory.\n"););
+                err_info = MEMORY_ERROR;
+              } /* if */
+            } /* if */
+          } /* if */
           if (likely(err_info == OKAY_NO_ERROR)) {
-            param->descriptor = NULL;
-          } /* if */
-        } /* if */
-        if (param->descriptor == NULL) {
-          if (buffer_type == SQLT_INTERVAL_YM) {
-            if (OCIDescriptorAlloc(preparedStmt->oci_environment,
-                                   &param->descriptor,
-                                   OCI_DTYPE_INTERVAL_YM,  /* INTERVAL YEAR TO MONTH descriptor */
-                                   0, NULL) != OCI_SUCCESS) {
-              logError(printf("sqlBindDuration: OCIDescriptorAlloc: Out of memory.\n"););
-              err_info = MEMORY_ERROR;
+            param->buffer_type = buffer_type;
+            param->buffer_length = 0;
+            *(void **) param->buffer = param->descriptor;
+            if (buffer_type == SQLT_INTERVAL_YM) {
+              if (OCIIntervalSetYearMonth(preparedStmt->oci_environment,
+                                          preparedStmt->oci_error,
+                                          (sb4) year,
+                                          (sb4) month,
+                                          (OCIInterval *) param->descriptor) != OCI_SUCCESS) {
+                logError(printf("sqlBindDuration: OCIIntervalSetYearMonth:\n");
+                         printError(preparedStmt->oci_error););
+                err_info = RANGE_ERROR;
+              } /* if */
+            } else if (buffer_type == SQLT_INTERVAL_DS) {
+              if (OCIIntervalSetDaySecond(preparedStmt->oci_environment,
+                                          preparedStmt->oci_error,
+                                          (sb4) day,
+                                          (sb4) hour,
+                                          (sb4) minute,
+                                          (sb4) second,
+                                          (sb4) micro_second,
+                                          (OCIInterval *) param->descriptor) != OCI_SUCCESS) {
+                logError(printf("sqlBindDuration: OCIIntervalSetDaySecond:\n");
+                         printError(preparedStmt->oci_error););
+                err_info = RANGE_ERROR;
+              } /* if */
             } /* if */
-          } else if (buffer_type == SQLT_INTERVAL_DS) {
-            if (OCIDescriptorAlloc(preparedStmt->oci_environment,
-                                   &param->descriptor,
-                                   OCI_DTYPE_INTERVAL_DS,  /* INTERVAL DAY TO SECOND descriptor */
-                                   0, NULL) != OCI_SUCCESS) {
-              logError(printf("sqlBindDuration: OCIDescriptorAlloc: Out of memory.\n"););
-              err_info = MEMORY_ERROR;
-            } /* if */
+          } /* if */
+          if (unlikely(err_info != OKAY_NO_ERROR)) {
+            raise_error(err_info);
+          } else if (unlikely(OCIBindByPos(preparedStmt->ppStmt,
+                                           &param->bind_handle,
+                                           preparedStmt->oci_error,
+                                           (ub4) pos,
+                                           param->buffer,
+                                           (sb4) param->buffer_length,
+                                           buffer_type,
+                                           NULL, NULL, NULL, 0, NULL,
+                                           OCI_DEFAULT) != OCI_SUCCESS))  {
+            setDbErrorMsg("sqlBindDuration", "OCIBindByPos",
+                          preparedStmt->oci_error);
+            logError(printf("sqlBindDuration: OCIBindByPos:\n%s\n",
+                            dbError.message););
+            raise_error(DATABASE_ERROR);
+          } else {
+            preparedStmt->executeSuccessful = FALSE;
+            preparedStmt->fetchOkay = FALSE;
+            param->bound = TRUE;
           } /* if */
         } /* if */
-      } /* if */
-      if (likely(err_info == OKAY_NO_ERROR)) {
-        param->buffer_type = buffer_type;
-        param->buffer_length = 0;
-        *(void **) param->buffer = param->descriptor;
-        if (buffer_type == SQLT_INTERVAL_YM) {
-          if (OCIIntervalSetYearMonth(preparedStmt->oci_environment,
-                                      preparedStmt->oci_error,
-                                      (sb4) year,
-                                      (sb4) month,
-                                      (OCIInterval *) param->descriptor) != OCI_SUCCESS) {
-            logError(printf("sqlBindDuration: OCIIntervalSetYearMonth:\n");
-                     printError(preparedStmt->oci_error););
-            err_info = RANGE_ERROR;
-          } /* if */
-        } else if (buffer_type == SQLT_INTERVAL_DS) {
-          if (OCIIntervalSetDaySecond(preparedStmt->oci_environment,
-                                      preparedStmt->oci_error,
-                                      (sb4) day,
-                                      (sb4) hour,
-                                      (sb4) minute,
-                                      (sb4) second,
-                                      (sb4) micro_second,
-                                      (OCIInterval *) param->descriptor) != OCI_SUCCESS) {
-            logError(printf("sqlBindDuration: OCIIntervalSetDaySecond:\n");
-                     printError(preparedStmt->oci_error););
-            err_info = RANGE_ERROR;
-          } /* if */
-        } /* if */
-      } /* if */
-      if (unlikely(err_info != OKAY_NO_ERROR)) {
-        raise_error(err_info);
-      } else if (unlikely(OCIBindByPos(preparedStmt->ppStmt,
-                                       &param->bind_handle,
-                                       preparedStmt->oci_error,
-                                       (ub4) pos,
-                                       param->buffer,
-                                       (sb4) param->buffer_length,
-                                       buffer_type,
-                                       NULL, NULL, NULL, 0, NULL,
-                                       OCI_DEFAULT) != OCI_SUCCESS))  {
-        setDbErrorMsg("sqlBindDuration", "OCIBindByPos",
-                      preparedStmt->oci_error);
-        logError(printf("sqlBindDuration: OCIBindByPos:\n%s\n",
-                        dbError.message););
-        raise_error(DATABASE_ERROR);
-      } else {
-        preparedStmt->executeSuccessful = FALSE;
-        preparedStmt->fetchOkay = FALSE;
-        param->bound = TRUE;
       } /* if */
     } /* if */
   } /* sqlBindDuration */
