@@ -83,6 +83,8 @@
 #include "sql_cli.c"
 
 typedef struct {
+    const_striType driver;
+    const_striType server;
     SQLWCHAR *driverW;
     memSizeType driverW_length;
     SQLWCHAR *serverW;
@@ -97,15 +99,16 @@ typedef struct {
 
 
 
-static SQLWCHAR *getRegularName (SQLWCHAR *wstri, memSizeType wstriLength)
+static SQLWCHAR *getRegularName (SQLWCHAR *wstri, memSizeType wstriLength,
+    memSizeType *regularNameLength)
 
   {
     SQLWCHAR *destWstri;
-    SQLWCHAR *compressedWstri;
+    SQLWCHAR *regularName;
 
   /* getRegularName */
-    if (ALLOC_SQLWSTRI(compressedWstri, wstriLength)) {
-      destWstri = compressedWstri;
+    if (likely(ALLOC_SQLWSTRI(regularName, wstriLength))) {
+      destWstri = regularName;
       while (*wstri != '\0') {
         if (*wstri >= 'A' && *wstri <= 'Z') {
           *destWstri = (SQLWCHAR) (*wstri - 'A' + 'a');
@@ -117,9 +120,32 @@ static SQLWCHAR *getRegularName (SQLWCHAR *wstri, memSizeType wstriLength)
         wstri++;
       } /* while */
       *destWstri = '\0';
+      *regularNameLength = destWstri - regularName;
+    } /* if */
+    return regularName;
+  } /* getRegularName */
+
+
+
+static SQLWCHAR *getRegularNameFromStri (const_striType stri,
+    memSizeType *length)
+
+  {
+    SQLWCHAR *wstri;
+    memSizeType wstriLength;
+    errInfoType err_info = OKAY_NO_ERROR;
+    SQLWCHAR *compressedWstri;
+
+  /* getRegularNameFromStri */
+    wstri = stri_to_sqlwstri(stri, &wstriLength, &err_info);
+    if (unlikely(wstri == NULL)) {
+      compressedWstri = NULL;
+    } else {
+      compressedWstri = getRegularName(wstri, wstriLength, length);
+      UNALLOC_SQLWSTRI(wstri, wstriLength);
     } /* if */
     return compressedWstri;
-  } /* getRegularName */
+  } /* getRegularNameFromStri */
 
 
 
@@ -282,24 +308,142 @@ static boolType connectToServer (connectDataType connectData,
 
 
 
+static boolType checkForServer (connectDataType connectData,
+    SQLHDBC sql_connection, const SQLWCHAR *driver, memSizeType driverLength,
+    SQLWCHAR *serverName, memSizeType serverNameLength,
+    SQLWCHAR *regularNameOfSearchedServer)
+
+  {
+    SQLWCHAR *regularServerName;
+    memSizeType regularServerNameLength;
+    boolType okay = TRUE;
+
+  /* checkForServer */
+    logMessage(printf("check for server: %s\n",
+                      sqlwstriAsUnquotedCStri(serverName)););
+    regularServerName = getRegularName(serverName, serverNameLength,
+                                       &regularServerNameLength);
+    if (regularServerName != NULL) {
+      if (wstriSearch(regularServerName, regularNameOfSearchedServer) != NULL) {
+        logMessage(printf("server that matches requested one: %s\n",
+                          sqlwstriAsUnquotedCStri(serverName)););
+        okay = connectToServer(connectData, sql_connection,
+                               driver, driverLength,
+                               serverName, serverNameLength);
+      } /* if */
+      UNALLOC_SQLWSTRI(regularServerName, regularServerNameLength);
+    } /* if */
+    return okay;
+  } /* checkForServer */
+
+
+
+static boolType searchForServer (connectDataType connectData,
+    SQLHDBC sql_connection, SQLWCHAR *outConnectionString,
+    const SQLWCHAR *driver, memSizeType driverLength,
+    SQLWCHAR *regularNameOfSearchedServer)
+
+  {
+    const SQLWCHAR serverKey[] = {'S', 'E', 'R', 'V', 'E', 'R', '\0'};
+    const SQLWCHAR *posFound;
+    const SQLWCHAR *server;
+    memSizeType serverNameLength;
+    SQLWCHAR *serverName;
+    boolType endName;
+    boolType lastServer;
+    memSizeType destPos;
+    boolType okay = TRUE;
+
+  /* searchForServer */
+    posFound = wstriSearch(outConnectionString, serverKey);
+    if (posFound == NULL) {
+      okay = FALSE;
+    } else {
+      posFound += STRLEN(serverKey);
+      while (*posFound != '=' && *posFound != '\0') {
+        posFound++;
+      } /* while */
+      if (*posFound != '=') {
+        okay = FALSE;
+      } else {
+        posFound++;
+        if (*posFound == '{') {
+          posFound++;
+          do {
+            server = posFound;
+            serverNameLength = 0;
+            endName = FALSE;
+            do {
+              if (*posFound == ',' || *posFound == '\0') {
+                endName = TRUE;
+              } else if (*posFound == '}') {
+                if (posFound[1] == '}') {
+                  posFound += 2;
+                  serverNameLength++;
+                } else {
+                  endName = TRUE;
+                } /* if */
+              } else {
+                posFound++;
+                serverNameLength++;
+              } /* if */
+            } while (!endName);
+            lastServer = *posFound != ',';
+            if (server != posFound) {
+              if (ALLOC_SQLWSTRI(serverName, serverNameLength)) {
+		for (destPos = 0; destPos < serverNameLength; destPos++) {
+                  serverName[destPos] = *server;
+                  if (*server == '}') {
+                    server++;
+                  } /* if */
+                  server++;
+                } /* for */
+                serverName[serverNameLength] = '\0';
+                okay = checkForServer(connectData, sql_connection,
+                                      driver, driverLength,
+                                      serverName, serverNameLength,
+                                      regularNameOfSearchedServer);
+                UNALLOC_SQLWSTRI(serverName, serverNameLength);
+              } /* if */
+            } /* if */
+          } while (!okay && !lastServer);
+        } else {
+          server = posFound;
+          while (*posFound != ';' && *posFound != '\0') {
+            posFound++;
+          } /* while */
+          if (server != posFound) {
+            serverNameLength = (memSizeType) (posFound - server);
+            if (ALLOC_SQLWSTRI(serverName, serverNameLength)) {
+              memcpy(serverName, server, serverNameLength * sizeof(SQLWCHAR));
+              serverName[serverNameLength] = '\0';
+              okay = checkForServer(connectData, sql_connection,
+                                    driver, driverLength,
+                                    serverName, serverNameLength,
+                                    regularNameOfSearchedServer);
+              UNALLOC_SQLWSTRI(serverName, serverNameLength);
+            } /* if */
+          } /* if */
+        } /* if */
+      } /* if */
+    } /* if */
+    return okay;
+  } /* searchForServer */
+
+
+
 static boolType connectToDriver (connectDataType connectData,
     SQLHDBC sql_connection, const SQLWCHAR *driver, memSizeType driverLength)
 
   {
     const SQLWCHAR driverKey[] = {'D', 'R', 'I', 'V', 'E', 'R', '=', '\0'};
-    const SQLWCHAR serverKey[] = {'S', 'E', 'R', 'V', 'E', 'R', '\0'};
     memSizeType connectionStringLength;
     SQLWCHAR *inConnectionString;
     memSizeType stringLength;
     SQLWCHAR outConnectionString[4096];
     SQLSMALLINT outConnectionStringLength;
     SQLWCHAR *regularNameOfSearchedServer;
-    const SQLWCHAR *posFound;
-    const SQLWCHAR *server;
-    memSizeType serverNameLength;
-    SQLWCHAR *serverName;
-    SQLWCHAR *regularServerName;
-    boolType lastServer;
+    memSizeType regularNameOfSearchedServerLength;
     SQLRETURN returnCode;
     boolType okay = TRUE;
 
@@ -308,8 +452,8 @@ static boolType connectToDriver (connectDataType connectData,
                        (memSizeType) sql_connection,
                        sqlwstriAsUnquotedCStri(driver),
                        driverLength););
-    regularNameOfSearchedServer = getRegularName(connectData->serverW,
-        connectData->serverW_length);
+    regularNameOfSearchedServer = getRegularNameFromStri(connectData->server,
+        &regularNameOfSearchedServerLength);
     if (regularNameOfSearchedServer != NULL) {
       logMessage(printf("Searching for server: %s\n",
                         sqlwstriAsUnquotedCStri(regularNameOfSearchedServer)););
@@ -344,61 +488,17 @@ static boolType connectToDriver (connectDataType connectData,
             okay = FALSE;
           } else {
             SQLDisconnect(sql_connection);
-            posFound = wstriSearch(outConnectionString, serverKey);
-            if (posFound == NULL) {
-              okay = FALSE;
-            } else {
-              posFound += STRLEN(serverKey);
-              while (*posFound != '=' && *posFound != '\0') {
-                posFound++;
-              } /* while */
-              if (*posFound != '=') {
-                okay = FALSE;
-              } else {
-                posFound++;
-                if (*posFound == '{') {
-                  posFound++;
-                } /* if */
-                okay = FALSE;
-                do {
-                  server = posFound;
-                  while (*posFound != ',' && *posFound != '}' &&
-                         *posFound != ';' && *posFound != '\0') {
-                    posFound++;
-                  } /* while */
-                  lastServer = *posFound != ',';
-                  serverNameLength = (memSizeType) (posFound - server);
-                  if (ALLOC_SQLWSTRI(serverName, serverNameLength)) {
-                    memcpy(serverName, server, serverNameLength * sizeof(SQLWCHAR));
-                    serverName[serverNameLength] = '\0';
-                    logMessage(printf("check for server: %s\n",
-                                      sqlwstriAsUnquotedCStri(serverName)););
-                    regularServerName = getRegularName(serverName, serverNameLength);
-                    if (regularServerName != NULL) {
-                      if (wstriSearch(regularServerName, regularNameOfSearchedServer) != NULL) {
-                        logMessage(printf("server that matches requested one: %s\n",
-                                          sqlwstriAsUnquotedCStri(serverName)););
-                        okay = connectToServer(connectData, sql_connection,
-                                               driver, (memSizeType) driverLength,
-                                               serverName, serverNameLength);
-                      } /* if */
-                      UNALLOC_SQLWSTRI(regularServerName, serverNameLength);
-                    } /* if */
-                    UNALLOC_SQLWSTRI(serverName, serverNameLength);
-                  } /* if */
-                  posFound++;
-                } while (!okay && !lastServer);
-              } /* if */
-            } /* if */
+            okay = searchForServer(connectData, sql_connection, outConnectionString,
+                                   driver, driverLength, regularNameOfSearchedServer);
           } /* if */
           UNALLOC_SQLWSTRI(inConnectionString, connectionStringLength);
         } /* if */
       } /* if */
-      UNALLOC_SQLWSTRI(regularNameOfSearchedServer, connectData->serverW_length);
+      UNALLOC_SQLWSTRI(regularNameOfSearchedServer, regularNameOfSearchedServerLength);
     } /* if */
     if (!okay) {
       okay = connectToServer(connectData, sql_connection, driver,
-                             (memSizeType) driverLength, connectData->serverW,
+                             driverLength, connectData->serverW,
                              connectData->serverW_length);
     } /* if */
     logFunction(printf("connectToDriver --> %d\n", okay););
@@ -414,7 +514,9 @@ static boolType driverConnect (connectDataType connectData, SQLHDBC sql_connecti
     SQLWCHAR driver[4096];
     SQLWCHAR attr[4096];
     SQLWCHAR *regularNameOfSearchedDriver;
+    memSizeType regularNameOfSearchedDriverLength;
     SQLWCHAR *regularDriverName;
+    memSizeType regularDriverNameLength;
     SQLSMALLINT driverLength;
     SQLSMALLINT attrLength;
     SQLUSMALLINT direction;
@@ -423,8 +525,8 @@ static boolType driverConnect (connectDataType connectData, SQLHDBC sql_connecti
   /* driverConnect */
     logFunction(printf("driverConnect\n"););
     if (connectData->driverW_length != 0) {
-      regularNameOfSearchedDriver = getRegularName(connectData->driverW,
-          connectData->driverW_length);
+      regularNameOfSearchedDriver = getRegularNameFromStri(connectData->driver,
+          &regularNameOfSearchedDriverLength);
       if (regularNameOfSearchedDriver != NULL) {
         logMessage(printf("Searching for driver: %s\n",
                           sqlwstriAsUnquotedCStri(regularNameOfSearchedDriver)););
@@ -435,7 +537,8 @@ static boolType driverConnect (connectDataType connectData, SQLHDBC sql_connecti
                            attr, sizeof(attr) / sizeof(SQLWCHAR),
                            &attrLength) == SQL_SUCCESS) {
           direction = SQL_FETCH_NEXT;
-          regularDriverName = getRegularName(driver, (memSizeType) driverLength);
+          regularDriverName = getRegularName(driver, (memSizeType) driverLength,
+	                                     &regularDriverNameLength);
           if (regularDriverName != NULL) {
             if (wstriSearch(regularDriverName, regularNameOfSearchedDriver) != NULL) {
               logMessage(printf("driver that matches requested one: %s\n",
@@ -443,10 +546,10 @@ static boolType driverConnect (connectDataType connectData, SQLHDBC sql_connecti
               okay = connectToDriver(connectData, sql_connection, driver,
                                      (memSizeType) driverLength);
             } /* if */
-            UNALLOC_SQLWSTRI(regularDriverName, driverLength);
+            UNALLOC_SQLWSTRI(regularDriverName, regularDriverNameLength);
           } /* if */
         } /* while */
-        UNALLOC_SQLWSTRI(regularNameOfSearchedDriver, connectData->driverW_length);
+        UNALLOC_SQLWSTRI(regularNameOfSearchedDriver, regularNameOfSearchedDriverLength);
       } /* if */
     } /* if */
     logFunction(printf("driverConnect --> %d\n", okay););
@@ -567,6 +670,8 @@ databaseType sqlOpenOdbc (const const_striType driver,
                 err_info = RANGE_ERROR;
                 database = NULL;
               } else {
+                connectData.driver = driver;
+                connectData.server = server;
                 err_info = prepareSqlConnection(&sql_environment, &sql_connection);
                 if (unlikely(err_info != OKAY_NO_ERROR)) {
                   database = NULL;
