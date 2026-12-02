@@ -973,6 +973,22 @@ const func string: durationType (in dbCategory: databaseKind) is func
   end func;
 
 
+const func string: yearToMonthType (in dbCategory: databaseKind) is func
+  result
+    var string: durationType is "";
+  begin
+    case databaseKind of
+      when {DB_MYSQL}:      durationType := "DATETIME(6)";
+      when {DB_SQLITE}:     durationType := "VARCHAR(32)";
+      when {DB_POSTGRESQL}: durationType := "INTERVAL";
+      when {DB_OCI}:        durationType := "INTERVAL YEAR(4) TO MONTH";
+      when {DB_FIRE}:       durationType := "TIMESTAMP";
+      when {DB_SQL_SERVER}: durationType := "VARCHAR(53)";
+      when {DB_DB2}:        durationType := "TIMESTAMP";
+    end case;
+  end func;
+
+
 const func boolean: supportsFloatingDecimals (in dbCategory: databaseKind) is func
   result
     var boolean: supportsFloatingDecimals is FALSE;
