@@ -6621,12 +6621,16 @@ static boolType determineIfBackslashEscapes (dbType database)
         if (likely(err_info == OKAY_NO_ERROR)) {
           if (likely(sqlFetch(preparedStmt))) {
             data = sqlColumnStri(preparedStmt, 1);
-            if (data->size == 1 && data->mem[0] == '\\') {
-              /* A select for two backslashes returns just one backslash. */
-              /* This happens if the database uses backslash as escape char. */
-              backslashEscapes = TRUE;
+            if (likely(data != NULL)) {
+              /* No exception has been raised. */
+              if (data->size == 1 && data->mem[0] == '\\') {
+                /* Selecting two backslashes returns just one */
+                /* backslash. This happens if the database    */
+                /* uses backslash as escape character.        */
+                backslashEscapes = TRUE;
+              } /* if */
+              FREE_STRI(data);
             } /* if */
-            FREE_STRI(data);
           } /* if */
         } /* if */
         freePreparedStmt(preparedStmt);
