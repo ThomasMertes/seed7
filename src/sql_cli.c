@@ -6597,6 +6597,7 @@ static SQLRETURN doSqlConnectW (SQLHDBC sql_connection,
       } /* if */
       UNALLOC_SQLWSTRI(dbNameUQ, dbNameUQLength);
     } /* if */
+    logFunction(printf("doSqlConnectW --> %d\n", returnCode););
     return returnCode;
   } /* doSqlConnectW */
 

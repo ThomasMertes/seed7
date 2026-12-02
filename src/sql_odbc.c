@@ -378,6 +378,12 @@ static boolType searchForServer (connectDataType connectData,
     boolType okay = TRUE;
 
   /* searchForServer */
+    logFunction(printf("searchForServer(*, *, \"%s\", ",
+                       sqlwstriAsUnquotedCStri(outConnectionString));
+                printf("\"%s\", " FMT_U_MEM ", ",
+                       sqlwstriAsUnquotedCStri(driver));
+                printf("\"%s\")\n",
+                       sqlwstriAsUnquotedCStri(regularNameOfSearchedServer)););
     posFound = wstriSearch(outConnectionString, serverKey);
     if (posFound == NULL) {
       okay = FALSE;
@@ -450,6 +456,7 @@ static boolType searchForServer (connectDataType connectData,
         } /* if */
       } /* if */
     } /* if */
+    logFunction(printf("searchForServer --> %d\n", okay););
     return okay;
   } /* searchForServer */
 
