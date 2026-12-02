@@ -99,8 +99,7 @@ typedef struct {
 
 
 
-static SQLWCHAR *getRegularName (SQLWCHAR *wstri, memSizeType wstriLength,
-    memSizeType *regularNameLength)
+static SQLWCHAR *getRegularName (SQLWCHAR *wstri, memSizeType wstriLength)
 
   {
     SQLWCHAR *destWstri;
@@ -120,7 +119,6 @@ static SQLWCHAR *getRegularName (SQLWCHAR *wstri, memSizeType wstriLength,
         wstri++;
       } /* while */
       *destWstri = '\0';
-      *regularNameLength = destWstri - regularName;
     } /* if */
     return regularName;
   } /* getRegularName */
@@ -128,21 +126,20 @@ static SQLWCHAR *getRegularName (SQLWCHAR *wstri, memSizeType wstriLength,
 
 
 static SQLWCHAR *getRegularNameFromStri (const_striType stri,
-    memSizeType *length)
+    memSizeType *wstriLength)
 
   {
     SQLWCHAR *wstri;
-    memSizeType wstriLength;
     errInfoType err_info = OKAY_NO_ERROR;
     SQLWCHAR *compressedWstri;
 
   /* getRegularNameFromStri */
-    wstri = stri_to_sqlwstri(stri, &wstriLength, &err_info);
+    wstri = stri_to_sqlwstri(stri, wstriLength, &err_info);
     if (unlikely(wstri == NULL)) {
       compressedWstri = NULL;
     } else {
-      compressedWstri = getRegularName(wstri, wstriLength, length);
-      UNALLOC_SQLWSTRI(wstri, wstriLength);
+      compressedWstri = getRegularName(wstri, *wstriLength);
+      UNALLOC_SQLWSTRI(wstri, *wstriLength);
     } /* if */
     return compressedWstri;
   } /* getRegularNameFromStri */
@@ -315,14 +312,12 @@ static boolType checkForServer (connectDataType connectData,
 
   {
     SQLWCHAR *regularServerName;
-    memSizeType regularServerNameLength;
     boolType okay = TRUE;
 
   /* checkForServer */
     logMessage(printf("check for server: %s\n",
                       sqlwstriAsUnquotedCStri(serverName)););
-    regularServerName = getRegularName(serverName, serverNameLength,
-                                       &regularServerNameLength);
+    regularServerName = getRegularName(serverName, serverNameLength);
     if (regularServerName != NULL) {
       if (wstriSearch(regularServerName, regularNameOfSearchedServer) != NULL) {
         logMessage(printf("server that matches requested one: %s\n",
@@ -331,7 +326,7 @@ static boolType checkForServer (connectDataType connectData,
                                driver, driverLength,
                                serverName, serverNameLength);
       } /* if */
-      UNALLOC_SQLWSTRI(regularServerName, regularServerNameLength);
+      UNALLOC_SQLWSTRI(regularServerName, serverNameLength);
     } /* if */
     return okay;
   } /* checkForServer */
@@ -516,7 +511,6 @@ static boolType driverConnect (connectDataType connectData, SQLHDBC sql_connecti
     SQLWCHAR *regularNameOfSearchedDriver;
     memSizeType regularNameOfSearchedDriverLength;
     SQLWCHAR *regularDriverName;
-    memSizeType regularDriverNameLength;
     SQLSMALLINT driverLength;
     SQLSMALLINT attrLength;
     SQLUSMALLINT direction;
@@ -537,8 +531,7 @@ static boolType driverConnect (connectDataType connectData, SQLHDBC sql_connecti
                            attr, sizeof(attr) / sizeof(SQLWCHAR),
                            &attrLength) == SQL_SUCCESS) {
           direction = SQL_FETCH_NEXT;
-          regularDriverName = getRegularName(driver, (memSizeType) driverLength,
-	                                     &regularDriverNameLength);
+          regularDriverName = getRegularName(driver, (memSizeType) driverLength);
           if (regularDriverName != NULL) {
             if (wstriSearch(regularDriverName, regularNameOfSearchedDriver) != NULL) {
               logMessage(printf("driver that matches requested one: %s\n",
@@ -546,7 +539,7 @@ static boolType driverConnect (connectDataType connectData, SQLHDBC sql_connecti
               okay = connectToDriver(connectData, sql_connection, driver,
                                      (memSizeType) driverLength);
             } /* if */
-            UNALLOC_SQLWSTRI(regularDriverName, regularDriverNameLength);
+            UNALLOC_SQLWSTRI(regularDriverName, (memSizeType) driverLength);
           } /* if */
         } /* while */
         UNALLOC_SQLWSTRI(regularNameOfSearchedDriver, regularNameOfSearchedDriverLength);
@@ -690,11 +683,11 @@ databaseType sqlOpenOdbc (const const_striType driver,
                                       ", \"%s\", " FMT_U_MEM,
                                       (memSizeType) sql_connection,
                                       striAsUnquotedCStri(dbName),
-                                      connectData->dbName->size);
+                                      dbName->size);
                                printf(", \"%s\", " FMT_U_MEM ", *, *):\n"
                                       "returnCode: " FMT_D16 "\n%s\n",
                                       striAsUnquotedCStri(user),
-                                      connectData->user->size,
+                                      user->size,
                                       returnCode, dbError.message););
                     } /* if */
                   } else {
