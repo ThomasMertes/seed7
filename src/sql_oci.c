@@ -3494,7 +3494,7 @@ static void sqlBindTime (sqlStmtType sqlStatement, intType pos,
                    year, month, day, hour, minute, second, micro_second, time_zone); */
           } /* if */
           timezoneStriLength =
-              (memSizeType) sprintf(timezoneStri, F_D(02) ":" F_D(02),
+              (memSizeType) sprintf(timezoneStri, "+" F_D(02) ":" F_D(02),
                                     time_zone / 60, time_zone % 60);
         } /* if */
         /* printf("timezone: %s\n", timezoneStri); */
