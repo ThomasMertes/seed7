@@ -251,8 +251,8 @@ EXTERN memSizeType hs;
 #endif
 
 
-#define SIZ_STRI_0       (sizeof(emptyStriRecord))
-#define SIZ_BSTRI_0      (sizeof(emptyBStriRecord))
+#define SIZ_STRI_0       (sizeof(striRecord)  - sizeof(strElemType))
+#define SIZ_BSTRI_0      (sizeof(bstriRecord) - sizeof(ucharType))
 #define SIZ_ARR_0        (sizeof(emptyArrayRecord))
 #define SIZ_SCT_0        (sizeof(emptyStructRecord))
 
@@ -549,7 +549,7 @@ EXTERN unsigned int sflist_allowed;
 #else
 #define HEAP_ALLOC_ARRAY(var,cap)       (ALLOC_HEAP(var,arrayType,SIZ_ARR(cap))?CNT(CNT1_ARR(cap,SIZ_ARR(cap))) TRUE:FALSE)
 #define HEAP_REALLOC_ARRAY(var,old,cap) ((var=REALLOC_HEAP(old,arrayType,SIZ_ARR(cap)))!=NULL)
-#define ALLOC_EMPTY_ARRAY(var)          (ALLOC_HEAP(var,emptyArrayType,SIZ_ARR_0)?CNT(CNT1_ARR(0,SIZ_ARR_0)) TRUE:FALSE)
+#define ALLOC_EMPTY_ARRAY(var)          (ALLOC_HEAP(var,emptyArrayType,SIZ_ARR_0)?(CNT(CNT1_ARR(0,SIZ_ARR_0)) TRUE):FALSE)
 #endif
 
 #define ALLOC_ARRAY(var,cap)       HEAP_ALLOC_ARRAY(var, cap)
