@@ -251,12 +251,17 @@ EXTERN memSizeType hs;
 #endif
 
 
+#define SIZ_STRI_0       (sizeof(emptyStriRecord))
+#define SIZ_BSTRI_0      (sizeof(emptyBStriRecord))
+#define SIZ_ARR_0        (sizeof(emptyArrayRecord))
+#define SIZ_SCT_0        (sizeof(emptyStructRecord))
+
 #define SIZ_USTRI(len)   ((len) + NULL_TERMINATION_LEN)
 #define SIZ_CSTRI(len)   ((len) + NULL_TERMINATION_LEN)
 #define SIZ_UTF16(len)   (sizeof(utf16charType) * ((len) + NULL_TERMINATION_LEN))
 #define SIZ_UTF32(len)   (sizeof(utf32charType) * ((len) + NULL_TERMINATION_LEN))
-#define SIZ_STRI(len)    ((sizeof(striRecord)     - sizeof(strElemType))  + (len) * sizeof(strElemType))
-#define SIZ_BSTRI(len)   ((sizeof(bstriRecord)    - sizeof(ucharType))    + (len) * sizeof(ucharType))
+#define SIZ_STRI(len)    (SIZ_STRI_0  + (len) * sizeof(strElemType))
+#define SIZ_BSTRI(len)   (SIZ_BSTRI_0 + (len) * sizeof(ucharType))
 #define SIZ_ARR(len)     ((sizeof(arrayRecord)    - sizeof(objectRecord)) + (len) * sizeof(objectRecord))
 #define SIZ_HSH(len)     ((sizeof(hashRecord)     - sizeof(hashElemType)) + (len) * sizeof(hashElemType))
 #define SIZ_SET(len)     ((sizeof(setRecord)      - sizeof(bitSetType))   + (len) * sizeof(bitSetType))
@@ -267,11 +272,6 @@ EXTERN memSizeType hs;
 #define SIZ_RTL_L_ELEM   (sizeof(rtlListRecord))
 #define SIZ_RTL_ARR(len) ((sizeof(rtlArrayRecord) - sizeof(rtlObjectType))   + (len) * sizeof(rtlObjectType))
 #define SIZ_RTL_HSH(len) ((sizeof(rtlHashRecord)  - sizeof(rtlHashElemType)) + (len) * sizeof(rtlHashElemType))
-
-#define SIZ_STRI_0       (sizeof(emptyStriRecord))
-#define SIZ_BSTRI_0      (sizeof(emptyBStriRecord))
-#define SIZ_ARR_0        (sizeof(emptyArrayRecord))
-#define SIZ_SCT_0        (sizeof(emptyStructRecord))
 
 #define MAX_USTRI_LEN   (MAX_MEMSIZETYPE - NULL_TERMINATION_LEN)
 #define MAX_CSTRI_LEN   (MAX_MEMSIZETYPE - NULL_TERMINATION_LEN)
