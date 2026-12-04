@@ -6260,7 +6260,7 @@ static sqlStmtType doPrepare (databaseType database,
           } /* if */
           UNALLOC_SQLWSTRI(query, queryLength);
         } /* if */
-        FREE_STRI(statementStri);
+        FREE_STRI2(statementStri, sqlStatementStri->size * 2);
       } /* if */
     } /* if */
     logFunction(printf("doPrepare --> " FMT_U_MEM "\n",
