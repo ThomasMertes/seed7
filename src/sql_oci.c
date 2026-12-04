@@ -5059,7 +5059,15 @@ databaseType sqlOpenOci (const const_striType host, intType port,
       if (unlikely((dbName8 = stri_to_cstri8(dbName, &err_info)) == NULL)) {
         database = NULL;
       } else {
-        if (unlikely(!setupConnectData(host8, port, dbName8, &connectData))) {
+        if (unlikely(strpbrk(host8, "()") != NULL ||
+                     strpbrk(dbName8, "()") != NULL)) {
+          /* The parameters of CONNECT_STRING_SERVICE_TEMPLATE  */
+          /* and CONNECT_STRING_SID_TEMPLATE are inside         */
+          /* parantheses. By forbidding parentheses in host and */
+          /* dbName connect-string injection is not possible.   */
+          err_info = RANGE_ERROR;
+          database = NULL;
+        } else if (unlikely(!setupConnectData(host8, port, dbName8, &connectData))) {
           err_info = MEMORY_ERROR;
           database = NULL;
         } else {
