@@ -2189,30 +2189,34 @@ static striType getRowid (preparedStmtType preparedStmt,
     OCIRowid *rowidDescriptor, errInfoType *err_info)
 
   {
-    ub2 length = 0;
+    ub2 capacity = 0;
+    ub2 length;
     striType stri;
 
   /* getRowid */
     logFunction(printf("getRowid(" FMT_U_MEM ", " FMT_X_MEM ")\n",
                        (memSizeType) preparedStmt,
                        (memSizeType) rowidDescriptor););
-    OCIRowidToChar(rowidDescriptor, NULL, &length, preparedStmt->oci_error);
-    /* printf("length: %u\n", length); */
-    if (unlikely(!ALLOC_STRI_SIZE_OK(stri, length))) {
+    OCIRowidToChar(rowidDescriptor, NULL, &capacity, preparedStmt->oci_error);
+    /* printf("capacity: %u\n", capacity); */
+    if (unlikely(!ALLOC_STRI_SIZE_OK(stri, capacity))) {
       *err_info = MEMORY_ERROR;
-    } else if (OCIRowidToChar(rowidDescriptor,
-                              (OraText *) stri->mem, &length,
-                              preparedStmt->oci_error) != OCI_SUCCESS) {
-      setDbErrorMsg("getRowid", "OCIRowidToChar",
-                    preparedStmt->oci_error);
-      logError(printf("getRowid: OCIRowidToChar:\n%s\n",
-                      dbError.message););
-      *err_info = DATABASE_ERROR;
-      FREE_STRI2(stri, length);
-      stri = NULL;
     } else {
-      stri->size = length;
-      memcpy_to_strelem(stri->mem, (ustriType) stri->mem, (memSizeType) length);
+      length = capacity;
+      if (unlikely(OCIRowidToChar(rowidDescriptor,
+                                  (OraText *) stri->mem, &length,
+                                  preparedStmt->oci_error) != OCI_SUCCESS)) {
+        setDbErrorMsg("getRowid", "OCIRowidToChar",
+                      preparedStmt->oci_error);
+        logError(printf("getRowid: OCIRowidToChar:\n%s\n",
+                        dbError.message););
+        *err_info = DATABASE_ERROR;
+        FREE_STRI2(stri, capacity);
+        stri = NULL;
+      } else {
+        stri->size = capacity;
+        memcpy_to_strelem(stri->mem, (ustriType) stri->mem, (memSizeType) capacity);
+      } /* if */
     } /* if */
     return stri;
   } /* getRowid */
@@ -2223,28 +2227,32 @@ static striType getRef (preparedStmtType preparedStmt, OCIRef *ref,
     errInfoType *err_info)
 
   {
+    ub4 capacity;
     ub4 length;
     striType stri;
 
   /* getRef */
-    length = OCIRefHexSize(preparedStmt->oci_environment, ref);
-    if (unlikely(!ALLOC_STRI_CHECK_SIZE(stri, length))) {
+    capacity = OCIRefHexSize(preparedStmt->oci_environment, ref);
+    if (unlikely(!ALLOC_STRI_CHECK_SIZE(stri, capacity))) {
       *err_info = MEMORY_ERROR;
-    } else if (OCIRefToHex(preparedStmt->oci_environment,
-                           preparedStmt->oci_error,
-                           ref, (OraText *) stri->mem,
-                           &length) != OCI_SUCCESS) {
-      setDbErrorMsg("getRef", "OCIRefToHex",
-                    preparedStmt->oci_error);
-      logError(printf("getRef: OCIRefToHex:\n%s\n",
-                      dbError.message););
-      *err_info = DATABASE_ERROR;
-      FREE_STRI2(stri, length);
-      stri = NULL;
     } else {
-      stri->size = length;
-      memcpy_to_strelem(stri->mem, (ustriType) stri->mem,
-                        (memSizeType) length);
+      length = capacity;
+      if (unlikely(OCIRefToHex(preparedStmt->oci_environment,
+                               preparedStmt->oci_error,
+                               ref, (OraText *) stri->mem,
+                               &length) != OCI_SUCCESS)) {
+        setDbErrorMsg("getRef", "OCIRefToHex",
+                      preparedStmt->oci_error);
+        logError(printf("getRef: OCIRefToHex:\n%s\n",
+                        dbError.message););
+        *err_info = DATABASE_ERROR;
+        FREE_STRI2(stri, capacity);
+        stri = NULL;
+      } else {
+        stri->size = capacity;
+        memcpy_to_strelem(stri->mem, (ustriType) stri->mem,
+                        (memSizeType) capacity);
+      } /* if */
     } /* if */
     return stri;
   } /* getRef */
@@ -3000,7 +3008,7 @@ static void sqlBindDuration (sqlStmtType sqlStatement, intType pos,
       } /* if */
       if (likely(err_info == OKAY_NO_ERROR)) {
         if (year == 0 && month == 0) {
-	  if (day == 0 && hour == 0 && minute == 0 && second == 0 && micro_second == 0) {
+          if (day == 0 && hour == 0 && minute == 0 && second == 0 && micro_second == 0) {
             buffer_type = SQLT_CHR;
           } else {
             buffer_type = SQLT_INTERVAL_DS;
