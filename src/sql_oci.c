@@ -3025,9 +3025,9 @@ static void sqlBindDuration (sqlStmtType sqlStatement, intType pos,
                                     &param->indicator,
                                     NULL, NULL, 0, NULL,
                                     OCI_DEFAULT) != OCI_SUCCESS)) {
-            setDbErrorMsg("sqlBindNull", "OCIBindByPos",
+            setDbErrorMsg("sqlBindDuration", "OCIBindByPos",
                           preparedStmt->oci_error);
-            logError(printf("sqlBindNull: OCIBindByPos:\n%s\n",
+            logError(printf("sqlBindDuration: OCIBindByPos:\n%s\n",
                             dbError.message););
             raise_error(DATABASE_ERROR);
           } else {
