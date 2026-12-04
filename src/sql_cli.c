@@ -859,6 +859,11 @@ static void freePrefetched (preparedStmtType preparedStmt)
     fetchDataType oldFetchData;
 
   /* freePrefetched */
+    if (preparedStmt->currentFetch != NULL &&
+        preparedStmt->currentFetch != &preparedStmt->fetchRecord) {
+      freeFetch(preparedStmt, preparedStmt->currentFetch);
+      preparedStmt->currentFetch = NULL;
+    } /* if */
     prefetched = preparedStmt->prefetched;
     while (prefetched != NULL) {
       oldFetchData = prefetched;
