@@ -3870,7 +3870,6 @@ static void sqlColumnDuration (sqlStmtType sqlStatement, intType column,
     sb4 ociMinute;
     sb4 ociSecond;
     sb4 ociFsec;
-    errInfoType err_info = OKAY_NO_ERROR;
 
   /* sqlColumnDuration */
     logFunction(printf("sqlColumnDuration(" FMT_U_MEM ", " FMT_D ", *)\n",
@@ -3898,7 +3897,7 @@ static void sqlColumnDuration (sqlStmtType sqlStatement, intType column,
         dbInconsistent("sqlColumnDuration", "OCIDefineByPos");
         logError(printf("sqlColumnDuration: Column " FMT_D " has indicator: %d\n",
                         column, columnData->indicator););
-        err_info = DATABASE_ERROR;
+        raise_error(DATABASE_ERROR);
       } else {
         logMessage(printf("buffer_type: %s\n",
                           nameOfBufferType(columnData->buffer_type)););
@@ -3949,12 +3948,9 @@ static void sqlColumnDuration (sqlStmtType sqlStatement, intType column,
           default:
             logError(printf("sqlColumnDuration: Column " FMT_D " has the unknown type %s.\n",
                             column, nameOfBufferType(columnData->buffer_type)););
-            err_info = RANGE_ERROR;
+            raise_error(RANGE_ERROR);
             break;
         } /* switch */
-        if (unlikely(err_info != OKAY_NO_ERROR)) {
-          raise_error(err_info);
-        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("sqlColumnDuration(" FMT_U_MEM ", " FMT_D ") -> P"
@@ -4386,9 +4382,9 @@ static void sqlColumnTime (sqlStmtType sqlStatement, intType column,
             err_info = RANGE_ERROR;
             break;
         } /* switch */
-        if (unlikely(err_info != OKAY_NO_ERROR)) {
-          raise_error(err_info);
-        } /* if */
+      } /* if */
+      if (unlikely(err_info != OKAY_NO_ERROR)) {
+        raise_error(err_info);
       } /* if */
     } /* if */
     logFunction(printf("sqlColumnTime(" FMT_U_MEM ", " FMT_D ", "
