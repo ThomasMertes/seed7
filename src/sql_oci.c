@@ -5089,7 +5089,7 @@ databaseType sqlOpenOci (const const_striType host, intType port,
                   user8Length         > UB4MAXVAL ||
                   password8Length     > UB4MAXVAL) {
                 /* It is not possible to cast the lengths to sb4 and ub4. */
-                err_info = MEMORY_ERROR;
+                err_info = RANGE_ERROR;
                 database = NULL;
               } else if (OCIEnvCreate(&db.oci_environment, OCI_DEFAULT,
                                       NULL, NULL, NULL, NULL, 0, NULL) != OCI_SUCCESS) {
