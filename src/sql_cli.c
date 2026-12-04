@@ -1990,7 +1990,9 @@ static fetchDataType copyFetchData (preparedStmtType preparedStmt, fetchDataType
     fetchDataType fetchData;
 
   /* copyFetchData */
-    logFunction(printf("copyFetchData\n"););
+    logFunction(printf("copyFetchData(" FMT_U_MEM ", " FMT_U_MEM "\n",
+                       (memSizeType) preparedStmt,
+                       (memSizeType) source););
     if (likely(ALLOC_RECORD2(fetchData, fetchDataRecord,
                              count.fetch_data, count.fetch_data_bytes))) {
       memset(fetchData, 0, sizeof(fetchDataRecord));
@@ -2024,6 +2026,8 @@ static fetchDataType copyFetchData (preparedStmtType preparedStmt, fetchDataType
         } /* if */
       } /* if */
     } /* if */
+    logFunction(printf("copyFetchData --> " FMT_U_MEM "\n",
+                       (memSizeType) fetchData););
     return fetchData;
   } /* copyFetchData */
 
@@ -3407,6 +3411,9 @@ static errInfoType doFetch (preparedStmtType preparedStmt, fetchDataType boundFe
     errInfoType err_info = OKAY_NO_ERROR;
 
   /* doFetch */
+    logFunction(printf("doFetch(" FMT_U_MEM ", " FMT_U_MEM ")\n",
+                       (memSizeType) preparedStmt,
+                       (memSizeType) boundFetchData););
     if (preparedStmt->prefetched != NULL) {
       if (preparedStmt->currentFetch != NULL &&
           preparedStmt->currentFetch != boundFetchData) {
@@ -3444,6 +3451,7 @@ static errInfoType doFetch (preparedStmtType preparedStmt, fetchDataType boundFe
         preparedStmt->currentFetch = NULL;
       } /* if */
     } /* if */
+    logFunction(printf("doFetch --> %d\n", err_info););
     return err_info;
   } /* doFetch */
 
