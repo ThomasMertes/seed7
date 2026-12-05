@@ -2542,8 +2542,8 @@ void drwPutScaled (const_winType destWindow, intType xDest, intType yDest,
                        (memSizeType) pixmap,
                        pixmap != NULL ? to_window(pixmap) : 0););
     if (unlikely(!inIntRange(xDest) || !inIntRange(yDest) ||
-                 width < 0 || width > INT_MAX ||
-                 height < 0 || height > INT_MAX)) {
+                 width < 1 || width > INT_MAX ||
+                 height < 1 || height > INT_MAX)) {
       logError(printf("drwPutScaled(" FMT_U_MEM  ", " FMT_D ", " FMT_D
                       ", " FMT_D ", " FMT_D ", " FMT_U_MEM"): "
                       "Raises RANGE_ERROR\n",
