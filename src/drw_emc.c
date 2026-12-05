@@ -2306,6 +2306,7 @@ bstriType drwGenPointList (const const_rtlArrayType xyArray)
     memSizeType num_elements;
     memSizeType len;
     int *coords;
+    intType coordinate;
     memSizeType pos;
     bstriType result;
 
@@ -2332,7 +2333,14 @@ bstriType drwGenPointList (const const_rtlArrayType xyArray)
           if (len > 0) {
             coords = (int *) result->mem;
             for (pos = 0; pos < len << 1; pos++) {
-              coords[pos] = castToLong(xyArray->arr[pos].value.intValue);
+              coordinate = xyArray->arr[pos].value.intValue;
+              if (unlikely(coordinate < INT_MIN || coordinate > INT_MAX)) {
+                FREE_BSTRI(result, len * (sizeof(int) << 1));
+                raise_error(RANGE_ERROR);
+                return NULL;
+              } else {
+                coords[pos] = (int) coordinate;
+              } /* if */
             } /* for */
           } /* if */
         } /* if */

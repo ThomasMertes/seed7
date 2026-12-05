@@ -2020,6 +2020,7 @@ bstriType drwGenPointList (const const_rtlArrayType xyArray)
               y = xyArray->arr[(pos << 1) + 1].value.intValue;
               if (unlikely(x < INT_MIN / 2 || x > INT_MAX / 2 ||
                            y < INT_MIN / 2 || y > INT_MAX / 2)) {
+                FREE_BSTRI(result, len * sizeof(POINT));
                 raise_error(RANGE_ERROR);
                 return NULL;
               } else {

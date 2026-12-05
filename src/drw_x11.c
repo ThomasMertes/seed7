@@ -2282,6 +2282,7 @@ bstriType drwGenPointList (const const_rtlArrayType xyArray)
             x = xyArray->arr[0].value.intValue;
             y = xyArray->arr[1].value.intValue;
             if (unlikely(x < SHRT_MIN || x > SHRT_MAX || y < SHRT_MIN || y > SHRT_MAX)) {
+              FREE_BSTRI(result, len * sizeof(XPoint));
               raise_error(RANGE_ERROR);
               return NULL;
             } else {
@@ -2294,6 +2295,7 @@ bstriType drwGenPointList (const const_rtlArrayType xyArray)
               y = xyArray->arr[(pos << 1) + 1].value.intValue -
                   xyArray->arr[(pos << 1) - 1].value.intValue;
               if (unlikely(x < SHRT_MIN || x > SHRT_MAX || y < SHRT_MIN || y > SHRT_MAX)) {
+                FREE_BSTRI(result, len * sizeof(XPoint));
                 raise_error(RANGE_ERROR);
                 return NULL;
               } else {
