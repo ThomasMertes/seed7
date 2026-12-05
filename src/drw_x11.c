@@ -1667,9 +1667,13 @@ winType drwImage (int32Type *image_data, memSizeType width, memSizeType height,
             ZPixmap, 0, (char *) image_data,
             (unsigned int) width, (unsigned int) height, 32, 0);
         if (image == NULL) {
+          raise_error(GRAPHIC_ERROR);
           pixmap = NULL;
         } else {
-          if (ALLOC_RECORD2(pixmap, x11_winRecord, count.win, count.win_bytes)) {
+          if (unlikely(!ALLOC_RECORD2(pixmap, x11_winRecord, count.win, count.win_bytes))) {
+            XFree(image);
+            raise_error(MEMORY_ERROR);
+          } else {
             memset(pixmap, 0, sizeof(x11_winRecord));
             pixmap->usage_count = 1;
             pixmap->window = XCreatePixmap(mydisplay, DefaultRootWindow(mydisplay),
@@ -1684,8 +1688,8 @@ winType drwImage (int32Type *image_data, memSizeType width, memSizeType height,
             pixmap->height = (unsigned int) height;
             XPutImage(mydisplay, pixmap->window, mygc, image, 0, 0, 0, 0,
                 (unsigned int) width, (unsigned int) height);
+            XFree(image);
           } /* if */
-          XFree(image);
         } /* if */
       } /* if */
     } /* if */
@@ -1856,7 +1860,9 @@ winType drwOpen (intType xPos, intType yPos,
                           striAsUnquotedCStri(windowName)););
           raise_error(MEMORY_ERROR);
         } else {
-          if (ALLOC_RECORD2(result, x11_winRecord, count.win, count.win_bytes)) {
+          if (unlikely(!ALLOC_RECORD2(result, x11_winRecord, count.win, count.win_bytes))) {
+            raise_error(MEMORY_ERROR);
+          } else {
             memset(result, 0, sizeof(x11_winRecord));
             result->usage_count = 1;
 
@@ -2041,7 +2047,9 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
         logError(printf("drwOpenSubWindow: drawInit() failed to open a display.\n"););
         raise_error(GRAPHIC_ERROR);
       } else {
-        if (ALLOC_RECORD2(result, x11_winRecord, count.win, count.win_bytes)) {
+        if (unlikely(!ALLOC_RECORD2(result, x11_winRecord, count.win, count.win_bytes))) {
+          raise_error(MEMORY_ERROR);
+        } else {
           memset(result, 0, sizeof(x11_winRecord));
           result->usage_count = 1;
 

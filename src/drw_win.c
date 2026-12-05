@@ -1709,7 +1709,9 @@ winType drwOpen (intType xPos, intType yPos,
               FreeConsole();
             } /* if */
           } /* if */
-          if (ALLOC_RECORD2(newWindow, win_winRecord, count.win, count.win_bytes)) {
+          if (unlikely(!ALLOC_RECORD2(newWindow, win_winRecord, count.win, count.win_bytes))) {
+            raise_error(MEMORY_ERROR);
+          } else {
             memset(newWindow, 0, sizeof(win_winRecord));
             newWindow->usage_count = 1;
             newWindow->hWnd = CreateWindowW(windowClassW, winName,
