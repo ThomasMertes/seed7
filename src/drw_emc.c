@@ -1134,7 +1134,9 @@ intType drwGetPixel (const_winType sourceWindow, intType x, intType y)
   /* drwGetPixel */
     logFunction(printf("drwGetPixel(" FMT_U_MEM ", " FMT_D ", " FMT_D ")\n",
                        (memSizeType) sourceWindow, x, y););
-    if (unlikely(!inIntRange(x) || !inIntRange(y))) {
+    if (unlikely(x < 0 || y < 0 ||
+                 x >= to_width(sourceWindow) ||
+                 y >= to_height(sourceWindow))) {
       logError(printf("drwGetPixel(" FMT_U_MEM ", " FMT_D ", " FMT_D "): "
                       "Raises RANGE_ERROR\n",
                       (memSizeType) sourceWindow, x, y););
