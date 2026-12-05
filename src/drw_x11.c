@@ -1070,8 +1070,7 @@ rtlArrayType drwBorder (const_winType actual_window)
           if (unlikely(XGetGeometry(mydisplay, window, &root,
                        &x, &y, &width, &height, &border_width, &depth) == 0)) {
             raise_error(GRAPHIC_ERROR);
-            window = 0;
-            border = NULL;
+            return NULL;
           } else {
             window = getWindowParent(window);
           } /* if */
@@ -2332,8 +2331,8 @@ void drwPolyLine (const_winType actual_window,
     intType x, intType y, bstriType point_list, intType col)
 
   {
-    XPoint *points;
     int numPoints;
+    XPoint *points;
     XPoint startBackup;
 
   /* drwPolyLine */
@@ -2349,17 +2348,19 @@ void drwPolyLine (const_winType actual_window,
                       (memSizeType) point_list, col););
       raise_error(RANGE_ERROR);
     } else {
-      points = (XPoint *) point_list->mem;
       numPoints = (int) (point_list->size / sizeof(XPoint));
-      memcpy(&startBackup, &points[0], sizeof(XPoint));
-      points[0].x += (short int) x;
-      points[0].y += (short int) y;
-      XSetForeground(mydisplay, mygc, (unsigned long) col);
-      XDrawLines(mydisplay, to_window(actual_window), mygc, points, numPoints, CoordModePrevious);
-      if (to_backup(actual_window) != 0) {
-        XDrawLines(mydisplay, to_backup(actual_window), mygc, points, numPoints, CoordModePrevious);
+      if (numPoints != 0) {
+        points = (XPoint *) point_list->mem;
+        memcpy(&startBackup, &points[0], sizeof(XPoint));
+        points[0].x += (short int) x;
+        points[0].y += (short int) y;
+        XSetForeground(mydisplay, mygc, (unsigned long) col);
+        XDrawLines(mydisplay, to_window(actual_window), mygc, points, numPoints, CoordModePrevious);
+        if (to_backup(actual_window) != 0) {
+          XDrawLines(mydisplay, to_backup(actual_window), mygc, points, numPoints, CoordModePrevious);
+        } /* if */
+        memcpy(&points[0], &startBackup, sizeof(XPoint));
       } /* if */
-      memcpy(&points[0], &startBackup, sizeof(XPoint));
     } /* if */
   } /* drwPolyLine */
 
@@ -2369,8 +2370,8 @@ void drwFPolyLine (const_winType actual_window,
     intType x, intType y, bstriType point_list, intType col)
 
   {
-    XPoint *points;
     int numPoints;
+    XPoint *points;
     XPoint startBackup;
 
   /* drwFPolyLine */
@@ -2386,21 +2387,23 @@ void drwFPolyLine (const_winType actual_window,
                       (memSizeType) point_list, col););
       raise_error(RANGE_ERROR);
     } else {
-      points = (XPoint *) point_list->mem;
       numPoints = (int) (point_list->size / sizeof(XPoint));
-      memcpy(&startBackup, &points[0], sizeof(XPoint));
-      points[0].x += (short int) x;
-      points[0].y += (short int) y;
-      XSetForeground(mydisplay, mygc, (unsigned long) col);
-      XDrawLines(mydisplay, to_window(actual_window), mygc, points, numPoints, CoordModePrevious);
-      XFillPolygon(mydisplay, to_window(actual_window), mygc, points, numPoints,
-          Nonconvex, CoordModePrevious);
-      if (to_backup(actual_window) != 0) {
-        XDrawLines(mydisplay, to_backup(actual_window), mygc, points, numPoints, CoordModePrevious);
-        XFillPolygon(mydisplay, to_backup(actual_window), mygc, points, numPoints,
+      if (numPoints != 0) {
+        points = (XPoint *) point_list->mem;
+        memcpy(&startBackup, &points[0], sizeof(XPoint));
+        points[0].x += (short int) x;
+        points[0].y += (short int) y;
+        XSetForeground(mydisplay, mygc, (unsigned long) col);
+        XDrawLines(mydisplay, to_window(actual_window), mygc, points, numPoints, CoordModePrevious);
+        XFillPolygon(mydisplay, to_window(actual_window), mygc, points, numPoints,
             Nonconvex, CoordModePrevious);
+        if (to_backup(actual_window) != 0) {
+          XDrawLines(mydisplay, to_backup(actual_window), mygc, points, numPoints, CoordModePrevious);
+          XFillPolygon(mydisplay, to_backup(actual_window), mygc, points, numPoints,
+              Nonconvex, CoordModePrevious);
+        } /* if */
+        memcpy(&points[0], &startBackup, sizeof(XPoint));
       } /* if */
-      memcpy(&points[0], &startBackup, sizeof(XPoint));
     } /* if */
   } /* drwFPolyLine */
 
