@@ -1901,7 +1901,7 @@ winType drwOpen (intType xPos, intType yPos,
     memSizeType winNameSize;
     int windowIdAndFlags;
     errInfoType err_info = OKAY_NO_ERROR;
-    emc_winType result = NULL;
+    emc_winType newWindow = NULL;
 
   /* drwOpen */
     logFunction(printf("drwOpen(" FMT_D ", " FMT_D ", " FMT_D ", " FMT_D
@@ -2036,28 +2036,28 @@ winType drwOpen (intType xPos, intType yPos,
       if (unlikely(windowIdAndFlags == 0)) {
         /* This might be triggered by the error: */
         /* Opening multiple popups was blocked due to lack of user activation. */
-        result = (emc_winType) openSubstituteWindow(xPos, yPos, width, height);
-      } else if (unlikely(!ALLOC_RECORD2(result, emc_winRecord, count.win,
+        newWindow = (emc_winType) openSubstituteWindow(xPos, yPos, width, height);
+      } else if (unlikely(!ALLOC_RECORD2(newWindow, emc_winRecord, count.win,
                                          count.win_bytes))) {
         err_info = MEMORY_ERROR;
       } else {
         firstWindowOpen = FALSE;
-        memset(result, 0, sizeof(emc_winRecord));
-        result->usage_count = 1;
-        result->window = windowIdAndFlags >> 3;
-        result->is_pixmap = FALSE;
-        result->is_subwindow = FALSE;
-        result->is_substitute = FALSE;
-        result->is_tab = (windowIdAndFlags & 4) != 0;
-        result->parentWindow = NULL;
-        result->ignoreFirstResize = windowIdAndFlags & 3;
-        result->creationTimestamp = timMicroSec() / 1000000;
-        result->width = (int) width;
-        result->height = (int) height;
-        openSubstitute = result->is_tab;
-        maxWindowId = result->window;
-        setupEventCallbacksForWindow(result->window);
-        enter_window((winType) result, result->window);
+        memset(newWindow, 0, sizeof(emc_winRecord));
+        newWindow->usage_count = 1;
+        newWindow->window = windowIdAndFlags >> 3;
+        newWindow->is_pixmap = FALSE;
+        newWindow->is_subwindow = FALSE;
+        newWindow->is_substitute = FALSE;
+        newWindow->is_tab = (windowIdAndFlags & 4) != 0;
+        newWindow->parentWindow = NULL;
+        newWindow->ignoreFirstResize = windowIdAndFlags & 3;
+        newWindow->creationTimestamp = timMicroSec() / 1000000;
+        newWindow->width = (int) width;
+        newWindow->height = (int) height;
+        openSubstitute = newWindow->is_tab;
+        maxWindowId = newWindow->window;
+        setupEventCallbacksForWindow(newWindow->window);
+        enter_window((winType) newWindow, newWindow->window);
         synchronizeTimAwaitWithGraphicKeyboard();
       } /* if */
     } /* if */
@@ -2072,10 +2072,10 @@ winType drwOpen (intType xPos, intType yPos,
     } /* if */
     logFunction(printf("drwOpen --> " FMT_U_MEM
                        " (usage=" FMT_U ", window=%d)\n",
-                       (memSizeType) result,
-                       result != NULL ? result->usage_count : (uintType) 0,
-                       result != NULL ? result->window : 0););
-    return (winType) result;
+                       (memSizeType) newWindow,
+                       newWindow != NULL ? newWindow->usage_count : (uintType) 0,
+                       newWindow != NULL ? newWindow->window : 0););
+    return (winType) newWindow;
   } /* drwOpen */
 
 
@@ -2102,7 +2102,7 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
 
   {
     int windowId;
-    emc_winType result = NULL;
+    emc_winType newWindow = NULL;
 
   /* drwOpenSubWindow */
     logFunction(printf("drwOpenSubWindow(" FMT_U_MEM
@@ -2169,36 +2169,36 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
                         "): Failed to open window.\n",
                         xPos, yPos, width, height););
         raise_error(GRAPHIC_ERROR);
-      } else if (unlikely(!ALLOC_RECORD2(result, emc_winRecord, count.win,
+      } else if (unlikely(!ALLOC_RECORD2(newWindow, emc_winRecord, count.win,
                                          count.win_bytes))) {
         raise_error(MEMORY_ERROR);
       } else {
-        memset(result, 0, sizeof(emc_winRecord));
-        result->usage_count = 1;
-        result->window = windowId;
-        result->is_pixmap = FALSE;
-        result->is_subwindow = TRUE;
-        result->is_substitute = FALSE;
-        result->is_tab = FALSE;
-        result->parentWindow = parent_window;
+        memset(newWindow, 0, sizeof(emc_winRecord));
+        newWindow->usage_count = 1;
+        newWindow->window = windowId;
+        newWindow->is_pixmap = FALSE;
+        newWindow->is_subwindow = TRUE;
+        newWindow->is_substitute = FALSE;
+        newWindow->is_tab = FALSE;
+        newWindow->parentWindow = parent_window;
         if (parent_window->usage_count != 0) {
           parent_window->usage_count++;
         } /* if */
-        result->ignoreFirstResize = 0;
-        result->creationTimestamp = 0;
-        result->width = (int) width;
-        result->height = (int) height;
-        maxWindowId = result->window;
-        enter_window((winType) result, result->window);
+        newWindow->ignoreFirstResize = 0;
+        newWindow->creationTimestamp = 0;
+        newWindow->width = (int) width;
+        newWindow->height = (int) height;
+        maxWindowId = newWindow->window;
+        enter_window((winType) newWindow, newWindow->window);
         synchronizeTimAwaitWithGraphicKeyboard();
       } /* if */
     } /* if */
     logFunction(printf("drwOpenSubWindow --> " FMT_U_MEM
                        " (usage=" FMT_U ", window=%d)\n",
-                       (memSizeType) result,
-                       result != NULL ? result->usage_count : (uintType) 0,
-                       result != NULL ? result->window : 0););
-    return (winType) result;
+                       (memSizeType) newWindow,
+                       newWindow != NULL ? newWindow->usage_count : (uintType) 0,
+                       newWindow != NULL ? newWindow->window : 0););
+    return (winType) newWindow;
   } /* drwOpenSubWindow */
 
 

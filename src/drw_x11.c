@@ -1832,7 +1832,7 @@ winType drwOpen (intType xPos, intType yPos,
     XSizeHints myhint;
     XWMHints mywmhint;
     XSetWindowAttributes attributes;
-    x11_winType result = NULL;
+    x11_winType newWindow = NULL;
 
   /* drwOpen */
     logFunction(printf("drwOpen(" FMT_D ", " FMT_D ", " FMT_D ", " FMT_D
@@ -1860,11 +1860,11 @@ winType drwOpen (intType xPos, intType yPos,
                           striAsUnquotedCStri(windowName)););
           raise_error(MEMORY_ERROR);
         } else {
-          if (unlikely(!ALLOC_RECORD2(result, x11_winRecord, count.win, count.win_bytes))) {
+          if (unlikely(!ALLOC_RECORD2(newWindow, x11_winRecord, count.win, count.win_bytes))) {
             raise_error(MEMORY_ERROR);
           } else {
-            memset(result, 0, sizeof(x11_winRecord));
-            result->usage_count = 1;
+            memset(newWindow, 0, sizeof(x11_winRecord));
+            newWindow->usage_count = 1;
 
             myhint.x = (int) xPos;
             myhint.y = (int) yPos;
@@ -1880,53 +1880,53 @@ winType drwOpen (intType xPos, intType yPos,
                               (unsigned int) myhint.width,
                               (unsigned int) myhint.height,
                               myforeground, mybackground););
-            result->window = XCreateSimpleWindow(mydisplay,
+            newWindow->window = XCreateSimpleWindow(mydisplay,
                 DefaultRootWindow(mydisplay),
                 myhint.x, myhint.y,
                 (unsigned int) myhint.width,
                 (unsigned int) myhint.height,
                 5, myforeground, mybackground);
-            enter_window((winType) result, result->window);
+            enter_window((winType) newWindow, newWindow->window);
 
-            result->backup = 0;
-            result->clip_mask = 0;
-            result->is_pixmap = FALSE;
-            result->is_managed = TRUE;
-            result->parentWindow = NULL;
-            result->width = (unsigned int) width;
-            result->height = (unsigned int) height;
+            newWindow->backup = 0;
+            newWindow->clip_mask = 0;
+            newWindow->is_pixmap = FALSE;
+            newWindow->is_managed = TRUE;
+            newWindow->parentWindow = NULL;
+            newWindow->width = (unsigned int) width;
+            newWindow->height = (unsigned int) height;
 
-            XSetStandardProperties(mydisplay, result->window,
+            XSetStandardProperties(mydisplay, newWindow->window,
                 winName8, winName8,
                 None, /* argv, argc, */ NULL, 0, &myhint);
-            XChangeProperty(mydisplay, result->window, net_wm_name,
+            XChangeProperty(mydisplay, newWindow->window, net_wm_name,
                 utf8_string, 8, PropModeReplace, (unsigned char *) winName8,
                 (int) winName8Length);
 
             mywmhint.flags = InputHint;
             mywmhint.input = True;
-            XSetWMHints(mydisplay, result->window, &mywmhint);
+            XSetWMHints(mydisplay, newWindow->window, &mywmhint);
 
-            XSetWMProtocols(mydisplay, result->window, &wm_delete_window, 1);
+            XSetWMProtocols(mydisplay, newWindow->window, &wm_delete_window, 1);
 
-            setupBackup(result);
+            setupBackup(newWindow);
 
             /* Avoid Expose events for the whole window when */
             /* it is resized:                                */
             attributes.bit_gravity = StaticGravity;
-            XChangeWindowAttributes(mydisplay, result->window, CWBitGravity, &attributes);
+            XChangeWindowAttributes(mydisplay, newWindow->window, CWBitGravity, &attributes);
 
             /* Avoid that an exposed area is cleared before  */
             /* the Expose event is delivered:                */
             attributes.background_pixmap = None;
-            XChangeWindowAttributes(mydisplay, result->window, CWBackPixmap, &attributes);
+            XChangeWindowAttributes(mydisplay, newWindow->window, CWBackPixmap, &attributes);
 
-            XSelectInput(mydisplay, result->window,
+            XSelectInput(mydisplay, newWindow->window,
                 ButtonPressMask | ButtonReleaseMask | KeyPressMask | KeyReleaseMask |
                 ExposureMask | FocusChangeMask | StructureNotifyMask);
 
-            XMapRaised(mydisplay, result->window);
-            drwClear((winType) result, (intType) myforeground);
+            XMapRaised(mydisplay, newWindow->window);
+            drwClear((winType) newWindow, (intType) myforeground);
             XFlush(mydisplay);
             XSync(mydisplay, 0);
           } /* if */
@@ -1934,13 +1934,13 @@ winType drwOpen (intType xPos, intType yPos,
         } /* if */
       } /* if */
     } /* if */
-    /* printf("result=%lu\n", (long unsigned) result); */
+    /* printf("newWindow=%lu\n", (long unsigned) newWindow); */
     logFunction(printf("drwOpen --> " FMT_U_MEM
                        " (usage=" FMT_U ", window=%lx)\n",
-                       (memSizeType) result,
-                       result != NULL ? result->usage_count : (uintType) 0,
-                       result != NULL ? (unsigned long) result->window : 0L););
-    return (winType) result;
+                       (memSizeType) newWindow,
+                       newWindow != NULL ? newWindow->usage_count : (uintType) 0,
+                       newWindow != NULL ? (unsigned long) newWindow->window : 0L););
+    return (winType) newWindow;
   } /* drwOpen */
 
 
@@ -2011,7 +2011,7 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
     Window parent;
     XSizeHints myhint;
     XSetWindowAttributes attributes;
-    x11_winType result = NULL;
+    x11_winType newWindow = NULL;
 
   /* drwOpenSubWindow */
     logFunction(printf("drwOpenSubWindow(" FMT_U_MEM
@@ -2047,11 +2047,11 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
         logError(printf("drwOpenSubWindow: drawInit() failed to open a display.\n"););
         raise_error(GRAPHIC_ERROR);
       } else {
-        if (unlikely(!ALLOC_RECORD2(result, x11_winRecord, count.win, count.win_bytes))) {
+        if (unlikely(!ALLOC_RECORD2(newWindow, x11_winRecord, count.win, count.win_bytes))) {
           raise_error(MEMORY_ERROR);
         } else {
-          memset(result, 0, sizeof(x11_winRecord));
-          result->usage_count = 1;
+          memset(newWindow, 0, sizeof(x11_winRecord));
+          newWindow->usage_count = 1;
 
           myhint.x = (int) xPos;
           myhint.y = (int) yPos;
@@ -2063,63 +2063,63 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
           if (parent == 0) {
             parent = DefaultRootWindow(mydisplay);
           } /* if */
-          result->window = XCreateSimpleWindow(mydisplay, parent,
+          newWindow->window = XCreateSimpleWindow(mydisplay, parent,
               (int) xPos, (int) yPos,
               (unsigned int) width, (unsigned int) height,
               0, myforeground, mybackground);
-          enter_window((winType) result, result->window);
+          enter_window((winType) newWindow, newWindow->window);
 
-          result->backup = 0;
-          result->clip_mask = 0;
-          result->is_pixmap = FALSE;
-          result->is_managed = FALSE;
-          result->width = (unsigned int) width;
-          result->height = (unsigned int) height;
+          newWindow->backup = 0;
+          newWindow->clip_mask = 0;
+          newWindow->is_pixmap = FALSE;
+          newWindow->is_managed = FALSE;
+          newWindow->width = (unsigned int) width;
+          newWindow->height = (unsigned int) height;
 
-          XSetStandardProperties(mydisplay, result->window,
+          XSetStandardProperties(mydisplay, newWindow->window,
               "", "",
               None, /* argv, argc, */ NULL, 0, &myhint);
 
           if (to_window(parent_window) == 0) {
             /* The parent of this window is the empty window (root window). */
-            omitWindowDecorationsAndTaskbarEntry(result);
+            omitWindowDecorationsAndTaskbarEntry(newWindow);
           } else {
-            result->parentWindow = parent_window;
+            newWindow->parentWindow = parent_window;
             if (parent_window->usage_count != 0) {
               parent_window->usage_count++;
             } /* if */
           } /* if */
 
-          setupBackup(result);
+          setupBackup(newWindow);
 
           /* Avoid Expose events for the whole window when */
           /* it is resized:                                */
           attributes.bit_gravity = StaticGravity;
-          XChangeWindowAttributes(mydisplay, result->window, CWBitGravity, &attributes);
+          XChangeWindowAttributes(mydisplay, newWindow->window, CWBitGravity, &attributes);
 
           /* Avoid that an exposed area is cleared before  */
           /* the Expose event is delivered:                */
           attributes.background_pixmap = None;
-          XChangeWindowAttributes(mydisplay, result->window, CWBackPixmap, &attributes);
+          XChangeWindowAttributes(mydisplay, newWindow->window, CWBackPixmap, &attributes);
 
-          XSelectInput(mydisplay, result->window,
+          XSelectInput(mydisplay, newWindow->window,
               ButtonPressMask | ButtonReleaseMask | KeyPressMask | KeyReleaseMask |
               ExposureMask | FocusChangeMask);
 
-          XMapRaised(mydisplay, result->window);
-          drwClear((winType) result, (intType) myforeground);
+          XMapRaised(mydisplay, newWindow->window);
+          drwClear((winType) newWindow, (intType) myforeground);
           /* XFlush(mydisplay);
              XSync(mydisplay, 0); */
         } /* if */
       } /* if */
     } /* if */
-    /* printf("result=%lu\n", (long unsigned) result); */
+    /* printf("newWindow=%lu\n", (long unsigned) newWindow); */
     logFunction(printf("drwOpenSubWindow --> " FMT_U_MEM
                        " (usage=" FMT_U ", window=%lx)\n",
-                       (memSizeType) result,
-                       result != NULL ? result->usage_count : (uintType) 0,
-                       result != NULL ? (unsigned long) result->window : 0L););
-    return (winType) result;
+                       (memSizeType) newWindow,
+                       newWindow != NULL ? newWindow->usage_count : (uintType) 0,
+                       newWindow != NULL ? (unsigned long) newWindow->window : 0L););
+    return (winType) newWindow;
   } /* drwOpenSubWindow */
 
 
