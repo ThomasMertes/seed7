@@ -212,6 +212,7 @@ static void processOptions (rtlArrayType arg_v, const optionType option)
     striType traceLevel;
     int verbosity_level = 1;
     boolType handleSignals = TRUE;
+    emptyRtlArrayType emptyLibraryDirs;
     rtlArrayType libraryDirs;
     rtlObjectType pathObj;
     boolType error = FALSE;
@@ -220,10 +221,11 @@ static void processOptions (rtlArrayType arg_v, const optionType option)
     logFunction(printf("processOptions\n"););
     option->sourceFileArgument = NULL;
     option->analyzeOnly = FALSE;
-    if (ALLOC_RTL_ARRAY(libraryDirs, 0)) {
-      libraryDirs->min_position = 1;
-      libraryDirs->max_position = 0;
+    if (ALLOC_EMPTY_RTL_ARRAY(emptyLibraryDirs)) {
+      emptyLibraryDirs->min_position = 1;
+      emptyLibraryDirs->max_position = 0;
     } /* if */
+    libraryDirs = (rtlArrayType) emptyLibraryDirs;
     for (position = 0; position < arg_v->max_position; position++) {
       if (option->sourceFileArgument == NULL) {
         opt = arg_v->arr[position].value.striValue;

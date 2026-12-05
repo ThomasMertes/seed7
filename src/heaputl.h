@@ -251,12 +251,18 @@ EXTERN memSizeType hs;
 #endif
 
 
+#define SIZ_STRI_0       (sizeof(striRecord)  - sizeof(strElemType))
+#define SIZ_BSTRI_0      (sizeof(bstriRecord) - sizeof(ucharType))
+#define SIZ_ARR_0        (sizeof(emptyArrayRecord))
+#define SIZ_RTL_ARR_0    (sizeof(emptyRtlArrayRecord))
+#define SIZ_SCT_0        (sizeof(emptyStructRecord))
+
 #define SIZ_USTRI(len)   ((len) + NULL_TERMINATION_LEN)
 #define SIZ_CSTRI(len)   ((len) + NULL_TERMINATION_LEN)
 #define SIZ_UTF16(len)   (sizeof(utf16charType) * ((len) + NULL_TERMINATION_LEN))
 #define SIZ_UTF32(len)   (sizeof(utf32charType) * ((len) + NULL_TERMINATION_LEN))
-#define SIZ_STRI(len)    ((sizeof(striRecord)     - sizeof(strElemType))  + (len) * sizeof(strElemType))
-#define SIZ_BSTRI(len)   ((sizeof(bstriRecord)    - sizeof(ucharType))    + (len) * sizeof(ucharType))
+#define SIZ_STRI(len)    (SIZ_STRI_0  + (len) * sizeof(strElemType))
+#define SIZ_BSTRI(len)   (SIZ_BSTRI_0 + (len) * sizeof(ucharType))
 #define SIZ_ARR(len)     ((sizeof(arrayRecord)    - sizeof(objectRecord)) + (len) * sizeof(objectRecord))
 #define SIZ_HSH(len)     ((sizeof(hashRecord)     - sizeof(hashElemType)) + (len) * sizeof(hashElemType))
 #define SIZ_SET(len)     ((sizeof(setRecord)      - sizeof(bitSetType))   + (len) * sizeof(bitSetType))
@@ -265,13 +271,8 @@ EXTERN memSizeType hs;
 #define SIZ_REC(rec)     (sizeof(rec))
 #define SIZ_TAB(tp, nr)  (sizeof(tp) * (nr))
 #define SIZ_RTL_L_ELEM   (sizeof(rtlListRecord))
-#define SIZ_RTL_ARR(len) ((sizeof(rtlArrayRecord) - sizeof(rtlObjectType))   + (len) * sizeof(rtlObjectType))
+#define SIZ_RTL_ARR(len) (SIZ_RTL_ARR_0 + (len) * sizeof(rtlObjectType))
 #define SIZ_RTL_HSH(len) ((sizeof(rtlHashRecord)  - sizeof(rtlHashElemType)) + (len) * sizeof(rtlHashElemType))
-
-#define SIZ_STRI_0       (sizeof(emptyStriRecord))
-#define SIZ_BSTRI_0      (sizeof(emptyBStriRecord))
-#define SIZ_ARR_0        (sizeof(emptyArrayRecord))
-#define SIZ_SCT_0        (sizeof(emptyStructRecord))
 
 #define MAX_USTRI_LEN   (MAX_MEMSIZETYPE - NULL_TERMINATION_LEN)
 #define MAX_CSTRI_LEN   (MAX_MEMSIZETYPE - NULL_TERMINATION_LEN)
@@ -549,7 +550,7 @@ EXTERN unsigned int sflist_allowed;
 #else
 #define HEAP_ALLOC_ARRAY(var,cap)       (ALLOC_HEAP(var,arrayType,SIZ_ARR(cap))?CNT(CNT1_ARR(cap,SIZ_ARR(cap))) TRUE:FALSE)
 #define HEAP_REALLOC_ARRAY(var,old,cap) ((var=REALLOC_HEAP(old,arrayType,SIZ_ARR(cap)))!=NULL)
-#define ALLOC_EMPTY_ARRAY(var)          (ALLOC_HEAP(var,emptyArrayType,SIZ_ARR_0)?CNT(CNT1_ARR(0,SIZ_ARR_0)) TRUE:FALSE)
+#define ALLOC_EMPTY_ARRAY(var)          (ALLOC_HEAP(var,emptyArrayType,SIZ_ARR_0)?(CNT(CNT1_ARR(0,SIZ_ARR_0)) TRUE):FALSE)
 #endif
 
 #define ALLOC_ARRAY(var,cap)       HEAP_ALLOC_ARRAY(var, cap)
@@ -562,17 +563,21 @@ EXTERN unsigned int sflist_allowed;
 #if ALLOW_RTL_ARRAY_SLICES
 #define HEAP_ALLOC_RTL_ARRAY(var,cap)       (ALLOC_HEAP(var,rtlArrayType,SIZ_RTL_ARR(cap))?((var)->arr=(var)->arr1,(var)->capacity=(cap),CNT(CNT1_RTL_ARR(cap,SIZ_RTL_ARR(cap))) TRUE):FALSE)
 #define HEAP_REALLOC_RTL_ARRAY(var,old,cap) (((var=REALLOC_HEAP(old,rtlArrayType,SIZ_RTL_ARR(cap)))!=NULL)?((var)->arr=(var)->arr1,(var)->capacity=(cap), TRUE):FALSE)
+#define ALLOC_EMPTY_RTL_ARRAY(var)          (ALLOC_HEAP(var,emptyRtlArrayType,SIZ_RTL_ARR_0)?((var)->arr=(rtlObjectType *)(var),(var)->capacity=0,CNT(CNT1_RTL_ARR(0,SIZ_RTL_ARR_0)) TRUE):FALSE)
 #else
 #define HEAP_ALLOC_RTL_ARRAY(var,cap)       (ALLOC_HEAP(var,rtlArrayType,SIZ_RTL_ARR(cap))?((var)->capacity=(cap),CNT(CNT1_RTL_ARR(cap,SIZ_RTL_ARR(cap))) TRUE):FALSE)
 #define HEAP_REALLOC_RTL_ARRAY(var,old,cap) (((var=REALLOC_HEAP(old,rtlArrayType,SIZ_RTL_ARR(cap)))!=NULL)?((var)->capacity=(cap), TRUE):FALSE)
+#define ALLOC_EMPTY_RTL_ARRAY(var)          (ALLOC_HEAP(var,emptyRtlArrayType,SIZ_RTL_ARR_0)?((var)->capacity=0,CNT(CNT1_RTL_ARR(0,SIZ_RTL_ARR_0)) TRUE):FALSE)
 #endif
 #else
 #if ALLOW_RTL_ARRAY_SLICES
 #define HEAP_ALLOC_RTL_ARRAY(var,cap)       (ALLOC_HEAP(var,rtlArrayType,SIZ_RTL_ARR(cap))?((var)->arr=(var)->arr1,CNT(CNT1_RTL_ARR(cap,SIZ_RTL_ARR(cap))) TRUE):FALSE)
 #define HEAP_REALLOC_RTL_ARRAY(var,old,cap) ((var=REALLOC_HEAP(old,rtlArrayType,SIZ_RTL_ARR(cap)))!=NULL?((var)->arr=(var)->arr1, TRUE):FALSE)
+#define ALLOC_EMPTY_RTL_ARRAY(var)          (ALLOC_HEAP(var,emptyRtlArrayType,SIZ_RTL_ARR_0)?((var)->arr=(rtlObjectType *)(var),CNT(CNT1_RTL_ARR(0,SIZ_RTL_ARR_0)) TRUE):FALSE)
 #else
 #define HEAP_ALLOC_RTL_ARRAY(var,cap)       (ALLOC_HEAP(var,rtlArrayType,SIZ_RTL_ARR(cap))?CNT(CNT1_RTL_ARR(cap,SIZ_RTL_ARR(cap))) TRUE:FALSE)
 #define HEAP_REALLOC_RTL_ARRAY(var,old,cap) ((var=REALLOC_HEAP(old,rtlArrayType,SIZ_RTL_ARR(cap)))!=NULL)
+#define ALLOC_EMPTY_RTL_ARRAY(var)          (ALLOC_HEAP(var,emptyRtlArrayType,SIZ_RTL_ARR_0)?(CNT(CNT1_RTL_ARR(0,SIZ_RTL_ARR_0)) TRUE):FALSE)
 #endif
 #endif
 

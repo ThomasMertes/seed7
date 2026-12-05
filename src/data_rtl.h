@@ -162,6 +162,19 @@ typedef struct rtlArrayStruct {
 #endif
   } rtlArrayRecord;
 
+typedef struct emptyRtlArrayStruct *emptyRtlArrayType;
+
+typedef struct emptyRtlArrayStruct {
+    intType min_position;
+    intType max_position;
+#if WITH_RTL_ARRAY_CAPACITY
+    memSizeType capacity;
+#endif
+#if ALLOW_RTL_ARRAY_SLICES
+    rtlObjectType *arr;
+#endif
+  } emptyRtlArrayRecord;
+
 typedef struct rtlStructStruct {
     memSizeType usage_count;
     uint32Type type_num;

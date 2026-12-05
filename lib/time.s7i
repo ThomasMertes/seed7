@@ -167,7 +167,7 @@ const func string: strTimeZone (in time: aTime) is func
       end if;
       timeZone &:= str(aTime.timeZone div 60);
       if aTime.timeZone rem 60 <> 0 then
-        timeZone &:= ":" & str(abs(aTime.timeZone) rem 60);
+        timeZone &:= ":" <& abs(aTime.timeZone) rem 60 lpad0 2;
       end if;
     end if;
     if aTime.daylightSavingTime then
