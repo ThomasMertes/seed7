@@ -79,6 +79,7 @@ typedef struct {
     HDC backup_hdc;
     HBITMAP hBitmap;
     HBITMAP oldBitmap;
+    HFONT stdFont;
     boolType hasTransparentPixel;
     UINT transparentPixel;
     HBITMAP maskBitmap;
@@ -102,6 +103,7 @@ typedef const win_winRecord *const_win_winType;
 #define to_backup(win)               (((const_win_winType) (win))->backup)
 #define to_hBitmap(win)              (((const_win_winType) (win))->hBitmap)
 #define to_oldBitmap(win)            (((const_win_winType) (win))->oldBitmap)
+#define to_stdFont(win)              (((const_win_winType) (win))->stdFont)
 #define is_pixmap(win)               (((const_win_winType) (win))->is_pixmap)
 #define to_hasTransparentPixel(win)  (((const_win_winType) (win))->hasTransparentPixel)
 #define to_transparentPixel(win)     (((const_win_winType) (win))->transparentPixel)
@@ -298,7 +300,8 @@ LRESULT CALLBACK WndProc (HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         } else {
           printf("paint_window=" FMT_U_MEM ", backup_hdc=" FMT_U_MEM "\n",
               (memSizeType) paint_window,
-              (memSizeType) paint_window->backup_hdc);
+              (memSizeType) (paint_window != NULL ?
+                             paint_window->backup_hdc : 0));
         } /* if */
         result = 0;
         break;
@@ -1234,6 +1237,9 @@ void drwFree (winType old_window)
       DeleteDC(to_backup_hdc(old_window));
       DeleteDC(to_hdc(old_window));
       DestroyWindow(to_hwnd(old_window));
+      if (to_stdFont(old_window) != NULL) {
+        DeleteObject(to_stdFont(old_window));
+      } /* if */
       remove_window(to_hwnd(old_window));
     } /* if */
     FREE_RECORD2(old_window, win_winRecord, count.win, count.win_bytes);
@@ -1672,7 +1678,6 @@ winType drwOpen (intType xPos, intType yPos,
   {
     RECT windowRect;
     os_striType winName;
-    HFONT std_font;
     errInfoType err_info = OKAY_NO_ERROR;
     win_winType newWindow = NULL;
 
@@ -1744,11 +1749,13 @@ winType drwOpen (intType xPos, intType yPos,
               newWindow->backup_hdc = CreateCompatibleDC(newWindow->hdc);
               newWindow->backup = CreateCompatibleBitmap(newWindow->hdc, (int) width, (int) height);
               SelectObject(newWindow->backup_hdc, newWindow->backup);
-              std_font = CreateFont(16, 6, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+              newWindow->stdFont = CreateFont(16, 6, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                   ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                   DEFAULT_QUALITY, FIXED_PITCH | FF_SWISS, NULL);
-              SelectObject(newWindow->hdc, std_font);
-              SelectObject(newWindow->backup_hdc, std_font);
+              if (newWindow->stdFont != NULL) {
+                SelectObject(newWindow->hdc, stdFont);
+                SelectObject(newWindow->backup_hdc, stdFont);
+              } /* if */
               ShowWindow(newWindow->hWnd, SW_SHOWDEFAULT);
               UpdateWindow(newWindow->hWnd);
             } /* if */
@@ -1786,7 +1793,6 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
     intType width, intType height)
 
   {
-    HFONT std_font;
     win_winType newWindow = NULL;
 
   /* drwOpenSubWindow */
@@ -1844,11 +1850,13 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
             newWindow->backup_hdc = CreateCompatibleDC(newWindow->hdc);
             newWindow->backup = CreateCompatibleBitmap(newWindow->hdc, (int) width, (int) height);
             SelectObject(newWindow->backup_hdc, newWindow->backup);
-            std_font = CreateFont(16, 6, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+            newWindow->stdFont = CreateFont(16, 6, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
                 ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                 DEFAULT_QUALITY, FIXED_PITCH | FF_SWISS, NULL);
-            SelectObject(newWindow->hdc, std_font);
-            SelectObject(newWindow->backup_hdc, std_font);
+            if (newWindow->stdFont != NULL) {
+              SelectObject(newWindow->hdc, stdFont);
+              SelectObject(newWindow->backup_hdc, stdFont);
+            } /* if */
             ShowWindow(newWindow->hWnd, SW_SHOW /*SW_SHOWDEFAULT*/);
             UpdateWindow(newWindow->hWnd);
           } /* if */
