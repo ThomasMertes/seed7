@@ -1834,6 +1834,10 @@ void gkbCloseKeyboard (void)
       freeGenericHash(window_hash);
       window_hash = NULL;
     } /* if */
+    if (charPressed != NULL) {
+      freeGenericHash(charPressed);
+      charPressed = NULL;
+    } /* if */
   } /* gkbCloseKeyboard */
 
 
