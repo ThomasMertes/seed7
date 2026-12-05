@@ -392,14 +392,7 @@ intType getWindowLeftPos (const const_winType aWindow)
     } else if (is_subwindow(aWindow)) {
       xPos = EM_ASM_INT({
         if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
-          let left = mapIdToCanvas[$0].style.left;
-          if (left.endsWith("px")) {
-            return parseInt(left.substring(0, left.length - 2), 10);
-          } else if (left !== "") {
-            return parseInt(left, 10);
-          } else {
-            return 0;
-          }
+          return parseInt(mapIdToCanvas[$0].style.left, 10) || 0;
         } else {
           return -2147483648;
         }
@@ -448,14 +441,7 @@ intType getWindowTopPos (const const_winType aWindow)
     } else if (is_subwindow(aWindow)) {
       yPos = EM_ASM_INT({
         if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
-          let top = mapIdToCanvas[$0].style.top;
-          if (top.endsWith("px")) {
-            return parseInt(top.substring(0, top.length - 2), 10);
-          } else if (top !== "") {
-            return parseInt(top, 10);
-          } else {
-            return 0;
-          }
+          return parseInt(mapIdToCanvas[$0].style.top, 10) || 0;
         } else {
           return -2147483648;
         }
@@ -3058,14 +3044,7 @@ intType drwXPos (const_winType actual_window)
       if (is_subwindow(actual_window)) {
         xPos = EM_ASM_INT({
           if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
-            let left = mapIdToCanvas[$0].style.left;
-            if (left.endsWith("px")) {
-              return parseInt(left.substring(0, left.length - 2), 10);
-            } else if (left !== "") {
-              return parseInt(left, 10);
-            } else {
-              return 0;
-            }
+            return parseInt(mapIdToCanvas[$0].style.left, 10) || 0;
           } else {
             return -2147483648;
           }
@@ -3122,14 +3101,7 @@ intType drwYPos (const_winType actual_window)
       if (is_subwindow(actual_window)) {
         yPos = EM_ASM_INT({
           if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
-            let top = mapIdToCanvas[$0].style.top;
-            if (top.endsWith("px")) {
-              return parseInt(top.substring(0, top.length - 2), 10);
-            } else if (top !== "") {
-              return parseInt(top, 10);
-            } else {
-              return 0;
-            }
+            return parseInt(mapIdToCanvas[$0].style.top, 10) || 0;
           } else {
             return -2147483648;
           }
