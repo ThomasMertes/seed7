@@ -392,13 +392,12 @@ LRESULT CALLBACK WndProc (HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                           ", wParam=" FMT_U_MEM ", lParam=" FMT_X_MEM "\n",
                           (memSizeType) hWnd, wParam, lParam););
         paint_window = (win_winType) find_window(hWnd);
-        if (paint_window != NULL) {
-          if (LOWORD(lParam) == HTCLIENT && !paint_window->cursorVisible) {
-            SetCursor(NULL);
-            result = 1;
-          } else{
-            result = DefWindowProcW(hWnd, message, wParam, lParam);
-          } /* if */
+        if (paint_window != NULL &&
+            LOWORD(lParam) == HTCLIENT && !paint_window->cursorVisible) {
+          SetCursor(NULL);
+          result = 1;
+        } else{
+          result = DefWindowProcW(hWnd, message, wParam, lParam);
         } /* if */
         break;
       case WM_SYSCOMMAND:
