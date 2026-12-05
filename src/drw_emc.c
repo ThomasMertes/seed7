@@ -1175,7 +1175,7 @@ bstriType drwGetPixelData (const_winType sourceWindow)
 
   /* drwGetPixelData */
     if (unlikely(!ALLOC_EMPTY_BSTRI(result))) {
-      raise_error(RANGE_ERROR);
+      raise_error(MEMORY_ERROR);
     } else {
       result->size = 0;
     } /* if */
@@ -2171,7 +2171,7 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
         raise_error(GRAPHIC_ERROR);
       } else if (unlikely(!ALLOC_RECORD2(result, emc_winRecord, count.win,
                                          count.win_bytes))) {
-        err_info = MEMORY_ERROR;
+        raise_error(MEMORY_ERROR);
       } else {
         memset(result, 0, sizeof(emc_winRecord));
         result->usage_count = 1;
@@ -3049,7 +3049,12 @@ intType drwXPos (const_winType actual_window)
             return -2147483648;
           }
         }, to_window(actual_window));
-        if (is_substitute(actual_window)) {
+        if (unlikely(xPos == -2147483648)) {
+          logError(printf("drwXPos(" FMT_U_MEM "): windowId not found: %d\n",
+                          (memSizeType) actual_window, to_window(actual_window)););
+          raise_error(GRAPHIC_ERROR);
+          xPos = 0;
+        } else if (is_substitute(actual_window)) {
           xPos += drwXPos(to_parentWindow(actual_window));
         } /* if */
       } else {
@@ -3060,12 +3065,12 @@ intType drwXPos (const_winType actual_window)
             return -2147483648;
           }
         }, to_window(actual_window));
-      } /* if */
-      if (unlikely(xPos == -2147483648)) {
-        logError(printf("drwXPos(" FMT_U_MEM "): windowId not found: %d\n",
-                        (memSizeType) actual_window, to_window(actual_window)););
-        raise_error(GRAPHIC_ERROR);
-        xPos = 0;
+        if (unlikely(xPos == -2147483648)) {
+          logError(printf("drwXPos(" FMT_U_MEM "): windowId not found: %d\n",
+                          (memSizeType) actual_window, to_window(actual_window)););
+          raise_error(GRAPHIC_ERROR);
+          xPos = 0;
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("drwXPos(" FMT_U_MEM ") --> %d\n",
@@ -3106,7 +3111,12 @@ intType drwYPos (const_winType actual_window)
             return -2147483648;
           }
         }, to_window(actual_window));
-        if (is_substitute(actual_window)) {
+        if (unlikely(yPos == -2147483648)) {
+          logError(printf("drwYPos(" FMT_U_MEM "): windowId not found: %d\n",
+                          (memSizeType) actual_window, to_window(actual_window)););
+          raise_error(GRAPHIC_ERROR);
+          yPos = 0;
+        } else if (is_substitute(actual_window)) {
           yPos += drwYPos(to_parentWindow(actual_window));
         } /* if */
       } else {
@@ -3117,12 +3127,12 @@ intType drwYPos (const_winType actual_window)
             return -2147483648;
           }
         }, to_window(actual_window));
-      } /* if */
-      if (unlikely(yPos == -2147483648)) {
-        logError(printf("drwYPos(" FMT_U_MEM "): windowId not found: %d\n",
-                        (memSizeType) actual_window, to_window(actual_window)););
-        raise_error(GRAPHIC_ERROR);
-        yPos = 0;
+        if (unlikely(yPos == -2147483648)) {
+          logError(printf("drwYPos(" FMT_U_MEM "): windowId not found: %d\n",
+                          (memSizeType) actual_window, to_window(actual_window)););
+          raise_error(GRAPHIC_ERROR);
+          yPos = 0;
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("drwYPos(" FMT_U_MEM ") --> %d\n",
