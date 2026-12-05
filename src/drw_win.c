@@ -1286,7 +1286,7 @@ winType drwCapture (intType left, intType upper,
       pixmap->hdc = CreateCompatibleDC(screenDC);
       pixmap->hBitmap = CreateCompatibleBitmap(screenDC, (int) width, (int) height);
       if (unlikely(pixmap->hBitmap == NULL)) {
-        free(pixmap);
+        FREE_RECORD2(pixmap, win_winRecord, count.win, count.win_bytes);
         pixmap = NULL;
         ReleaseDC(NULL, screenDC);
         raise_error(MEMORY_ERROR);
@@ -1412,7 +1412,13 @@ winType drwGetPixmap (const_winType sourceWindow, intType left, intType upper,
       pixmap->hdc = CreateCompatibleDC(to_hdc(sourceWindow));
       pixmap->hBitmap = CreateCompatibleBitmap(to_hdc(sourceWindow), (int) width, (int) height);
       if (unlikely(pixmap->hBitmap == NULL)) {
-        free(pixmap);
+        if (pixmap->hdc != NULL) {
+          DeleteDC(pixmap->hdc);
+        } /* if */
+        if (pixmap->hBitmap != NULL) {
+          DeleteObject(pixmap->hBitmap);
+        } /* if */
+        FREE_RECORD2(pixmap, win_winRecord, count.win, count.win_bytes);
         pixmap = NULL;
         raise_error(MEMORY_ERROR);
       } else {
@@ -1802,7 +1808,9 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
         drawInit();
       } /* if */
       if (init_called) {
-        if (ALLOC_RECORD2(newWindow, win_winRecord, count.win, count.win_bytes)) {
+        if (unlikely(!ALLOC_RECORD2(newWindow, win_winRecord, count.win, count.win_bytes))) {
+          raise_error(MEMORY_ERROR);
+        } else {
           memset(newWindow, 0, sizeof(win_winRecord));
           newWindow->usage_count = 1;
           if (to_width(parent_window) == 0 && to_height(parent_window) == 0) {
@@ -2115,8 +2123,8 @@ void drwFPolyLine (const_winType actual_window,
     intType x, intType y, bstriType point_list, intType col)
 
   {
-    POINT *points;
     memSizeType numPoints;
+    POINT *points;
     memSizeType pos;
     HPEN old_pen;
     HPEN current_pen;
@@ -2128,8 +2136,10 @@ void drwFPolyLine (const_winType actual_window,
                        ", " FMT_U_MEM ", " F_X(08) ")\n",
                        (memSizeType) actual_window, x, y,
                        (memSizeType) point_list, col););
+    numPoints = point_list->size / sizeof(POINT);
     if (unlikely(x < INT_MIN / 2 || x > INT_MAX / 2 ||
-                 y < INT_MIN / 2 || y > INT_MAX / 2)) {
+                 y < INT_MIN / 2 || y > INT_MAX / 2 ||
+                 numPoints > INT_MAX)) {
       logError(printf("drwFPolyLine(" FMT_U_MEM ", " FMT_D ", " FMT_D
                       ", " FMT_U_MEM ", " F_X(08) "): "
                       "Raises RANGE_ERROR\n",
@@ -2137,18 +2147,16 @@ void drwFPolyLine (const_winType actual_window,
                       (memSizeType) point_list, col););
       raise_error(RANGE_ERROR);
     } else {
-      points = (POINT *) point_list->mem;
-      numPoints = point_list->size / sizeof(POINT);
-      for (pos = 0; pos < numPoints; pos++) {
-        points[pos].x += (int) x;
-        points[pos].y += (int) y;
-      } /* for */
       current_pen = CreatePen(PS_SOLID, 1, (COLORREF) col);
       current_brush = CreateSolidBrush((COLORREF) col);
-      if (unlikely(current_pen == NULL || current_brush == NULL ||
-                   numPoints > INT_MAX)) {
+      if (unlikely(current_pen == NULL || current_brush == NULL)) {
         raise_error(MEMORY_ERROR);
       } else {
+        points = (POINT *) point_list->mem;
+        for (pos = 0; pos < numPoints; pos++) {
+          points[pos].x += (int) x;
+          points[pos].y += (int) y;
+        } /* for */
         old_pen = (HPEN) SelectObject(to_hdc(actual_window), current_pen);
         old_brush = (HBRUSH) SelectObject(to_hdc(actual_window),
                                           current_brush);
@@ -2166,11 +2174,11 @@ void drwFPolyLine (const_winType actual_window,
         } /* if */
         DeleteObject(current_pen);
         DeleteObject(current_brush);
+        for (pos = 0; pos < numPoints; pos++) {
+          points[pos].x -= (int) x;
+          points[pos].y -= (int) y;
+        } /* for */
       } /* if */
-      for (pos = 0; pos < numPoints; pos++) {
-        points[pos].x -= (int) x;
-        points[pos].y -= (int) y;
-      } /* for */
     } /* if */
   } /* drwFPolyLine */
 
