@@ -298,10 +298,10 @@ LRESULT CALLBACK WndProc (HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
               paintStruct.rcPaint.left, paintStruct.rcPaint.top, SRCCOPY);
           EndPaint(paint_window->hWnd, &paintStruct);
         } else {
-          printf("paint_window=" FMT_U_MEM ", backup_hdc=" FMT_U_MEM "\n",
-              (memSizeType) paint_window,
-              (memSizeType) (paint_window != NULL ?
-                             paint_window->backup_hdc : 0));
+          logMessage(printf("paint_window=" FMT_U_MEM ", backup_hdc=" FMT_U_MEM "\n",
+                            (memSizeType) paint_window,
+                            (memSizeType) (paint_window != NULL ?
+                                           paint_window->backup_hdc : 0)););
         } /* if */
         result = 0;
         break;
@@ -360,10 +360,10 @@ LRESULT CALLBACK WndProc (HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                 /* GetBkColor(paint_window->hWnd)); */
           } /* if */
         } else {
-          printf("paint_window=" FMT_U_MEM ", backup_hdc=" FMT_U_MEM "\n",
-              (memSizeType) paint_window,
-              (memSizeType) (paint_window != NULL ?
-                             paint_window->backup_hdc : 0));
+          logMessage(printf("paint_window=" FMT_U_MEM ", backup_hdc=" FMT_U_MEM "\n",
+                            (memSizeType) paint_window,
+                            (memSizeType) (paint_window != NULL ?
+                                           paint_window->backup_hdc : 0)););
         } /* if */
         result = 1;
         break;
@@ -374,7 +374,7 @@ LRESULT CALLBACK WndProc (HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         if (wParam != SIZE_MINIMIZED) {
           paint_window = (win_winType) find_window(hWnd);
           if (resize(paint_window, (unsigned int) LOWORD(lParam),
-                 (unsigned int) HIWORD(lParam))) {
+                     (unsigned int) HIWORD(lParam))) {
             PostMessageW(hWnd, WM_USER + 1, wParam, lParam);
           } /* if */
         } /* if */
@@ -392,11 +392,13 @@ LRESULT CALLBACK WndProc (HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                           ", wParam=" FMT_U_MEM ", lParam=" FMT_X_MEM "\n",
                           (memSizeType) hWnd, wParam, lParam););
         paint_window = (win_winType) find_window(hWnd);
-        if (LOWORD(lParam) == HTCLIENT && !paint_window->cursorVisible) {
-          SetCursor(NULL);
-          result = 1;
-        } else{
-          result = DefWindowProcW(hWnd, message, wParam, lParam);
+        if (paint_window != NULL) {
+          if (LOWORD(lParam) == HTCLIENT && !paint_window->cursorVisible) {
+            SetCursor(NULL);
+            result = 1;
+          } else{
+            result = DefWindowProcW(hWnd, message, wParam, lParam);
+          } /* if */
         } /* if */
         break;
       case WM_SYSCOMMAND:
@@ -1292,11 +1294,17 @@ winType drwCapture (intType left, intType upper,
       screenDC = GetDC(NULL);
       pixmap->hdc = CreateCompatibleDC(screenDC);
       pixmap->hBitmap = CreateCompatibleBitmap(screenDC, (int) width, (int) height);
-      if (unlikely(pixmap->hBitmap == NULL)) {
-        FREE_RECORD2(pixmap, win_winRecord, count.win, count.win_bytes);
-        pixmap = NULL;
+      if (unlikely(pixmap->hdc == NULL || pixmap->hBitmap == NULL)) {
         ReleaseDC(NULL, screenDC);
-        raise_error(MEMORY_ERROR);
+        if (pixmap->hBitmap != NULL) {
+          DeleteObject(pixmap->hBitmap);
+        } /* if */
+        if (pixmap->hdc != NULL) {
+          DeleteDC(pixmap->hdc);
+        } /* if */
+        FREE_RECORD2(pixmap, win_winRecord, count.win, count.win_bytes);
+        raise_error(GRAPHIC_ERROR);
+        pixmap = NULL;
       } else {
         pixmap->oldBitmap = (HBITMAP) SelectObject(pixmap->hdc, pixmap->hBitmap);
         pixmap->hasTransparentPixel = FALSE;
@@ -1418,16 +1426,16 @@ winType drwGetPixmap (const_winType sourceWindow, intType left, intType upper,
       pixmap->usage_count = 1;
       pixmap->hdc = CreateCompatibleDC(to_hdc(sourceWindow));
       pixmap->hBitmap = CreateCompatibleBitmap(to_hdc(sourceWindow), (int) width, (int) height);
-      if (unlikely(pixmap->hBitmap == NULL)) {
-        if (pixmap->hdc != NULL) {
-          DeleteDC(pixmap->hdc);
-        } /* if */
+      if (unlikely(pixmap->hdc == NULL || pixmap->hBitmap == NULL)) {
         if (pixmap->hBitmap != NULL) {
           DeleteObject(pixmap->hBitmap);
         } /* if */
+        if (pixmap->hdc != NULL) {
+          DeleteDC(pixmap->hdc);
+        } /* if */
         FREE_RECORD2(pixmap, win_winRecord, count.win, count.win_bytes);
+        raise_error(GRAPHIC_ERROR);
         pixmap = NULL;
-        raise_error(MEMORY_ERROR);
       } else {
         pixmap->oldBitmap = (HBITMAP) SelectObject(pixmap->hdc, pixmap->hBitmap);
         pixmap->hasTransparentPixel = FALSE;
@@ -1520,12 +1528,24 @@ winType drwImage (int32Type *image_data, memSizeType width, memSizeType height,
         pixmap->hdc = CreateCompatibleDC(screenDC);
         pixmap->hBitmap = CreateBitmap((int) width, (int) height, 1, 32, image_data);
         ReleaseDC(NULL, screenDC);
-        pixmap->oldBitmap = (HBITMAP) SelectObject(pixmap->hdc, pixmap->hBitmap);
-        pixmap->hasTransparentPixel = FALSE;
-        pixmap->transparentPixel = 0;
-        pixmap->is_pixmap = TRUE;
-        pixmap->width = (unsigned int) width;
-        pixmap->height = (unsigned int) height;
+        if (unlikely(pixmap->hdc == NULL || pixmap->hBitmap == NULL)) {
+          if (pixmap->hBitmap != NULL) {
+            DeleteObject(pixmap->hBitmap);
+          } /* if */
+          if (pixmap->hdc != NULL) {
+            DeleteDC(pixmap->hdc);
+          } /* if */
+          FREE_RECORD2(pixmap, win_winRecord, count.win, count.win_bytes);
+          raise_error(GRAPHIC_ERROR);
+          pixmap = NULL;
+        } else {
+          pixmap->oldBitmap = (HBITMAP) SelectObject(pixmap->hdc, pixmap->hBitmap);
+          pixmap->hasTransparentPixel = FALSE;
+          pixmap->transparentPixel = 0;
+          pixmap->is_pixmap = TRUE;
+          pixmap->width = (unsigned int) width;
+          pixmap->height = (unsigned int) height;
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("drwImage --> " FMT_U_MEM " (usage=" FMT_U ")\n",
@@ -1615,12 +1635,24 @@ winType drwNewPixmap (intType width, intType height)
         pixmap->hdc = CreateCompatibleDC(screenDC);
         pixmap->hBitmap = CreateCompatibleBitmap(screenDC, (int) width, (int) height);
         ReleaseDC(NULL, screenDC);
-        pixmap->oldBitmap = (HBITMAP) SelectObject(pixmap->hdc, pixmap->hBitmap);
-        pixmap->hasTransparentPixel = FALSE;
-        pixmap->transparentPixel = 0;
-        pixmap->is_pixmap = TRUE;
-        pixmap->width = (unsigned int) width;
-        pixmap->height = (unsigned int) height;
+        if (unlikely(pixmap->hdc == NULL || pixmap->hBitmap == NULL)) {
+          if (pixmap->hBitmap != NULL) {
+            DeleteObject(pixmap->hBitmap);
+          } /* if */
+          if (pixmap->hdc != NULL) {
+            DeleteDC(pixmap->hdc);
+          } /* if */
+          FREE_RECORD2(pixmap, win_winRecord, count.win, count.win_bytes);
+          raise_error(GRAPHIC_ERROR);
+          pixmap = NULL;
+        } else {
+          pixmap->oldBitmap = (HBITMAP) SelectObject(pixmap->hdc, pixmap->hBitmap);
+          pixmap->hasTransparentPixel = FALSE;
+          pixmap->transparentPixel = 0;
+          pixmap->is_pixmap = TRUE;
+          pixmap->width = (unsigned int) width;
+          pixmap->height = (unsigned int) height;
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("drwNewPixmap --> " FMT_U_MEM " (usage=" FMT_U ")\n",
