@@ -381,12 +381,14 @@ intType getWindowLeftPos (const const_winType aWindow)
       xPos = 0;
     } else if (is_tab(aWindow)) {
       xPos = EM_ASM_INT({
-        if (typeof document.scrollingElement != "undefined") {
+        if (typeof mapIdToCanvas[$0] !== "undefined") {
+          return Math.round(mapIdToCanvas[$0].getBoundingClientRect().left);
+        } else if (typeof document.scrollingElement != "undefined") {
           return -document.scrollingElement.scrollLeft;
         } else {
           return 0;
         }
-      });
+      }, to_window(aWindow));
     } else if (is_subwindow(aWindow)) {
       xPos = EM_ASM_INT({
         if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
@@ -433,12 +435,14 @@ intType getWindowTopPos (const const_winType aWindow)
       yPos = 0;
     } else if (is_tab(aWindow)) {
       yPos = EM_ASM_INT({
-        if (typeof document.scrollingElement != "undefined") {
+        if (typeof mapIdToCanvas[$0] !== "undefined") {
+          return Math.round(mapIdToCanvas[$0].getBoundingClientRect().top);
+        } else if (typeof document.scrollingElement != "undefined") {
           return -document.scrollingElement.scrollTop;
         } else {
           return 0;
         }
-      });
+      }, to_window(aWindow));
     } else if (is_subwindow(aWindow)) {
       yPos = EM_ASM_INT({
         if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
