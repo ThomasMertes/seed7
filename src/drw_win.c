@@ -362,7 +362,8 @@ LRESULT CALLBACK WndProc (HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         } else {
           printf("paint_window=" FMT_U_MEM ", backup_hdc=" FMT_U_MEM "\n",
               (memSizeType) paint_window,
-              (memSizeType) paint_window->backup_hdc);
+              (memSizeType) (paint_window != NULL ?
+                             paint_window->backup_hdc : 0));
         } /* if */
         result = 1;
         break;
@@ -1233,8 +1234,8 @@ void drwFree (winType old_window)
       DeleteObject(to_hBitmap(old_window));
       DeleteDC(to_hdc(old_window));
     } else {
-      DeleteObject(to_backup(old_window));
       DeleteDC(to_backup_hdc(old_window));
+      DeleteObject(to_backup(old_window));
       DeleteDC(to_hdc(old_window));
       DestroyWindow(to_hwnd(old_window));
       if (to_stdFont(old_window) != NULL) {
