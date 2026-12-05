@@ -394,9 +394,11 @@ intType getWindowLeftPos (const const_winType aWindow)
         if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
           let left = mapIdToCanvas[$0].style.left;
           if (left.endsWith("px")) {
-            return left.substring(0, left.length - 2);
+            return parseInt(left.substring(0, left.length - 2), 10);
+          } else if (left !== "") {
+            return parseInt(left, 10);
           } else {
-            return left;
+            return 0;
           }
         } else {
           return -2147483648;
@@ -448,9 +450,11 @@ intType getWindowTopPos (const const_winType aWindow)
         if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
           let top = mapIdToCanvas[$0].style.top;
           if (top.endsWith("px")) {
-            return top.substring(0, top.length - 2);
+            return parseInt(top.substring(0, top.length - 2), 10);
+          } else if (top !== "") {
+            return parseInt(top, 10);
           } else {
-            return top;
+            return 0;
           }
         } else {
           return -2147483648;
@@ -1154,7 +1158,7 @@ intType drwGetPixel (const_winType sourceWindow, intType x, intType y)
       col = EM_ASM_INT({
         if (typeof window !== "undefined" && typeof mapIdToContext[$0] !== "undefined") {
           let context = mapIdToContext[$0];
-          let canvasColor = context.getImageData(x, y, 1, 1).data; // rgba e [0,255]
+          let canvasColor = context.getImageData($1, $2, 1, 1).data; // rgba e [0,255]
           let r = canvasColor[0];
           let g = canvasColor[1];
           let b = canvasColor[2];
@@ -2179,7 +2183,10 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
                         "): Failed to open window.\n",
                         xPos, yPos, width, height););
         raise_error(GRAPHIC_ERROR);
-      } else if (ALLOC_RECORD2(result, emc_winRecord, count.win, count.win_bytes)) {
+      } else if (unlikely(!ALLOC_RECORD2(result, emc_winRecord, count.win,
+                                         count.win_bytes))) {
+        err_info = MEMORY_ERROR;
+      } else {
         memset(result, 0, sizeof(emc_winRecord));
         result->usage_count = 1;
         result->window = windowId;
@@ -2787,9 +2794,9 @@ void drwSetSize (winType actual_window, intType width, intType height)
                        width, height););
     if (unlikely(width < 1 || width > INT_MAX ||
                  height < 1 || height > INT_MAX)) {
-      logError(printf("drwSetSize(" FMT_D ", " FMT_D "): "
+      logError(printf("drwSetSize(" FMT_U_MEM ", " FMT_D ", " FMT_D "): "
                       "Illegal window dimensions\n",
-                      width, height););
+                      (memSizeType) actual_window, width, height););
       raise_error(RANGE_ERROR);
     } else if (to_width(actual_window) != (int) width ||
                to_height(actual_window) != (int) height) {
@@ -3053,9 +3060,11 @@ intType drwXPos (const_winType actual_window)
           if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
             let left = mapIdToCanvas[$0].style.left;
             if (left.endsWith("px")) {
-              return left.substring(0, left.length - 2);
+              return parseInt(left.substring(0, left.length - 2), 10);
+            } else if (left !== "") {
+              return parseInt(left, 10);
             } else {
-              return left;
+              return 0;
             }
           } else {
             return -2147483648;
@@ -3115,9 +3124,11 @@ intType drwYPos (const_winType actual_window)
           if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
             let top = mapIdToCanvas[$0].style.top;
             if (top.endsWith("px")) {
-              return top.substring(0, top.length - 2);
+              return parseInt(top.substring(0, top.length - 2), 10);
+            } else if (top !== "") {
+              return parseInt(top, 10);
             } else {
-              return top;
+              return 0;
             }
           } else {
             return -2147483648;
