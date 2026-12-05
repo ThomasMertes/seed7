@@ -1753,8 +1753,8 @@ winType drwOpen (intType xPos, intType yPos,
                   ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                   DEFAULT_QUALITY, FIXED_PITCH | FF_SWISS, NULL);
               if (newWindow->stdFont != NULL) {
-                SelectObject(newWindow->hdc, stdFont);
-                SelectObject(newWindow->backup_hdc, stdFont);
+                SelectObject(newWindow->hdc, newWindow->stdFont);
+                SelectObject(newWindow->backup_hdc, newWindow->stdFont);
               } /* if */
               ShowWindow(newWindow->hWnd, SW_SHOWDEFAULT);
               UpdateWindow(newWindow->hWnd);
@@ -1854,8 +1854,8 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
                 ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
                 DEFAULT_QUALITY, FIXED_PITCH | FF_SWISS, NULL);
             if (newWindow->stdFont != NULL) {
-              SelectObject(newWindow->hdc, stdFont);
-              SelectObject(newWindow->backup_hdc, stdFont);
+              SelectObject(newWindow->hdc, newWindow->stdFont);
+              SelectObject(newWindow->backup_hdc, newWindow->stdFont);
             } /* if */
             ShowWindow(newWindow->hWnd, SW_SHOW /*SW_SHOWDEFAULT*/);
             UpdateWindow(newWindow->hWnd);
