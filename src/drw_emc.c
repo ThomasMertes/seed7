@@ -1263,6 +1263,11 @@ winType drwGetPixmap (const_winType sourceWindow, intType left, intType upper,
 
 
 
+/**
+ *  Determine the height of the window drawing area in pixels.
+ *  This excludes window decorations at top and bottom. Add top and bottom
+ *  border widths to get the height inclusive window decorations.
+ */
 intType drwHeight (const_winType actual_window)
 
   {
@@ -3008,6 +3013,11 @@ void drwToTop (const_winType actual_window)
 
 
 
+/**
+ *  Determine the width of the window drawing area in pixels.
+ *  This excludes window decorations left and right. Add left and right
+ *  border widths to get the width inclusive window decorations.
+ */
 intType drwWidth (const_winType actual_window)
 
   {

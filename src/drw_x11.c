@@ -3145,7 +3145,7 @@ void drwToTop (const_winType actual_window)
 
 /**
  *  Determine the width of the window drawing area in pixels.
- *  This excludes window declarations left and right. Add left and right
+ *  This excludes window decorations left and right. Add left and right
  *  border widths to get the width inclusive window decorations.
  */
 intType drwWidth (const_winType actual_window)
