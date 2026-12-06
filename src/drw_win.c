@@ -2661,10 +2661,18 @@ void drwText (const_winType actual_window, intType x, intType y,
 void drwToBottom (const_winType actual_window)
 
   { /* drwToBottom */
-    /* printf("begin drwToBottom(%lu)\n", to_hwnd(actual_window)); */
-    SetWindowPos(to_hwnd(actual_window), HWND_BOTTOM, 0, 0, 0, 0,
-        /* SWP_NOSENDCHANGING | */ SWP_NOMOVE | SWP_NOSIZE);
-    /* printf("end drwToBottom(%lu)\n", to_hwnd(actual_window)); */
+    logFunction(printf("drwToBottom(" FMT_U_MEM ")\n",
+                       (memSizeType) actual_window););
+    if (is_pixmap(actual_window)) {
+      logError(printf("drwToBottom(" FMT_U_MEM "): Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+    } else {
+      SetWindowPos(to_hwnd(actual_window), HWND_BOTTOM, 0, 0, 0, 0,
+          /* SWP_NOSENDCHANGING | */ SWP_NOMOVE | SWP_NOSIZE);
+    } /* if */
+    logFunction(printf("drwToBottom(" FMT_U_MEM ") -->\n",
+                       (memSizeType) actual_window););
   } /* drwToBottom */
 
 
@@ -2675,10 +2683,18 @@ void drwToBottom (const_winType actual_window)
 void drwToTop (const_winType actual_window)
 
   { /* drwToTop */
-    /* printf("begin drwToTop(%lu)\n", to_hwnd(actual_window)); */
-    SetWindowPos(to_hwnd(actual_window), HWND_TOP, 0, 0, 0, 0,
-        /* SWP_NOSENDCHANGING | */ SWP_NOMOVE | SWP_NOSIZE);
-    /* printf("end drwToTop(%lu)\n", to_hwnd(actual_window)); */
+    logFunction(printf("drwToTop(" FMT_U_MEM ")\n",
+                       (memSizeType) actual_window););
+    if (is_pixmap(actual_window)) {
+      logError(printf("drwToTop(" FMT_U_MEM "): Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+    } else {
+      SetWindowPos(to_hwnd(actual_window), HWND_TOP, 0, 0, 0, 0,
+          /* SWP_NOSENDCHANGING | */ SWP_NOMOVE | SWP_NOSIZE);
+    } /* if */
+    logFunction(printf("drwToTop(" FMT_U_MEM ") -->\n",
+                       (memSizeType) actual_window););
   } /* drwToTop */
 
 

@@ -3123,7 +3123,13 @@ void drwToBottom (const_winType actual_window)
   { /* drwToBottom */
     logFunction(printf("drwToBottom(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    XLowerWindow(mydisplay, to_window(actual_window));
+    if (is_pixmap(actual_window)) {
+      logError(printf("drwToBottom(" FMT_U_MEM "): Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+    } else {
+      XLowerWindow(mydisplay, to_window(actual_window));
+    } /* if */
     logFunction(printf("drwToBottom(" FMT_U_MEM ") -->\n",
                        (memSizeType) actual_window););
   } /* drwToBottom */
@@ -3138,7 +3144,13 @@ void drwToTop (const_winType actual_window)
   { /* drwToTop */
     logFunction(printf("drwToTop(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    XRaiseWindow(mydisplay, to_window(actual_window));
+    if (is_pixmap(actual_window)) {
+      logError(printf("drwToTop(" FMT_U_MEM "): Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+    } else {
+      XRaiseWindow(mydisplay, to_window(actual_window));
+    } /* if */
     logFunction(printf("drwToTop(" FMT_U_MEM ") -->\n",
                        (memSizeType) actual_window););
   } /* drwToTop */
