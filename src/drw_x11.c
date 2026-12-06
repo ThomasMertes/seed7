@@ -1959,9 +1959,11 @@ static void omitWindowDecorationsAndTaskbarEntry (x11_winType aWindow)
     } motifHintType;
     motifHintType motifHints;
     Atom states[1];
+    XSetWindowAttributes attributes;
 
   /* omitWindowDecorationsAndTaskbarEntry */
-    aWindow->is_managed = TRUE;
+    logFunction(printf("omitWindowDecorationsAndTaskbarEntry\n"););
+    aWindow->is_managed = FALSE;
     aWindow->parentWindow = NULL;
 
     mywmhint.flags = InputHint;
@@ -1982,6 +1984,9 @@ static void omitWindowDecorationsAndTaskbarEntry (x11_winType aWindow)
     XChangeProperty(mydisplay, aWindow->window, net_wm_state,
                     XA_ATOM, 32, PropModeReplace,
                     (unsigned char*) &states, 1);
+
+    attributes.override_redirect = True;
+    XChangeWindowAttributes(mydisplay, aWindow->window, CWOverrideRedirect, &attributes);
 
     XMapWindow(mydisplay, aWindow->window);
   } /* omitWindowDecorationsAndTaskbarEntry */
