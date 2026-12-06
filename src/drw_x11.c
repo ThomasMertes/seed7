@@ -1986,8 +1986,6 @@ static void omitWindowDecorationsAndTaskbarEntry (x11_winType aWindow)
 
     attributes.override_redirect = True;
     XChangeWindowAttributes(mydisplay, aWindow->window, CWOverrideRedirect, &attributes);
-
-    XMapWindow(mydisplay, aWindow->window);
   } /* omitWindowDecorationsAndTaskbarEntry */
 
 
