@@ -1048,7 +1048,7 @@ rtlArrayType drwBorder (const_winType actual_window)
     logFunction(printf("drwBorder(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
     window = to_window(actual_window);
-    if (is_pixmap(actual_window)) {
+    if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwBorder(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) actual_window););
       raise_error(RANGE_ERROR);
@@ -1667,7 +1667,7 @@ winType drwImage (int32Type *image_data, memSizeType width, memSizeType height,
             (unsigned int) DefaultDepth(mydisplay, myscreen),
             ZPixmap, 0, (char *) image_data,
             (unsigned int) width, (unsigned int) height, 32, 0);
-        if (image == NULL) {
+        if (unlikely(image == NULL)) {
           raise_error(GRAPHIC_ERROR);
           pixmap = NULL;
         } else {
@@ -1963,7 +1963,6 @@ static void omitWindowDecorationsAndTaskbarEntry (x11_winType aWindow)
 
   /* omitWindowDecorationsAndTaskbarEntry */
     logFunction(printf("omitWindowDecorationsAndTaskbarEntry\n"););
-    aWindow->is_managed = FALSE;
     aWindow->parentWindow = NULL;
 
     mywmhint.flags = InputHint;
@@ -2949,7 +2948,7 @@ void drwSetPos (const_winType actual_window, intType xPos, intType yPos)
                       "Raises RANGE_ERROR\n",
                       (memSizeType) actual_window, xPos, yPos););
       raise_error(RANGE_ERROR);
-    } else if (is_pixmap(actual_window)) {
+    } else if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwSetPos(" FMT_U_MEM ", " FMT_D ", " FMT_D "): "
                       "Window is pixmap\n",
                       (memSizeType) actual_window, xPos, yPos););
@@ -3050,16 +3049,24 @@ void drwSetWindowName (winType aWindow, const const_striType windowName)
     logFunction(printf("drwSetWindowName(" FMT_U_MEM ", \"%s\")\n",
                        (memSizeType) aWindow,
                        striAsUnquotedCStri(windowName)););
-    winName8 = stri_to_cstri8_buf(windowName, &winName8Length);
-    if (unlikely(winName8 == NULL)) {
-      logError(printf("drwOpen: stri_to_cstri8_buf(\"%s\") failed\n",
-                      striAsUnquotedCStri(windowName)););
-      raise_error(MEMORY_ERROR);
+    if (unlikely(!is_managed(aWindow))) {
+      logError(printf("drwSetWindowName(" FMT_U_MEM "): "
+                      "Window has no decorations\n",
+                      (memSizeType) aWindow););
+      raise_error(RANGE_ERROR);
     } else {
-      XChangeProperty(mydisplay, to_window(aWindow), net_wm_name,
-          utf8_string, 8, PropModeReplace, (unsigned char *) winName8,
-          (int) winName8Length);
-      free_cstri8(winName8, windowName);
+      winName8 = stri_to_cstri8_buf(windowName, &winName8Length);
+      if (unlikely(winName8 == NULL)) {
+        logError(printf("drwSetWindowName: "
+                        "stri_to_cstri8_buf(\"%s\") failed\n",
+                        striAsUnquotedCStri(windowName)););
+        raise_error(MEMORY_ERROR);
+      } else {
+        XChangeProperty(mydisplay, to_window(aWindow), net_wm_name,
+            utf8_string, 8, PropModeReplace, (unsigned char *) winName8,
+            (int) winName8Length);
+        free_cstri8(winName8, windowName);
+      } /* if */
     } /* if */
     logFunction(printf("drwSetWindowName -->\n"););
   } /* drwSetWindowName */
@@ -3170,7 +3177,7 @@ void drwToBottom (const_winType actual_window)
   /* drwToBottom */
     logFunction(printf("drwToBottom(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    if (is_pixmap(actual_window)) {
+    if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwToBottom(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) actual_window););
       raise_error(RANGE_ERROR);
@@ -3203,7 +3210,7 @@ void drwToTop (const_winType actual_window)
   { /* drwToTop */
     logFunction(printf("drwToTop(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    if (is_pixmap(actual_window)) {
+    if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwToTop(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) actual_window););
       raise_error(RANGE_ERROR);
@@ -3273,7 +3280,7 @@ intType drwXPos (const_winType actual_window)
     logFunction(printf("drwXPos(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
     window = to_window(actual_window);
-    if (is_pixmap(actual_window)) {
+    if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwXPos(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) actual_window););
       raise_error(RANGE_ERROR);
@@ -3325,7 +3332,7 @@ intType drwYPos (const_winType actual_window)
     logFunction(printf("drwYPos(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
     window = to_window(actual_window);
-    if (is_pixmap(actual_window)) {
+    if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwYPos(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) actual_window););
       raise_error(RANGE_ERROR);
