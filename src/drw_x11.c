@@ -2157,7 +2157,12 @@ void drwSetCursorVisible (winType aWindow, boolType visible)
   { /* drwSetCursorVisible */
     logFunction(printf("drwSetCursorVisible(" FMT_U_MEM ", %d)\n",
                        (memSizeType) aWindow, visible););
-    if (visible) {
+    if (unlikely(is_pixmap(aWindow))) {
+      logError(printf("drwSetCursorVisible(" FMT_U_MEM ", %d): "
+                      "Window is pixmap\n",
+                      (memSizeType) aWindow, visible););
+      raise_error(RANGE_ERROR);
+    } else if (visible) {
       XUndefineCursor(mydisplay, to_window(aWindow));
     } else {
       XDefineCursor(mydisplay, to_window(aWindow), emptyCursor);
