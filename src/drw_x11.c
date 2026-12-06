@@ -3120,12 +3120,54 @@ void drwText (const_winType actual_window, intType x, intType y,
 
 
 
+static Window getLowestUnmanagedWindow (Window window)
+
+  {
+    Window root;
+    Window parent;
+    Window *children = NULL;
+    unsigned int numChildren;
+    unsigned int idx;
+    XWindowAttributes attribs;
+    unsigned int screenWidth;
+    unsigned int screenHeight;
+    Window lowestUnmanagedWindow = 0;
+
+  /* getLowestUnmanagedWindow */
+    screenWidth = (unsigned int) DisplayWidth(mydisplay, myscreen);
+    screenHeight = (unsigned int) DisplayHeight(mydisplay, myscreen);
+    if (XQueryTree(mydisplay, DefaultRootWindow(mydisplay), &root, &parent,
+                   &children, &numChildren) != 0 && children != NULL) {
+      for (idx = 0; idx < numChildren && lowestUnmanagedWindow == 0; idx++) {
+        if (children[idx] != window &&
+            XGetWindowAttributes(mydisplay, children[idx], &attribs) != 0 &&
+            attribs.map_state == IsViewable &&
+            attribs.c_class == InputOutput &&
+            attribs.override_redirect == True &&
+            (attribs.x > 0 || attribs.y > 0 ||
+            (unsigned int) attribs.width < screenWidth ||
+            (unsigned int) attribs.height < screenHeight)) {
+          lowestUnmanagedWindow = children[idx];
+        } /* if */
+      } /* for */
+      XFree((char *) children);
+    } /* if */
+    return lowestUnmanagedWindow;
+  } /* getLowestUnmanagedWindow */
+
+
+
 /**
  *  Lower a window to the bottom so that it does not obscure any other window.
  */
 void drwToBottom (const_winType actual_window)
 
-  { /* drwToBottom */
+  {
+    Window window;
+    Window lowestUnmanagedWindow;
+    XWindowChanges changes;
+
+  /* drwToBottom */
     logFunction(printf("drwToBottom(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
     if (is_pixmap(actual_window)) {
@@ -3133,7 +3175,19 @@ void drwToBottom (const_winType actual_window)
                       (memSizeType) actual_window););
       raise_error(RANGE_ERROR);
     } else {
-      XLowerWindow(mydisplay, to_window(actual_window));
+      window = to_window(actual_window);
+      if (!is_managed(actual_window) &&
+          to_parentWindow(actual_window) == NULL) {
+        lowestUnmanagedWindow = getLowestUnmanagedWindow(window);
+        if (lowestUnmanagedWindow != 0) {
+          changes.sibling = lowestUnmanagedWindow;
+          changes.stack_mode = Below;
+          XConfigureWindow(mydisplay, window,
+                           CWSibling | CWStackMode, &changes);
+        } /* if */
+      } else {
+        XLowerWindow(mydisplay, window);
+      } /* if */
     } /* if */
     logFunction(printf("drwToBottom(" FMT_U_MEM ") -->\n",
                        (memSizeType) actual_window););
