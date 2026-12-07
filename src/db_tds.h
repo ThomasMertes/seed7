@@ -187,7 +187,7 @@ RETCODE dbbind (DBPROCESS *dbproc,
                 int        vartype,
                 DBINT      varlen,
                 BYTE      *varaddr);
-void dbclose (DBPROCESS * dbproc);
+void dbclose (DBPROCESS *dbproc);
 DBINT dbcollen (DBPROCESS *dbproc, int column);
 char *dbcolname (DBPROCESS *dbproc, int column);
 int dbcoltype (DBPROCESS *dbproc, int column);
@@ -205,13 +205,13 @@ RETCODE dbnextrow (DBPROCESS *dbproc);
 int dbnumcols (DBPROCESS *dbproc);
 RETCODE dbnullbind (DBPROCESS *dbproc, int column, DBINT *indicator);
 RETCODE dbresults (DBPROCESS *dbproc);
-RETCODE dbsetlname (LOGINREC * login, const char *value, int which);
+RETCODE dbsetlname (LOGINREC *login, const char *value, int which);
 RETCODE dbsqlexec (DBPROCESS *dbproc);
 RETCODE dbtablecolinfo (DBPROCESS *dbproc,
                         DBINT      column,
                         DBCOL     *pdbcol);
-RETCODE dbuse (DBPROCESS * dbproc, const char *name);
-DBPROCESS *tdsdbopen (LOGINREC * login, const char *server, int msdblib);
+RETCODE dbuse (DBPROCESS *dbproc, const char *name);
+DBPROCESS *tdsdbopen (LOGINREC *login, const char *server, int msdblib);
 
 #if defined(__cplusplus) || defined(c_plusplus)
 }
