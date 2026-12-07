@@ -2294,7 +2294,35 @@ void drwSetCloseAction (winType actual_window, intType closeAction)
 
 void drwSetCursorVisible (winType aWindow, boolType visible)
 
-  { /* drwSetCursorVisible */
+  {
+    int successInfo;
+
+  /* drwSetCursorVisible */
+    logFunction(printf("drwSetCursorVisible(" FMT_U_MEM ", %d)\n",
+                       (memSizeType) aWindow, visible););
+    if (unlikely(is_pixmap(aWindow))) {
+      logError(printf("drwSetCursorVisible(" FMT_U_MEM ", %d): "
+                      "Window is pixmap\n",
+                      (memSizeType) aWindow, visible););
+      raise_error(RANGE_ERROR);
+    } else {
+      successInfo = EM_ASM_INT({
+        if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
+          let canvas = mapIdToCanvas[$0];
+          canvas.style.cursor = $1 ? "auto" : "none";
+          return 0;
+        } else {
+          return 1;
+        }
+      }, to_window(aWindow), visible);
+      if (unlikely(successInfo != 0)) {
+        logError(printf("drwSetCursorVisible(" FMT_U_MEM ", %d): "
+                        "windowId not found: %d\n",
+                        (memSizeType) aWindow, visible,
+                        to_window(aWindow)););
+        raise_error(GRAPHIC_ERROR);
+      } /* if */
+    } /* if */
   } /* drwSetCursorVisible */
 
 
