@@ -1121,6 +1121,16 @@ winType drwCapture (intType left, intType upper,
     intType width, intType height)
 
   { /* drwCapture */
+    logFunction(printf("drwCapture(" FMT_D ", " FMT_D ", " FMT_D
+                       ", " FMT_D ")\n",
+                       left, upper, width, height););
+    if (unlikely(!inIntRange(left) || !inIntRange(upper) ||
+                 width < 1 || width > INT_MAX ||
+                 height < 1 || height > INT_MAX)) {
+      raise_error(RANGE_ERROR);
+    } else {
+      raise_error(GRAPHIC_ERROR);
+    } /* if */
     return NULL;
   } /* drwCapture */
 
