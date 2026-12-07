@@ -1779,31 +1779,51 @@ winType drwOpen (intType xPos, intType yPos,
               raise_error(GRAPHIC_ERROR);
               newWindow = NULL;
             } else {
-              enter_window((winType) newWindow, newWindow->hWnd);
               newWindow->hdc = GetDC(newWindow->hWnd);
               /* printf("hdc=%lu\n", newWindow->hdc); */
-              newWindow->hasTransparentPixel = FALSE;
-              newWindow->transparentPixel = 0;
-              newWindow->is_pixmap = FALSE;
-              newWindow->width = (unsigned int) width;
-              newWindow->height = (unsigned int) height;
-              newWindow->backupWidth = (unsigned int) width;
-              newWindow->backupHeight = (unsigned int) height;
-              newWindow->minimized = FALSE;
-              newWindow->clear_col = (intType) RGB(0, 0, 0); /* black */
-              newWindow->cursorVisible = TRUE;
-              newWindow->backup_hdc = CreateCompatibleDC(newWindow->hdc);
-              newWindow->backup = CreateCompatibleBitmap(newWindow->hdc, (int) width, (int) height);
-              SelectObject(newWindow->backup_hdc, newWindow->backup);
-              newWindow->stdFont = CreateFont(16, 6, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-                  ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-                  DEFAULT_QUALITY, FIXED_PITCH | FF_SWISS, NULL);
-              if (newWindow->stdFont != NULL) {
-                SelectObject(newWindow->hdc, newWindow->stdFont);
-                SelectObject(newWindow->backup_hdc, newWindow->stdFont);
+              if (likely(newWindow->hdc != NULL)) {
+                newWindow->backup_hdc = CreateCompatibleDC(newWindow->hdc);
+                newWindow->backup = CreateCompatibleBitmap(newWindow->hdc, (int) width, (int) height);
               } /* if */
-              ShowWindow(newWindow->hWnd, SW_SHOWDEFAULT);
-              UpdateWindow(newWindow->hWnd);
+              if (unlikely(newWindow->hdc == NULL ||
+                           newWindow->backup_hdc == NULL ||
+                           newWindow->backup == NULL)) {
+                if (newWindow->backup != NULL) {
+                  DeleteObject(newWindow->backup);
+                } /* if */
+                if (newWindow->backup_hdc != NULL) {
+                  DeleteDC(newWindow->backup_hdc);
+                } /* if */
+                if (newWindow->hdc != NULL) {
+                  ReleaseDC(newWindow->hWnd, newWindow->hdc);
+                } /* if */
+                DestroyWindow(newWindow->hWnd);
+                FREE_RECORD2(newWindow, win_winRecord, count.win, count.win_bytes);
+                raise_error(GRAPHIC_ERROR);
+                newWindow = NULL;
+              } else {
+                enter_window((winType) newWindow, newWindow->hWnd);
+                SelectObject(newWindow->backup_hdc, newWindow->backup);
+                newWindow->hasTransparentPixel = FALSE;
+                newWindow->transparentPixel = 0;
+                newWindow->is_pixmap = FALSE;
+                newWindow->width = (unsigned int) width;
+                newWindow->height = (unsigned int) height;
+                newWindow->backupWidth = (unsigned int) width;
+                newWindow->backupHeight = (unsigned int) height;
+                newWindow->minimized = FALSE;
+                newWindow->clear_col = (intType) RGB(0, 0, 0); /* black */
+                newWindow->cursorVisible = TRUE;
+                newWindow->stdFont = CreateFont(16, 6, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+                    ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                    DEFAULT_QUALITY, FIXED_PITCH | FF_SWISS, NULL);
+                if (newWindow->stdFont != NULL) {
+                  SelectObject(newWindow->hdc, newWindow->stdFont);
+                  SelectObject(newWindow->backup_hdc, newWindow->stdFont);
+                } /* if */
+                ShowWindow(newWindow->hWnd, SW_SHOWDEFAULT);
+                UpdateWindow(newWindow->hWnd);
+              } /* if */
             } /* if */
           } /* if */
           os_stri_free(winName);
@@ -1890,33 +1910,53 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
             raise_error(GRAPHIC_ERROR);
             newWindow = NULL;
           } else {
-            enter_window((winType) newWindow, newWindow->hWnd);
-            SetWindowLong(newWindow->hWnd , GWL_STYLE, GetWindowLong(newWindow->hWnd , GWL_STYLE) &~ WS_CAPTION);
-            SetWindowPos(newWindow->hWnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
             newWindow->hdc = GetDC(newWindow->hWnd);
             /* printf("hdc=%lu\n", newWindow->hdc); */
-            newWindow->hasTransparentPixel = FALSE;
-            newWindow->transparentPixel = 0;
-            newWindow->is_pixmap = FALSE;
-            newWindow->width = (unsigned int) width;
-            newWindow->height = (unsigned int) height;
-            newWindow->backupWidth = (unsigned int) width;
-            newWindow->backupHeight = (unsigned int) height;
-            newWindow->minimized = FALSE;
-            newWindow->clear_col = (intType) RGB(0, 0, 0); /* black */
-            newWindow->cursorVisible = TRUE;
-            newWindow->backup_hdc = CreateCompatibleDC(newWindow->hdc);
-            newWindow->backup = CreateCompatibleBitmap(newWindow->hdc, (int) width, (int) height);
-            SelectObject(newWindow->backup_hdc, newWindow->backup);
-            newWindow->stdFont = CreateFont(16, 6, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-                ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-                DEFAULT_QUALITY, FIXED_PITCH | FF_SWISS, NULL);
-            if (newWindow->stdFont != NULL) {
-              SelectObject(newWindow->hdc, newWindow->stdFont);
-              SelectObject(newWindow->backup_hdc, newWindow->stdFont);
+            if (likely(newWindow->hdc != NULL)) {
+              newWindow->backup_hdc = CreateCompatibleDC(newWindow->hdc);
+              newWindow->backup = CreateCompatibleBitmap(newWindow->hdc, (int) width, (int) height);
             } /* if */
-            ShowWindow(newWindow->hWnd, SW_SHOW /*SW_SHOWDEFAULT*/);
-            UpdateWindow(newWindow->hWnd);
+            if (unlikely(newWindow->hdc == NULL ||
+                         newWindow->backup_hdc == NULL ||
+                         newWindow->backup == NULL)) {
+              if (newWindow->backup != NULL) {
+                DeleteObject(newWindow->backup);
+              } /* if */
+              if (newWindow->backup_hdc != NULL) {
+                DeleteDC(newWindow->backup_hdc);
+              } /* if */
+              if (newWindow->hdc != NULL) {
+                ReleaseDC(newWindow->hWnd, newWindow->hdc);
+              } /* if */
+              DestroyWindow(newWindow->hWnd);
+              FREE_RECORD2(newWindow, win_winRecord, count.win, count.win_bytes);
+              raise_error(GRAPHIC_ERROR);
+              newWindow = NULL;
+            } else {
+              enter_window((winType) newWindow, newWindow->hWnd);
+              SelectObject(newWindow->backup_hdc, newWindow->backup);
+              SetWindowLong(newWindow->hWnd , GWL_STYLE, GetWindowLong(newWindow->hWnd , GWL_STYLE) &~ WS_CAPTION);
+              SetWindowPos(newWindow->hWnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
+              newWindow->hasTransparentPixel = FALSE;
+              newWindow->transparentPixel = 0;
+              newWindow->is_pixmap = FALSE;
+              newWindow->width = (unsigned int) width;
+              newWindow->height = (unsigned int) height;
+              newWindow->backupWidth = (unsigned int) width;
+              newWindow->backupHeight = (unsigned int) height;
+              newWindow->minimized = FALSE;
+              newWindow->clear_col = (intType) RGB(0, 0, 0); /* black */
+              newWindow->cursorVisible = TRUE;
+              newWindow->stdFont = CreateFont(16, 6, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+                  ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                  DEFAULT_QUALITY, FIXED_PITCH | FF_SWISS, NULL);
+              if (newWindow->stdFont != NULL) {
+                SelectObject(newWindow->hdc, newWindow->stdFont);
+                SelectObject(newWindow->backup_hdc, newWindow->stdFont);
+              } /* if */
+              ShowWindow(newWindow->hWnd, SW_SHOW /*SW_SHOWDEFAULT*/);
+              UpdateWindow(newWindow->hWnd);
+            } /* if */
           } /* if */
         } /* if */
       } /* if */
