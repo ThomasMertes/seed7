@@ -1859,12 +1859,12 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
       } /* if */
       if (init_called) {
         if (to_width(parent_window) == 0 && to_height(parent_window) == 0) {
-          newWindow->hWnd = CreateWindowExW(WS_EX_NOACTIVATE, windowClassW, L"",
+          hWnd = CreateWindowExW(WS_EX_NOACTIVATE, windowClassW, L"",
               WS_POPUP,
               (int) xPos, (int) yPos, (int) width, (int) height,
               (HWND) NULL, (HMENU) NULL, NULL, NULL);
         } else {
-          newWindow->hWnd = CreateWindowW(windowClassW, L"",
+          hWnd = CreateWindowW(windowClassW, L"",
               WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS,
               (int) xPos, (int) yPos, (int) width, (int) height,
               to_hwnd(parent_window), (HMENU) NULL, NULL, NULL);
@@ -2206,12 +2206,12 @@ void drwFPolyLine (const_winType actual_window,
                       (memSizeType) actual_window, x, y,
                       (memSizeType) point_list, col););
       raise_error(RANGE_ERROR);
-    } else {
+    } else if (numPoints >= 2) {
       current_pen = CreatePen(PS_SOLID, 1, (COLORREF) col);
       current_brush = CreateSolidBrush((COLORREF) col);
       if (unlikely(current_pen == NULL || current_brush == NULL)) {
         raise_error(MEMORY_ERROR);
-      } else if (numPoints >= 2) {
+      } else {
         points = (POINT *) point_list->mem;
         for (pos = 0; pos < numPoints; pos++) {
           points[pos].x += (int) x;
