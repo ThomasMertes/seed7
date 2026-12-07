@@ -2000,9 +2000,16 @@ void drwSetCursorVisible (winType aWindow, boolType visible)
   /* drwSetCursorVisible */
     logFunction(printf("drwSetCursorVisible(" FMT_U_MEM ", %d)\n",
                        (memSizeType) aWindow, visible););
-    to_var_cursorVisible(aWindow) = visible;
-    if (GetCursorPos(&point) != 0) {
-      SetCursorPos(point.x, point.y);
+    if (unlikely(is_pixmap(aWindow))) {
+      logError(printf("drwSetCursorVisible(" FMT_U_MEM ", %d): "
+                      "Window is pixmap\n",
+                      (memSizeType) aWindow, visible););
+      raise_error(RANGE_ERROR);
+    } else {
+      to_var_cursorVisible(aWindow) = visible;
+      if (GetCursorPos(&point) != 0) {
+        SetCursorPos(point.x, point.y);
+      } /* if */
     } /* if */
   } /* drwSetCursorVisible */
 
