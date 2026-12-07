@@ -1147,9 +1147,6 @@ intType drwGetPixel (const_winType sourceWindow, intType x, intType y)
         if (typeof window !== "undefined" && typeof mapIdToContext[$0] !== "undefined") {
           let context = mapIdToContext[$0];
           let canvasColor = context.getImageData($1, $2, 1, 1).data; // rgba e [0,255]
-          let r = canvasColor[0];
-          let g = canvasColor[1];
-          let b = canvasColor[2];
           return canvasColor[0] << 16 | canvasColor[1] << 8 | canvasColor[2]
         } else {
           return -1;
@@ -1173,15 +1170,73 @@ intType drwGetPixel (const_winType sourceWindow, intType x, intType y)
 bstriType drwGetPixelData (const_winType sourceWindow)
 
   {
-    emptyBStriType result;
+    unsigned int width;
+    unsigned int height;
+    int successInfo;
+    memSizeType result_size;
+    bstriType result;
 
   /* drwGetPixelData */
-    if (unlikely(!ALLOC_EMPTY_BSTRI(result))) {
-      raise_error(MEMORY_ERROR);
+    logFunction(printf("drwGetPixelData(" FMT_U_MEM ")\n",
+                       (memSizeType) sourceWindow););
+    if (to_window(sourceWindow) == 0) {
+      emptyBStriType emptyBStri;
+
+      if (unlikely(!ALLOC_EMPTY_BSTRI(emptyBStri))) {
+        raise_error(MEMORY_ERROR);
+      } else {
+        emptyBStri->size = 0;
+      } /* if */
+      result = (bstriType) emptyBStri;
     } else {
-      result->size = 0;
+      width = (unsigned int) to_width(sourceWindow);
+      height = (unsigned int) to_height(sourceWindow);
+      if (unlikely(height != 0 &&
+                   width > MAX_BSTRI_LEN / sizeof(int32Type) / height)) {
+        raise_error(MEMORY_ERROR);
+        result = NULL;
+      } else {
+        result_size = (memSizeType) width * (memSizeType) height * sizeof(int32Type);
+        if (unlikely(!ALLOC_BSTRI_SIZE_OK(result, result_size))) {
+          raise_error(MEMORY_ERROR);
+        } else {
+          result->size = result_size;
+          if (result_size != 0) {
+            successInfo = EM_ASM_INT({
+              if (typeof window !== "undefined" && typeof mapIdToContext[$0] !== "undefined") {
+                let context = mapIdToContext[$0];
+                let data = context.getImageData(0, 0, $1, $2).data; // rgba e [0,255]
+                let len = $1 * $2 * 4;
+                let destIdx = $3 >> 2;
+                for (let i = 0; i < len; i += 4) {
+                  HEAP32[destIdx] = (data[i + 3] << 24) |
+                                    (data[i]     << 16) |
+                                    (data[i + 1] <<  8) |
+                                     data[i + 2];
+                  destIdx++;
+                }
+                return 0;
+              } else {
+                return 1;
+              }
+            }, to_window(sourceWindow), (int) width, (int) height,
+               (int) result->mem);
+            if (unlikely(successInfo != 0)) {
+              FREE_BSTRI(result, result_size);
+              logError(printf("drwGetPixelData(" FMT_U_MEM "): "
+                              "windowId not found: %d\n",
+                              (memSizeType) sourceWindow,
+                              to_window(sourceWindow)););
+              raise_error(GRAPHIC_ERROR);
+              result = NULL;
+            } /* if */
+          } /* if */
+        } /* if */
+      } /* if */
     } /* if */
-    return (bstriType) result;
+    logFunction(printf("drwGetPixelData --> " FMT_U_MEM "\n",
+                       (memSizeType) result););
+    return result;
   } /* drwGetPixelData */
 
 
