@@ -1375,17 +1375,22 @@ winType drwCapture (intType left, intType upper,
     logFunction(printf("drwCapture(" FMT_D ", " FMT_D ", " FMT_D
                        ", " FMT_D ")\n",
                        left, upper, width, height););
-    if (unlikely(!inIntRange(left) || !inIntRange(upper) ||
-                 width < 1 || width > UINT_MAX ||
-                 height < 1 || height > UINT_MAX)) {
+    if (unlikely(XGetGeometry(mydisplay,
+                              DefaultRootWindow(mydisplay), &root,
+                              &x, &y, &screenWidth, &screenHeight,
+                              &border_width, &depth) == 0)) {
+      raise_error(GRAPHIC_ERROR);
+      pixmap = NULL;
+    } else if (unlikely(left < 0 || left > INT_MAX ||
+                        upper < 0 || upper > INT_MAX ||
+                        width < 1 || width > screenWidth ||
+                        left > screenWidth - width ||
+                        height < 1 || height > screenHeight ||
+                        upper > screenHeight - height)) {
       logError(printf("drwCapture(" FMT_D ", " FMT_D ", " FMT_D
                       ", " FMT_D "): Raises RANGE_ERROR\n",
                       left, upper, width, height););
       raise_error(RANGE_ERROR);
-      pixmap = NULL;
-    } else if (unlikely(XGetGeometry(mydisplay, DefaultRootWindow(mydisplay), &root,
-                              &x, &y, &screenWidth, &screenHeight, &border_width, &depth) == 0)) {
-      raise_error(GRAPHIC_ERROR);
       pixmap = NULL;
     } else {
       image = XGetImage(mydisplay, DefaultRootWindow(mydisplay),
