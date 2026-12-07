@@ -176,6 +176,7 @@ compress.s7i Compression and decompression functions
 console.s7i  Text implementation type for text console/window.
 cpio.s7i     Cpio archive library
 crc32.s7i    CRC-32 cyclic redundancy check support library
+crc64.s7i    CRC-64 cyclic redundancy check support library
 cronos16.s7i Cronos vector font with capHeight 16.
 cronos27.s7i Cronos vector font with capHeight 27.
 csv.s7i      Comma-separated values (CSV) support library.
@@ -215,7 +216,7 @@ gif.s7i      Support for the GIF image file format.
 graph.s7i    Basic graphic library
 graph_file.s7i Implementation type to display graphic text
 gtkserver.s7i Gtk-server connection library
-gzip.s7i     Gzip compression support library
+gzip.s7i     Gzip (RFC 1952) compression support library
 hash.s7i     Hash map support library
 hashsetof.s7i Support for hashsets of a base type
 hmac.s7i     Hash-based message authentication code functions.
@@ -245,6 +246,7 @@ line.s7i     Filter file which reads the input linewise
 listener.s7i Support for inet listener
 logfile.s7i  Interface type describing log files.
 lower.s7i    Filter file which turns characters to lower case
+lzip.s7i     Lzip compression support library
 lzma.s7i     LZMA compression support library
 lzw.s7i      Lempel-Ziv-Welch compression support library
 magic.s7i    Get magic numbers from strings and files.
@@ -266,11 +268,13 @@ pgm.s7i      Support for PGM (portable graymap) image format
 pic16.s7i    Pictures in the size 16 x 16
 pic32.s7i    Pictures in the size 32 x 32
 pic_util.s7i Picture utility functions
+pixel.s7i    Pixel support library.
 pixelimage.s7i Support for pixelImage (2D array of pixels)
 pixmap_file.s7i Text implementation type to use a pixmap font
 pixmapfont.s7i Defines pixmapFontType and the font cache
 pkcs1.s7i    RSA public-key cryptography standard #1 support.
 png.s7i      Support for the PNG image file format.
+pointlist.s7i Support for pointList, a list of 2-D points.
 poll.s7i     Support for pollData and the poll function
 ppm.s7i      Support for PPM (portable pixmap) image format
 process.s7i  Support for creating processes
@@ -289,6 +293,7 @@ scantoml.s7i String and file scanner functions for TOML
 seed7_05.s7i Standard Seed7 library
 set.s7i      Support for sets of a base type
 shell.s7i    Support for shell commands
+shiftjis.s7i Support for the Shift JIS character encoding.
 showtls.s7i  Show TLS messages. Use it to debug tls.s7i.
 signature.s7i Support for RSA signatures.
 smtp.s7i     Support for SMTP (simple mail transfer protocol)
@@ -341,5 +346,6 @@ xml_ent.s7i  XML entity handling library
 xmldom.s7i   XML dom parser
 xz.s7i       XZ compression support library
 zip.s7i      Zip compression support library
+zlib.s7i     Zlib (RFC 1950) compression support library
 zstd.s7i     Zstandard compression support library
 dna_base.s7i Bacterial dna fight programming game interface
