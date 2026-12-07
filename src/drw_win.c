@@ -1755,7 +1755,7 @@ winType drwOpen (intType xPos, intType yPos,
               FreeConsole();
             } /* if */
           } /* if */
-          newWindow->hWnd = CreateWindowW(windowClassW, winName,
+          hWnd = CreateWindowW(windowClassW, winName,
               WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
               (int) xPos, (int) yPos,
               (int) (windowRect.right - windowRect.left),
