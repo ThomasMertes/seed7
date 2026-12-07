@@ -1746,14 +1746,6 @@ winType drwOpen (intType xPos, intType yPos,
         } else if (unlikely((winName = stri_to_os_stri(windowName, &err_info)) == NULL)) {
           raise_error(err_info);
         } else {
-          if (privateConsole()) {
-            /* printf("private_session\n"); */
-            if (pGetConsoleWindow != NULL) {
-              ShowWindow(pGetConsoleWindow(), SW_HIDE);
-            } else {
-              FreeConsole();
-            } /* if */
-          } /* if */
           if (unlikely(!ALLOC_RECORD2(newWindow, win_winRecord,
                                       count.win, count.win_bytes))) {
             raise_error(MEMORY_ERROR);
@@ -1820,6 +1812,14 @@ winType drwOpen (intType xPos, intType yPos,
                 if (newWindow->stdFont != NULL) {
                   SelectObject(newWindow->hdc, newWindow->stdFont);
                   SelectObject(newWindow->backup_hdc, newWindow->stdFont);
+                } /* if */
+                if (privateConsole()) {
+                  /* printf("private_session\n"); */
+                  if (pGetConsoleWindow != NULL) {
+                    ShowWindow(pGetConsoleWindow(), SW_HIDE);
+                  } else {
+                    FreeConsole();
+                  } /* if */
                 } /* if */
                 ShowWindow(newWindow->hWnd, SW_SHOWDEFAULT);
                 UpdateWindow(newWindow->hWnd);
