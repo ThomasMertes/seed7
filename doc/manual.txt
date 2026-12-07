@@ -78,40 +78,45 @@ CONTENTS
   5.8     char
   5.9     string
   5.10    array
-  5.11    hash
-  5.12    set
-  5.13    struct
-  5.14    enumeration
-  5.15    bin64
-  5.16    bin32
-  5.17    bstring
-  5.18    color
-  5.19    time
-  5.20    duration
-  5.21    file
-  5.22    text
-  5.23    fileSys
-  5.24    pollData
-  5.25    listener
-  5.26    database
-  5.27    sqlStatement
-  5.28    process
-  5.29    category
-  5.30    reference
-  5.31    ref_list
-  5.32    structElement
-  5.33    program
-  5.34    parseError
-  5.35    runError
-  5.36    func
-  5.37    varfunc
-  5.38    void
-  5.39    proc
-  5.40    creator
-  5.41    destroyer
-  5.42    type
-  5.43    object
-  5.44    expr
+  5.11    base index array
+  5.12    fixed size array
+  5.13    hash
+  5.14    set
+  5.15    struct
+  5.16    enumeration
+  5.17    bin64
+  5.18    bin32
+  5.19    bin16
+  5.20    bstring
+  5.21    color
+  5.22    time
+  5.23    duration
+  5.24    file
+  5.25    text
+  5.26    fileSys
+  5.27    pollData
+  5.28    listener
+  5.29    database
+  5.30    sqlStatement
+  5.31    pixel
+  5.32    pointList
+  5.33    process
+  5.34    category
+  5.35    reference
+  5.36    ref_list
+  5.37    structElement
+  5.38    program
+  5.39    parseError
+  5.40    runError
+  5.41    func
+  5.42    varfunc
+  5.43    void
+  5.44    proc
+  5.45    creator
+  5.46    destroyer
+  5.47    type
+  5.48    object
+  5.49    expr
   6.    PARAMETERS
   6.1     'val' parameter
   6.2     'ref' parameter
@@ -135,12 +140,14 @@ CONTENTS
   8.4     Simple read and write statements
   8.5     Standard input and output files
   8.6     Access to operating system files
-  8.7     Keyboard file
-  8.8     Files with line structure
-  8.9     Sockets
-  8.10    Transport Layer Security
-  8.11    User defined file types
-  8.12    Scanning a file
+  8.7     String files
+  8.8     Keyboard file
+  8.9     Files with line structure
+  8.10    Files with binary data
+  8.11    Sockets
+  8.12    Transport Layer Security
+  8.13    User defined file types
+  8.14    Scanning a file
   9.    STRUCTURED SYNTAX DEFINITION
   9.1     The Extended Backus-Naur Form
   9.2     The Seed7 Structured Syntax Description
@@ -205,22 +212,28 @@ CONTENTS
   12.4.4    chdir
   12.4.5    makeDir
   12.4.6    homeDir
-  12.5    Maintenance functions
-  12.5.1    removeFile
-  12.5.2    removeTree
-  12.5.3    copyFile
-  12.5.4    cloneFile
-  12.5.5    moveFile
-  12.6    Environment
-  12.6.1    argv(PROGRAM)
-  12.6.2    name(PROGRAM)
-  12.6.3    path(PROGRAM)
-  12.6.4    dir(PROGRAM)
-  12.6.5    file(PROGRAM)
-  12.6.6    getenv
-  12.6.7    setenv
-  12.6.8    unsetenv
-  12.6.9    environment
+  12.5    Path functions
+  12.5.1    toAbsPath
+  12.5.2    getParentDir
+  12.5.3    getFileName
+  12.5.4    makeParentDirs
+  12.5.5    convDosPath
+  12.6    Maintenance functions
+  12.6.1    removeFile
+  12.6.2    removeTree
+  12.6.3    copyFile
+  12.6.4    cloneFile
+  12.6.5    moveFile
+  12.7    Environment
+  12.7.1    argv(PROGRAM)
+  12.7.2    name(PROGRAM)
+  12.7.3    path(PROGRAM)
+  12.7.4    dir(PROGRAM)
+  12.7.5    file(PROGRAM)
+  12.7.6    getenv
+  12.7.7    setenv
+  12.7.8    unsetenv
+  12.7.9    environment
   13.   DATABASE ABSTRACTION API
   13.1    Opening a database connection
   13.1.1    Opening an Oracle database connection
@@ -236,7 +249,14 @@ CONTENTS
   13.6    Fetch records from the result set
   13.7    Get columns from fetched records
   14.   GRAPHIC LIBRARY
-  14.1    Basics
+  14.1    Keyboard
+  14.2    Color
+  14.3    Drawing primitives
+  14.4    Opening a window
+  14.5    Reading an image
+  14.6    String array images
+  14.7    Drawing text
+  14.8    Pixel
   15.   PRIMITIVE ACTIONS
   15.1    Actions for the type ACTION
   15.2    Actions for array types
@@ -3173,7 +3193,7 @@ to 'newFile'.
                   ( succ(FALSE) => TRUE,
                     succ(TRUE) => EXCEPTION RANGE_ERROR )
       pred(A)   Predecessor
-                  ( pred(FALSE) => EXCEPTION RANGE_ERROR )
+                  ( pred(FALSE) => EXCEPTION RANGE_ERROR,
                     pred(TRUE) => FALSE )
       boolean(A) Convert an integer to a boolean value
                   ( Type of argument A: integer,
@@ -3197,7 +3217,7 @@ to 'newFile'.
                     literal(FALSE) => "FALSE",
                     literal(TRUE) => "TRUE" )
       rand(A, B) Random value in the range [A, B]
-                 The random values are uniform distributed.
+                 The random values are uniformly distributed.
                   ( rand(A, B) returns a random value such that
                     A <= rand(A, B) and rand(A, B) <= B holds.
                     rand(A, A) => A,
@@ -3214,7 +3234,7 @@ to 'newFile'.
                   ( A &:= B => A := A and B )
       A |:= B   Assign the result of A or B to A.
                   ( A |:= B => A := A or B )
-      A ><:= B   Assign the result of A <> B (exclusive or) to A.
+      A ><:= B  Assign the result of A <> B (exclusive or) to A.
                   ( A ><:= B => A := A <> B )
       incr(A)   Increment
                   ( incr(A) => A:=succ(A) )
@@ -3283,7 +3303,7 @@ to 'newFile'.
 5.2 integer
 
     The type 'integer' consists of signed 64-bit integer
-  numbers. An integer integer literal is a sequence of digits
+  numbers. An integer literal is a sequence of digits
   which is taken to be decimal. The sequence of digits may be
   followed by the letter E or e an optional + sign and a
   decimal exponent. Based numbers can be specified when the
@@ -3316,13 +3336,13 @@ to 'newFile'.
       div       Integer division truncated towards zero
                   ( A div B => trunc(float(A) / float(B)),
                     A div 0 => EXCEPTION NUMERIC_ERROR )
-      rem       Reminder of integer division div
+      rem       Remainder of integer division div
                   ( A rem B => A - (A div B) * B,
                     A rem 0 => EXCEPTION NUMERIC_ERROR )
       mdiv      Integer division truncated towards negative infinity
                   ( A mdiv B => round(floor(float(A) / float(B))),
                     A mdiv 0 => EXCEPTION NUMERIC_ERROR )
-      mod       Reminder of integer division mdiv
+      mod       Remainder of integer division mdiv
                   ( A mod B => A - (A mdiv B) * B,
                     A mod 0 => EXCEPTION NUMERIC_ERROR )
       ceilDiv   Integer division rounded up towards positive infinity
@@ -3378,7 +3398,7 @@ to 'newFile'.
                     123 lpad  4 => " 123",
                     123 lpad  3 => "123",
                     123 lpad  2 => "123",
-                    123 lpad -8 => "123" )
+                    123 lpad -8 => "123",
                     -12 lpad  4 => " -12",
                     -12 lpad  3 => "-12",
                     -12 lpad  2 => "-12" )
@@ -3396,7 +3416,7 @@ to 'newFile'.
                     123 rpad  4 => "123 ",
                     123 rpad  3 => "123",
                     123 rpad  2 => "123",
-                    123 rpad -8 => "123" )
+                    123 rpad -8 => "123",
                     -12 rpad  4 => "-12 ",
                     -12 rpad  3 => "-12",
                     -12 rpad  2 => "-12" )
@@ -3432,8 +3452,8 @@ to 'newFile'.
                     pred(integer.first) => EXCEPTION OVERFLOW_ERROR )
       abs(A)    Absolute value
                   ( abs(A) => A for A >= 0,
-                  ( abs(A) => -A for A < 0,
-                  ( abs(integer.first) => EXCEPTION OVERFLOW_ERROR )
+                    abs(A) => -A for A < 0,
+                    abs(integer.first) => EXCEPTION OVERFLOW_ERROR )
       odd(A)    Odd value
                   ( Type of result: boolean )
       str(A)    Conversion to string
@@ -3514,7 +3534,7 @@ to 'newFile'.
                     lowestSetBit(1) => 0,
                     lowestSetBit(2) => 1 )
       rand(A, B) Random number in the range [A, B]
-                 The random values are uniform distributed.
+                 The random values are uniformly distributed.
                   ( rand(A, B) returns a random number such that
                     A <= rand(A, B) and rand(A, B) <= B holds.
                     rand(A, A) => A,
@@ -3547,14 +3567,14 @@ to 'newFile'.
                     decr(A) => EXCEPTION OVERFLOW_ERROR for A = integer.first )
       ignore(A) Ignore value
 
-  For the operations 'div' and 'rem' holds for all A:
+  For the operations 'div' and 'rem' the following holds for all A:
     (A div B) * B + A rem B = A           when B <> 0
     -A div B = -(A div B)                 when B <> 0
     -A rem B = -(A rem B)                 when B <> 0
     A rem B >= 0 and A rem B < abs(B)     when B <> 0 and A >= 0
     A rem B <= 0 and A rem B > -abs(B)    when B <> 0 and A <= 0
 
-  For the operations 'mdiv' and 'mod' holds for all A:
+  For the operations 'mdiv' and 'mod' the following holds for all A:
     (A mdiv B) * B + A mod B = A          when B <> 0
     -A mdiv B = A mdiv -B                 when B <> 0
     -A mod -B = -(A mod B)                when B <> 0
@@ -3689,13 +3709,13 @@ to 'newFile'.
       div       Integer division truncated towards zero
                   ( A div B => trunc(A / B),
                     A div 0_ => EXCEPTION NUMERIC_ERROR )
-      rem       Reminder of integer division div
+      rem       Remainder of integer division div
                   ( A rem B => A - (A div B) * B,
                     A rem 0_ => EXCEPTION NUMERIC_ERROR )
       mdiv      Integer division truncated towards negative infinity
                   ( A mdiv B => floor(A / B),
                     A mdiv 0_ => EXCEPTION NUMERIC_ERROR )
-      mod       Reminder of integer division mdiv
+      mod       Remainder of integer division mdiv
                   ( A mod B => A - (A mdiv B) * B,
                     A mod 0_ => EXCEPTION NUMERIC_ERROR )
       A ** B    Power
@@ -3737,13 +3757,13 @@ to 'newFile'.
                  uses the numeral system with the base B.
                   ( Type of result: string,
                     3735928559_ radix 16 => "deadbeef",
-                    -3735928559_ radix 16 ) => "-deadbeef",
+                    -3735928559_ radix 16 => "-deadbeef",
                     123_ radix 37 => EXCEPTION RANGE_ERROR )
       A RADIX B  Convert the integer A to a string. The conversion
                  uses the numeral system with the base B.
                   ( Type of result: string,
                     3735928559_ RADIX 16 => "DEADBEEF",
-                    -3735928559_ RADIX 16 ) => "-DEADBEEF",
+                    -3735928559_ RADIX 16 => "-DEADBEEF",
                     123_ RADIX 37 => EXCEPTION RANGE_ERROR )
       sci       Conversion to a string in scientific notation
                   ( Type of right operand: integer,
@@ -3759,7 +3779,7 @@ to 'newFile'.
       bigInteger conv A   Conversion of integer to bigInteger
                   ( Type of argument A: integer,
                     bigInteger conv 1 => 1_ )
-      bigInteger parse A   Conversion of string to integer
+      bigInteger parse A   Conversion of string to bigInteger
                   ( Type of argument A: string,
                     bigInteger parse "123" => 123_,
                     bigInteger parse "-123" => -123_,
@@ -3771,7 +3791,7 @@ to 'newFile'.
       =, <>, <, <=, >, >=
     Functions:
       ord(A)    Ordinal number
-                  ( Type of result: integer )
+                  ( Type of result: integer,
                     ord(99999999999999999999_) => EXCEPTION RANGE_ERROR )
       integer(A)  Ordinal number
                   ( Type of result: integer )
@@ -3828,13 +3848,13 @@ to 'newFile'.
                     Type of argument E: endianness (LE and BE),
                     bytes2BigInt("\210;\2;\150;I", UNSIGNED, LE) => 1234567890_ )
       sqrt(A)   Integer square root
-                  ( sqrt(A) is okay for A >= 0_
+                  ( sqrt(A) is okay for A >= 0_,
                     sqrt(A) => trunc(sqrt(float(A))),
                     sqrt(-1_) => EXCEPTION NUMERIC_ERROR )
       modInverse(A, B) Compute the modular multiplicative inverse of A modulo B
       modPow(A, B, C) Compute the modular exponentiation of A ** B
       log10(A)  Truncated base 10 logarithm
-                  ( log10(A) is defined for A >= 0_
+                  ( log10(A) is defined for A >= 0_,
                     log10(10_ ** A) = A for A >= 0_,
                     log10(pred(10_ ** A)) = pred(A) for A >= 0_,
                     log10(10_) => 1_,
@@ -3870,7 +3890,7 @@ to 'newFile'.
                     lowestSetBit(1_) => 0,
                     lowestSetBit(2_) => 1 )
       rand(A, B) Random number in the range [A, B]
-                 The random values are uniform distributed.
+                 The random values are uniformly distributed.
                   ( rand(A, B) returns a random number such that
                     A <= rand(A, B) and rand(A, B) <= B holds.
                     rand(A, A) => A,
@@ -3903,14 +3923,14 @@ to 'newFile'.
                   ( decr(A) => A -:= 1_ )
       ignore(A) Ignore value
 
-  For the operations 'div' and 'rem' holds for all A:
+  For the operations 'div' and 'rem' the following holds for all A:
     (A div B) * B + A rem B = A           when B <> 0_
     -A div B = -(A div B)                 when B <> 0_
     -A rem B = -(A rem B)                 when B <> 0_
     A rem B >= 0_ and A rem B < abs(B)    when B <> 0_ and A >= 0_
     A rem B <= 0_ and A rem B > -abs(B)   when B <> 0_ and A <= 0_
 
-  For the operations 'mdiv' and 'mod' holds for all A:
+  For the operations 'mdiv' and 'mod' the following holds for all A:
     (A mdiv B) * B + A mod B = A          when B <> 0_
     -A mdiv B = A mdiv -B                 when B <> 0_
     -A mod -B = -(A mod B)                when B <> 0_
@@ -4539,7 +4559,7 @@ to 'newFile'.
       cosh(A)   Hyperbolic cosine
       tanh(A)   Hyperbolic tangent
       rand(A, B) Random number in the range [A, B)
-                 The random values are uniform distributed.
+                 The random values are uniformly distributed.
                   ( rand(A, B) returns a random number such that
                     A <= rand(A, B) and rand(A, B) < B holds.
                     rand(A, A) => EXCEPTION RANGE_ERROR,
@@ -4658,10 +4678,10 @@ to 'newFile'.
 5.8 char
 
     The type 'char' describes Unicode characters encoded
-  with UTF-32. In the source file a character literal is
-  written as UTF-8 encoded Unicode character enclosed in
+  with UTF-32. In the source file, a character literal is
+  written as a UTF-8 encoded Unicode character enclosed in
   single quotes. In order to represent non-printable
-  characters and certain printable characters the following
+  characters and certain printable characters, the following
   escape sequences may be used.
 
     audible alert    BEL      \a
@@ -4679,19 +4699,19 @@ to 'newFile'.
       ...
     control-Z                 \Z
 
-  Additionally the following escape sequence can be used:
+  Additionally, the following escape sequence can be used:
 
     - A backslash followed by an integer literal and a semicolon
-      is interpreted as character with the specified ordinal number.
-      Note that the integer literal is interpreted decimal unless
-      it is written as based integer.
+      is interpreted as a character with the specified ordinal number.
+      Note that the integer literal is interpreted as decimal, unless
+      it is written as a based integer.
 
   Examples of character literals are:
 
-    'a'   ' '   '\n'   '!'   '\\'   '2'   '"'   '\"'   '\''   '\8;'
+    'a'   ' '   '\n'   '!'   '\\'   '2'   '"'   '\"'   '''   '\''   '\8;'
 
   To use characters beyond ASCII (which is a subset of Unicode)
-  in the source file make sure that the editor uses UTF-8
+  in the source file, make sure that the editor uses UTF-8
   encoded characters. The 'char' functions are defined in
   the library "char.s7i".
 
@@ -4715,9 +4735,9 @@ to 'newFile'.
       integer(A)  Ordinal number
                   ( Type of result: integer )
       chr(A)    Conversion of integer to char
-                  ( Type of argument: integer )
+                  ( Type of argument A: integer )
       char(A)   Conversion of integer to char
-                  ( Type of argument: integer )
+                  ( Type of argument A: integer )
       char(A)   Conversion of string to char
                   ( Type of argument A: string )
       succ(A)   Successor
@@ -4738,7 +4758,7 @@ to 'newFile'.
       lower(A)  Conversion to lower case character
                   ( lower('A') => 'a',
                     lower('z') => 'z' )
-      isLetter  Is it an alphabetic Unicode character
+      isLetter(A)  Determine if a character is an alphabetic Unicode character
                   ( isLetter('A') => TRUE,
                     isLetter('\16#4e2d;') => TRUE,
                     isLetter('4') => FALSE,
@@ -4746,15 +4766,15 @@ to 'newFile'.
                     isLetter('\t') => FALSE,
                     isLetter(KEY_LEFT) => FALSE,
                     isLetter(EOF) => FALSE )
-      width  Number of screen columns occupied by a Unicode character
+      width(A)  Number of screen columns occupied by a Unicode character
                   ( width('\n') => 0,
                     width('\t') => 0,
                     width(KEY_LEFT) => 0,
-                    width(EOF) => 0 )
+                    width(EOF) => 0,
                     width('A') => 1,
                     width('\16#4e2d;') => 2 )
       rand(A, B) Random character in the range [A, B]
-                 The random values are uniform distributed.
+                 The random values are uniformly distributed.
                   ( rand(A, B) returns a random character such that
                     A <= rand(A, B) and rand(A, B) <= B holds.
                     rand(A, A) => A,
@@ -4778,19 +4798,19 @@ to 'newFile'.
 
     The type 'string' describes sequences of Unicode characters
   (including the empty string). The characters in the 'string'
-  use the UTF-32 encoding. Strings are not '\0;' terminated.
-  Therefore they can also contain binary data. Although 'string's
+  use the UTF-32 encoding. Strings are not '\0;' terminated,
+  and therefore, they can also contain binary data. Although 'string's
   are allowed to grow very big, it can happen that there is not
   enough memory to represent a 'string' value. In this case the
-  exception MEMORY_ERROR is raised. In the source file a string
+  exception MEMORY_ERROR is raised. In the source file, a string
   literal is a sequence of UTF-8 encoded Unicode characters
   surrounded by double quotes.
 
   To represent control characters and certain other characters
-  in strings the same escape sequences as for character literals
-  may be used. E.g.: Quotation characters (") inside strings can
+  in strings, the same escape sequences as for character literals
+  may be used. For example, quotation characters (") inside strings can
   be represented by preceding them with a backslash ( \" ).
-  Additionally there is the following possibility:
+  Additionally, there is the following possibility:
 
     - Two backslashes with a sequence of blanks, horizontal tabs,
       carriage returns, new lines and line comments between them
@@ -4800,13 +4820,13 @@ to 'newFile'.
       in the new line are not part of the string. It is an error
       if a backslash is followed by a sequence of white-space and
       there is not a second backslash which ends the sequence.
-      Although this possibility exists also for character literals
+      Although this possibility exists also for character literals,
       it is mentioned here, since it makes more sense to use it
       with string literals
 
   Examples of string literals are:
 
-    ""   " "   "\""   "'"   "Gold"   "A\"B !"   "Euro: \8364;"   "CRLF\r\n"
+    ""   " "   "\""   "'"   "\'"   "Gold"   "A\"B !"   "Euro: \8364;"   "CRLF\r\n"
 
   To use characters beyond ASCII (which is a subset of Unicode)
   in the source file make sure that the editor uses UTF-8
@@ -4942,7 +4962,7 @@ to 'newFile'.
                     Type of result: integer,
                     pos("ABCDE ABCDE","BC", 3) => 8,
                     pos("XYZXYZ","ZXY", 4) => 0,
-                    pos("12345","34", 7) => 0 )
+                    pos("12345","34", 7) => 0,
                     pos("123456789","", 2) => 0 )
       rpos(A,B) Last position of char B in string A
                   ( Type of argument B: char,
@@ -4962,7 +4982,7 @@ to 'newFile'.
                     rpos("ABCABC",'B', 4) => 2,
                     rpos("XYZYX",'Z', 2) => 0,
                     rpos("12345",'3', 5) => 3 )
-      rpos(A,B,C) Last position of char B in string A
+      rpos(A,B,C) Last position of string B in string A
                   The search starts at position C of string A
                   ( Type of argument C: integer,
                     Type of result: integer,
@@ -4982,7 +5002,19 @@ to 'newFile'.
                     equalAtIndex("The quick brown fox", "quick", 5) => TRUE,
                     equalAtIndex("axis", "xi", 3) => FALSE )
       replace(A,B,C) Search A for occurrences of B and replace them with C
-                  ( replace("old gold", "old", "one") => "one gone" )
+                If a replacement creates new occurrences of B they are left intact.
+                  ( replace("old gold", "old", "one")       => "one gone",
+                    replace("it   is very  low", "  ", " ") => "it  is very low",
+                    replace("balll", "all", "al")           => "ball",
+                    replace("faaaaceeees", "aacee", "ace")  => "faaaceees" )
+      replace1(A,B,C) Replace the first occurrence of B in A with C.
+                  ( replace1("old gold", "old", "one") => "one gold" )
+      replaceN(A,B,C) Replace all occurrences of B in A with C.
+                If a replacement creates new occurrences of B they are replaced as well.
+                  ( replaceN("//path///file", "//", "/")     => "/path/file",
+                    replaceN("it   is very  low", "  ", " ") => "it is very low"
+                    replaceN("balll", "all", "al")           => "bal"
+                    replaceN("faaaaceeees", "aacee", "ace")  => "faces" )
       replace2(A,B,C,D) Search A for occurrences of B followed by C and
                 replace them with D.
                   ( replace2("x := (*ord*) y;", "(*", "*)", "") => "x :=  y;" )
@@ -5007,11 +5039,11 @@ to 'newFile'.
                     Type of argument B: string,
                     join([]("pro", "gram"), "") => "program" )
       trim(A)   Removes leading and trailing spaces and control chars
-                  ( trim(" /n xyz /r") => "xyz" )
+                  ( trim(" \n xyz \r") => "xyz" )
       ltrim(A)   Removes leading spaces and control chars
-                  ( ltrim(" /n xyz /r") => "xyz /r" )
+                  ( ltrim(" \n xyz \r") => "xyz \r" )
       rtrim(A)   Removes trailing spaces and control chars
-                  ( rtrim(" /n xyz /r") => " /n xyz" )
+                  ( rtrim(" \n xyz \r") => " \n xyz" )
       str(A)    Conversion to string
                   ( str(A) => A )
       literal(A) Conversion to a literal
@@ -5042,7 +5074,7 @@ to 'newFile'.
                         A := A[..pred(B)] & str(C) & A[succ(B)..],
                     A @:= [0] 'x' => EXCEPTION INDEX_ERROR,
                     A @:= [succ(length(A))] 'x' => EXCEPTION INDEX_ERROR )
-      A @:= [B] C  Assign C to the position B of string A
+      A @:= [B] C  Assign C to position B of string A
                   ( Type of argument B: integer,
                     A @:= [B] C =>
                         A := A[..pred(B)] & C & A[B+length(C)..],
@@ -5182,21 +5214,27 @@ to 'newFile'.
                     A[maxIdx(A)] => Last element,
                     A[pred(minIdx(A))] => EXCEPTION INDEX_ERROR,
                     A[succ(maxIdx(A))] => EXCEPTION INDEX_ERROR )
-      [ A .. B ]  Get a sub array from the position A to the position B
+      [ A .. B ]  Get a sub-array from position A to position B
                   ( Type of arguments A and B: integer,
                     X[A .. B] is okay for A >= minIdx(X) and B >= pred(A),
                     anArray[pred(minIdx(anArray)) .. n] => EXCEPTION INDEX_ERROR,
                     anArray[n .. n - 2] => EXCEPTION INDEX_ERROR )
-      [ A len B ]  Get a sub array from the position A with maximum length B
+      [ A len B ]  Get a sub-array from the position A with maximum length B
                   ( Type of arguments A and B: integer,
                     X[A len B] is okay for A >= minIdx(X) and B >= 0,
                     anArray[pred(minIdx(anArray)) len n] => EXCEPTION INDEX_ERROR,
                     anArray[n len -1] => EXCEPTION INDEX_ERROR )
-      [ A .. ]  Get a sub array beginning at position A
+      [ A fixLen B ]  Get a sub-array from the position A with a guaranteed length B
+                  ( Type of arguments A and B: integer,
+                    X[ A fixLen B ] is okay for A >= minIdx(X) and B >= 0 and A <= maxIdx(X) - B + 1,
+                    anArray[pred(minIdx(anArray)) fixLen n] => EXCEPTION INDEX_ERROR,
+                    anArray[n fixLen -1] => EXCEPTION INDEX_ERROR,
+		    anArray[maxIdx(anArray) - n + 2 fixLen n] => EXCEPTION INDEX_ERROR )
+      [ A .. ]  Get a sub-array beginning at position A
                   ( Type of argument A: integer,
                     X[A ..] is okay for A >= minIdx(X),
                     anArray[pred(minIdx(anArray)) ..] => EXCEPTION INDEX_ERROR )
-      [ .. A ]  Get a sub array ending at position A
+      [ .. A ]  Get a sub-array ending at position A
                   ( Type of argument A: integer,
                     X[.. A] is okay for A >= pred(minIdx(X)),
                     anArray[.. minIdx(anArray) - 2] => EXCEPTION INDEX_ERROR )
@@ -5229,7 +5267,7 @@ to 'newFile'.
                     maxIdx(3 times TRUE) => 3,
                     maxIdx([-1 .. 4] times TRUE) => 4 )
       rand(A)   Random element from an array
-                The random elements are uniform distributed.
+                The random elements are uniformly distributed.
                   ( Type of result:  baseType )
       remove(A,B) Remove element with index B from array A and
                   return the removed element
@@ -5238,7 +5276,7 @@ to 'newFile'.
                     remove(A,B) is okay for B >= minIdx(A) and B <= maxIdx(A),
                     remove(anArray, 0) => EXCEPTION INDEX_ERROR for minIdx(anArray) = 1,
                     remove(anArray, 5) => EXCEPTION INDEX_ERROR for maxIdx(anArray) = 4 )
-      remove(A,B,C) Remove the sub-array with with index B and length C from array A and
+      remove(A,B,C) Remove the sub-array with index B and length C from array A and
                     return the removed sub-array
                   ( Type of argument B: integer,
                     Type of argument C: integer,
@@ -5253,6 +5291,12 @@ to 'newFile'.
       A &:= B   Append element B to A
                   ( Type of argument B: baseType,
                     A &:= B => A := A & [] (B) )
+      A @:= [B] C  Assign C to position B of array A
+                  ( Type of argument B: integer,
+                    A @:= [B] C =>
+                        A := A[..pred(B)] & C & A[B+length(C)..],
+                    A @:= [pred(minIdx(A))] C => EXCEPTION INDEX_ERROR,
+                    A @:= [maxIdx(A) - length(C) + 2] C => EXCEPTION INDEX_ERROR )
       insert(A,B,C) Insert element C into array A at index B
                   ( Type of argument B: integer,
                     Type of argument C: baseType,
@@ -5262,8 +5306,8 @@ to 'newFile'.
       insert(A,B,C) Insert array C into array A at index B
                   ( Type of argument B: integer,
                     insert(A,B,C) is okay for B >= minIdx(A) and B <= succ(maxIdx(A)),
-                    insert(anArray, 0, anotherAnarry) => EXCEPTION INDEX_ERROR for minIdx(anArray) = 1,
-                    insert(anArray, 6, anotherAnarry) => EXCEPTION INDEX_ERROR for maxIdx(anArray) = 4 )
+                    insert(anArray, 0, anotherArray) => EXCEPTION INDEX_ERROR for minIdx(anArray) = 1,
+                    insert(anArray, 6, anotherArray) => EXCEPTION INDEX_ERROR for maxIdx(anArray) = 4 )
       insert(A, B) Insert B into the sorted array A
                   ( Type of argument B: baseType )
       ignore(A) Ignore value
@@ -5307,25 +5351,294 @@ to 'newFile'.
                     Type of argument statements: proc )
 
 
-5.11 hash
+5.11 base index array
+
+    The type 'array [minIdx ..] baseType' describes arrays with a
+  fixed minimum integer index. Examples of base index array type
+  declarations are:
+
+    const type: pixelImage        is array [1 ..] pixelArray;
+    const type: bzip2DecoderArray is array [0 ..] msbHuffmanDecoder;
+
+Variables of these types are declared with:
+
+    var bzip2DecoderArray: decoderTable is bzip2DecoderArray.value;
+    var pixelImage: image is pixelImage.value;
+
+  An element of a base index array can be accessed with an
+  'integer' index. The minimum index is hard-coded in the type
+  and can be obtained with the functions 'minIdx(arrayType)'
+  and 'minIdx(arrayValue)'. The maximum index of a base index
+  array is part of the value and can be obtained with the
+  function 'maxIdx'. The base index 'array' functions are defined
+  in the library "basearray.s7i".
+
+    Literal:
+      arrayType [] (elem1, elem2)  Create a base index 'array' with the given elements.
+                             Index type is integer and starting index is defined by arrayType.
+    Infix operators:
+      &         Array concatenation
+      arrayType [.. maxIdx] times A   Array generation
+      arrayType [len aLength] times A   Array generation
+    Indices:
+      [ A ]     Access one array element
+                  ( Type of argument A: integer,
+                    Type of result: baseType,
+                    A[minIdx(A)] => First element,
+                    A[maxIdx(A)] => Last element,
+                    A[pred(minIdx(A))] => EXCEPTION INDEX_ERROR,
+                    A[succ(maxIdx(A))] => EXCEPTION INDEX_ERROR )
+      [ A .. B ]  Get a sub-array from position A to position B
+                  ( Type of arguments A and B: integer,
+                    X[A .. B] is okay for A >= minIdx(X) and B >= pred(A),
+                    anArray[pred(minIdx(anArray)) .. n] => EXCEPTION INDEX_ERROR,
+                    anArray[n .. n - 2] => EXCEPTION INDEX_ERROR )
+      [ A len B ]  Get a sub-array from the position A with maximum length B
+                  ( Type of arguments A and B: integer,
+                    X[A len B] is okay for A >= minIdx(X) and B >= 0,
+                    anArray[pred(minIdx(anArray)) len n] => EXCEPTION INDEX_ERROR,
+                    anArray[n len -1] => EXCEPTION INDEX_ERROR )
+      [ A fixLen B ]  Get a sub-array from the position A with a guaranteed length B
+                  ( Type of arguments A and B: integer,
+                    X[ A fixLen B ] is okay for A >= minIdx(X) and B >= 0 and A <= maxIdx(X) - B + 1,
+                    anArray[pred(minIdx(anArray)) fixLen n] => EXCEPTION INDEX_ERROR,
+                    anArray[n fixLen -1] => EXCEPTION INDEX_ERROR,
+		    anArray[maxIdx(anArray) - n + 2 fixLen n] => EXCEPTION INDEX_ERROR )
+      [ A .. ]  Get a sub-array beginning at position A
+                  ( Type of argument A: integer,
+                    X[A ..] is okay for A >= minIdx(X),
+                    anArray[pred(minIdx(anArray)) ..] => EXCEPTION INDEX_ERROR )
+      [ .. A ]  Get a sub-array ending at position A
+                  ( Type of argument A: integer,
+                    X[.. A] is okay for A >= pred(minIdx(X)),
+                    anArray[.. minIdx(anArray) - 2] => EXCEPTION INDEX_ERROR )
+    Relations:
+      =, <>
+    Functions:
+      length(A) Length of array
+                  ( Type of result: integer,
+                    length(A) = succ(maxIdx(A) - minIdx(A)),
+                    length(arrayType [] (2, 3, 5))  => 3,
+                    length(arrayType [len 0] times TRUE) => 0,
+                    length(arrayType [len 5] times TRUE) => 5 )
+      minIdx(arrayType) Minimum index of arrayType
+                  ( Type of result: integer )
+      minIdx(A) Minimum index of array
+                  ( Type of result: integer,
+                    minIdx(arrayType [] (2, 3, 5))  => minIdx(arrayType) )
+      maxIdx(A) Maximum index of array
+                  ( Type of result: integer,
+                    maxIdx(arrayType [] (2, 3, 5))  => minIdx(arrayType) + length(arrayType [] (2, 3, 5)) - 1 )
+      rand(A)   Random element from an array
+                The random elements are uniformly distributed.
+                  ( Type of result:  baseType )
+      remove(A,B) Remove element with index B from array A and
+                  return the removed element
+                  ( Type of argument B: integer,
+                    Type of result: baseType,
+                    remove(A,B) is okay for B >= minIdx(A) and B <= maxIdx(A),
+                    remove(anArray, 0) => EXCEPTION INDEX_ERROR for minIdx(anArray) = 1,
+                    remove(anArray, 5) => EXCEPTION INDEX_ERROR for maxIdx(anArray) = 4 )
+      remove(A,B,C) Remove the sub-array with index B and length C from array A and
+                    return the removed sub-array
+                  ( Type of argument B: integer,
+                    Type of argument C: integer,
+                    remove(A,B,C) is okay for B >= minIdx(A) and B <= maxIdx(A) and C >= 0,
+                    remove(anArray, 0, 1) => EXCEPTION INDEX_ERROR for minIdx(anArray) = 1,
+                    remove(anArray, 6, 1) => EXCEPTION INDEX_ERROR for maxIdx(anArray) = 4,
+                    remove(anArray, 1, -1) => EXCEPTION INDEX_ERROR )
+    Statements:
+      A &:= B   Append B to A
+                  ( A &:= B => A := A & B )
+      A &:= B   Append element B to A
+                  ( Type of argument B: baseType,
+                    A &:= B => A := A & arrayType [] (B) )
+      A @:= [B] C  Assign C to position B of array A
+                  ( Type of argument B: integer,
+                    A @:= [B] C =>
+                        A := A[..pred(B)] & C & A[B+length(C)..],
+                    A @:= [pred(minIdx(A))] C => EXCEPTION INDEX_ERROR,
+                    A @:= [maxIdx(A) - length(C) + 2] C => EXCEPTION INDEX_ERROR )
+      insert(A,B,C) Insert element C into array A at index B
+                  ( Type of argument B: integer,
+                    Type of argument C: baseType,
+                    insert(A,B,C) is okay for B >= minIdx(A) and B <= succ(maxIdx(A)),
+                    insert(anArray, 0, anElement) => EXCEPTION INDEX_ERROR for minIdx(anArray) = 1,
+                    insert(anArray, 6, anElement) => EXCEPTION INDEX_ERROR for maxIdx(anArray) = 4 )
+      insert(A,B,C) Insert array C into array A at index B
+                  ( Type of argument B: integer,
+                    insert(A,B,C) is okay for B >= minIdx(A) and B <= succ(maxIdx(A)),
+                    insert(anArray, 0, anotherArray) => EXCEPTION INDEX_ERROR for minIdx(anArray) = 1,
+                    insert(anArray, 6, anotherArray) => EXCEPTION INDEX_ERROR for maxIdx(anArray) = 4 )
+      ignore(A) Ignore value
+      for forVar range anArray do
+        statements
+      end for   Loop over all elements of an array
+                  ( Type of argument forVar: baseType,
+                    Type of argument statements: proc )
+      for key keyVar range anArray do
+        statements
+      end for   Loop over all indices of an array
+                  ( Type of argument keyVar: integer,
+                    Type of argument statements: proc )
+      for forVar key keyVar range anArray do
+        statements
+      end for   Loop over all elements and indices of an array
+                  ( Type of argument forVar: baseType,
+                    Type of argument keyVar: integer,
+                    Type of argument statements: proc )
+      for forVar range anArray until condition do
+        statements
+      end for   Loop over all elements of an array until condition is TRUE
+                Check the condition before the statements in the loop body are executed.
+                  ( Type of argument forVar: baseType,
+                    Type of argument condition: boolean,
+                    Type of argument statements: proc )
+      for key keyVar range anArray until condition do
+        statements
+      end for   Loop over all indices of an array until condition is TRUE
+                Check the condition before the statements in the loop body are executed.
+                  ( Type of argument keyVar: integer,
+                    Type of argument condition: boolean,
+                    Type of argument statements: proc )
+      for forVar key keyVar range anArray until condition do
+        statements
+      end for   Loop over all elements and indices of an array until condition is TRUE
+                Check the condition before the statements in the loop body are executed.
+                  ( Type of argument forVar: baseType,
+                    Type of argument keyVar: integer,
+                    Type of argument condition: boolean,
+                    Type of argument statements: proc )
+
+
+5.12 fixed size array
+
+    The type 'array [minIdx .. maxIdx] baseType' describes arrays with
+  fixed minimum and maximum integer indices. If the minimum index is 1, the type 'array [maxIdx] baseType' can be used instead. Examples of fixed size array type
+  declarations are:
+
+    const type: crc64TableType        is array [0 .. 255] bin64;
+    const type: fourHuffmanDecoders   is array [1 .. 4] msbHuffmanDecoder;
+    const type: zstdOffsetHistoryType is array [3] integer;
+
+Variables of these types are declared with:
+
+    var crc64TableType: crc64Table is crc64TableType.value;
+    var zstdOffsetHistoryType: offsetHistory is zstdOffsetHistoryType [] (1, 4, 8);
+
+The fixed size 'array' functions are defined
+  in the library "fixarray.s7i".
+
+    Literal:
+      arrayType [] (elem1, elem2)  Create a fixed size 'array' with the given elements.
+                             Index type is integer.
+			     The minimum and maximum indices are defined by arrayType.
+                             Too few or too many elements trigger RANGE_ERROR at compile-time.
+    Infix operators:
+      arrayType times A   Array generation
+    Indices:
+      [ A ]     Access one array element
+                  ( Type of argument A: integer,
+                    Type of result: baseType,
+                    A[minIdx(A)] => First element,
+                    A[maxIdx(A)] => Last element,
+                    A[pred(minIdx(A))] => EXCEPTION INDEX_ERROR,
+                    A[succ(maxIdx(A))] => EXCEPTION INDEX_ERROR )
+    Relations:
+      =, <>
+    Functions:
+      length(arrayType) Length of array arrayType
+                  ( Type of result: integer )
+      length(A) Length of array
+                  ( Type of result: integer,
+                    length(A) = succ(maxIdx(A) - minIdx(A)),
+                    length(arrayType [] (2, 3, 5))  => 3 )
+      minIdx(arrayType) Minimum index of arrayType
+                  ( Type of result: integer )
+      minIdx(A) Minimum index of array
+                  ( Type of result: integer )
+      maxIdx(arrayType) Maximum index of arrayType
+                  ( Type of result: integer )
+      maxIdx(A) Maximum index of array
+                  ( Type of result: integer )
+    Statements:
+      A @:= [B] C  Assign C to position B of array A
+                  ( Type of argument B: integer,
+                    A @:= [B] C =>
+                        A := A[..pred(B)] & C & A[B+length(C)..],
+                    A @:= [pred(minIdx(A))] C => EXCEPTION INDEX_ERROR,
+                    A @:= [maxIdx(A) - length(C) + 2] C => EXCEPTION INDEX_ERROR )
+      ignore(A) Ignore value
+      for forVar range anArray do
+        statements
+      end for   Loop over all elements of an array
+                  ( Type of argument forVar: baseType,
+                    Type of argument statements: proc )
+      for key keyVar range anArray do
+        statements
+      end for   Loop over all indices of an array
+                  ( Type of argument keyVar: integer,
+                    Type of argument statements: proc )
+      for forVar key keyVar range anArray do
+        statements
+      end for   Loop over all elements and indices of an array
+                  ( Type of argument forVar: baseType,
+                    Type of argument keyVar: integer,
+                    Type of argument statements: proc )
+      for forVar range anArray until condition do
+        statements
+      end for   Loop over all elements of an array until condition is TRUE
+                Check the condition before the statements in the loop body are executed.
+                  ( Type of argument forVar: baseType,
+                    Type of argument condition: boolean,
+                    Type of argument statements: proc )
+      for key keyVar range anArray until condition do
+        statements
+      end for   Loop over all indices of an array until condition is TRUE
+                Check the condition before the statements in the loop body are executed.
+                  ( Type of argument keyVar: integer,
+                    Type of argument condition: boolean,
+                    Type of argument statements: proc )
+      for forVar key keyVar range anArray until condition do
+        statements
+      end for   Loop over all elements and indices of an array until condition is TRUE
+                Check the condition before the statements in the loop body are executed.
+                  ( Type of argument forVar: baseType,
+                    Type of argument keyVar: integer,
+                    Type of argument condition: boolean,
+                    Type of argument statements: proc )
+
+
+5.13 hash
 
     The type 'hash [keyType] baseType' describes hash tables with
   elements of 'baseType'. The elements can be accessed with an index
   of 'keyType'. An example of a hash type declaration is:
 
-    const type: aHashType is hash [string] integer;
+    const type: aHashType        is hash [string] integer;       # Hash type with integer elements and string keys.
+    const type: propertyDataType is hash [string] string;        # Hash type with string elements and string keys.
+    const type: fontVectorType   is hash [char] charVectorType;  # Hash type with charVectorType elements and char keys.
 
-  This defines 'aHashType' as a hash type with 'integer' elements and
-  'string' keys. Variables of this type are declared with:
+  Variables of these types are declared with:
 
-    var aHashType: aHashTable1 is aHashType.value;                # Empty hash table.
-    var aHashType: aHashTable2 is [] (["one" : 1], ["two" : 2]);  # Hash with two elements which map strings to integers.
+    var aHashType: aHashTable1 is aHashType.value;                 # Empty hash table.
+    var aHashType: aHashTable2 is [] (["one" : 1], ["two" : 2]);   # Hash with two elements which map strings to integers.
+    var propertyDataType: propertyData is propertyDataType.value;  # Empty hash table.
+    var propertyDataType: profession is [] (["fred" : "barber"],   # Hash table to map names to professions.
+                                            ["bob" : "plumber"],
+                                            ["joe" : "tailor"]);
 
   The expressions 'aHashType.value' and 'aHashType.EMPTY_HASH' describe
-  empty hash tables. Beside them there are no hash table literals.
+  empty hash tables. Constant hash tables can be declared as well:
+
+    const propertyDataType: synonyms is [] (["autumn" : "fall"],
+                                            ["groundhog" : "woodchuck"],
+                                            ["aviation" : "aeronautics"]);
+
   The 'keyType' of a hash needs to provide the functions 'hashCode'
-  and 'compare'. Besides this the 'keyType' can be any type. The
-  'hash' functions are defined in the library "hash.s7i".
+  and 'compare'. Apart from this, hash tables can be defined with any
+  'keyType' and any 'baseType'. The 'hash' functions are defined in
+  the library "hash.s7i".
 
     Literal:
       [] ([key1 : value1], [key2 : value2])  Create a 'hash' with the given keys and corresponding values.
@@ -5333,10 +5646,10 @@ to 'newFile'.
       hashType.EMPTY_HASH  Empty hash table
     Infix operators:
       in        Element
-                  ( Left argument: baseType,
+                  ( Left argument: keyType,
                     Type of result: boolean )
       not in    Is not Element
-                  ( Left argument: baseType,
+                  ( Left argument: keyType,
                     Type of result: boolean )
     Indices:
       [ A ]     Access one hash table element
@@ -5355,10 +5668,10 @@ to 'newFile'.
       flip(A)   Deliver a hash with keys and values flipped
                   ( Type of result: hash [baseType] array keyType )
     Statements:
-      incl(A,B,C) Include element B to hash table A
+      incl(A,B,C) Add key B with value C to hash table A
                   ( Type of argument B: keyType,
                     Type of argument C: baseType )
-      excl(A,B) Exclude element B from hash table A
+      excl(A,B) Exclude key B from hash table A
                   ( Type of argument B: keyType )
       A @:= [B] C  Assign C to element B of hash table A
                   ( Type of argument B: keyType,
@@ -5382,10 +5695,10 @@ to 'newFile'.
                     Type of argument statements: proc )
 
 
-5.12 set
+5.14 set
 
     The type 'set of baseType' describes a set of elements of a
-  'baseType'. (including the empty set). An example of a set type
+  'baseType' (including the empty set). An example of a set type
   declaration is:
 
     const type: aSetType is set of integer;
@@ -5440,8 +5753,8 @@ to 'newFile'.
                     4 in {2, 3, 5, 7} => FALSE,
                     'a' in {'a', 'c', 'd'} =>  TRUE,
                     'b' in {'a', 'c', 'd'} => FALSE,
-                    "one" in {"one", "three"}) => TRUE,
-                    "two" in {"one", "three"}) => FALSE )
+                    "one" in {"one", "three"} => TRUE,
+                    "two" in {"one", "three"} => FALSE )
       not in    Is not Element
                   ( Left argument: baseType,
                     Type of result: boolean,
@@ -5493,7 +5806,7 @@ to 'newFile'.
                   ( Type of argument A: integer,
                     bitset(2220) => {2, 3, 5, 7, 11} )
       bitset(A) Convert a string to a bitset
-                  ( Type of argumant A: string,
+                  ( Type of argument A: string,
                     bitset("{}") => {},
                     bitset("{2, 3, 5, 7}") => {2, 3, 5, 7} )
       integer(A) Convert a bitset to an integer
@@ -5538,7 +5851,7 @@ to 'newFile'.
                     str({}) => "{}",
                     str({1, 2}) => "{1, 2}" )
       rand(A)   Random element from a set
-                The random elements are uniform distributed.
+                The random elements are uniformly distributed.
                   ( Type of result: baseType,
                     rand(setType.EMPTY_SET) => EXCEPTION RANGE_ERROR )
       compare(A, B) Compare function
@@ -5559,7 +5872,7 @@ to 'newFile'.
                     Type of argument C: boolean,
                     A @:= [B] TRUE => incl(A,B),
                     A @:= [B] FALSE => excl(A,B) )
-      incl(A,B) Include element B to set A
+      incl(A,B) Include element B in set A
                   ( Type of argument B: baseType )
       excl(A,B) Exclude element B from set A
                   ( Type of argument B: baseType )
@@ -5571,7 +5884,7 @@ to 'newFile'.
                     Type of argument statements: proc )
 
 
-5.13 struct
+5.15 struct
 
     The type 'struct' describes all structured types. An example of a
   struct type declaration is:
@@ -5584,9 +5897,9 @@ to 'newFile'.
 
     var aStructType: aStructVariable is aStructType.value;
 
-  In 'aStructType.value' all elements have the initialisation values from
-  the struct declaration of 'aStructType'. Besides 'aStructType.value'
-  there are no struct literals.
+  In 'aStructType.value' all elements have the initialization values from
+  the struct declaration of 'aStructType'. Aside from 'aStructType.value',
+  no other struct literals exist.
 
     Type generators:
       new struct
@@ -5611,10 +5924,10 @@ to 'newFile'.
                 elements of the structure type 'baseType'.
 
       var aType: name is value
-                Declare structure element 'name' with 'value'
+                Declare a structure element 'name' with the initial value 'value'.
 
     Infix operators:
-      .         Access Element of STRUCT
+      .         Access an element of a struct
                   ( example.element )
     Relations:
       =, <>
@@ -5622,7 +5935,7 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.14 enumeration
+5.16 enumeration
 
     With
 
@@ -5630,11 +5943,10 @@ to 'newFile'.
         enum_literal1, enum_literal2
       end enum;
 
-  a new enumeration type is declared. The values of this type are:
+  a new enumeration type is declared. The values of this type are
+  'enum_literal1' and 'enum_literal2'.
 
-    enum_literal1 and enum_literal2
-
-  For an enumeration type only few operations are predefined.
+  For an enumeration type only a few operations are predefined.
   Additional operations must be defined separately. So it is
   necessary to define the functions 'str' and 'parse' in order to
   do I/O for a new enumeration type. E.g.:
@@ -5644,8 +5956,8 @@ to 'newFile'.
 
     enable_output(anEnumType);
 
-  The need to define 'str' opens the oportunity to convert to
-  strings, that differ from the original literals.
+  The need to define 'str' opens the opportunity to convert to
+  strings that differ from the original literals.
 
     Constants:
       anEnumType.value  Default value of anEnumType (enum_literal1)
@@ -5690,7 +6002,7 @@ to 'newFile'.
                     literal(enum_literal1) => "enum_literal1",
                     literal(enum_literal2) => "enum_literal2" )
       rand(A, B) Random value in the range [A, B]
-                 The random values are uniform distributed.
+                 The random values are uniformly distributed.
                   ( rand(A, B) returns a random enumeration value such that
                     A <= rand(A, B) and rand(A, B) <= B holds.
                     rand(A, A) => A,
@@ -5710,9 +6022,9 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.15 bin64
+5.17 bin64
 
-    The type 'bin64' describes bit-patterns with 64 bits. It uses
+    The type 'bin64' describes 64-bit patterns and shares
   the same representation as an 'integer'. There is a division of
   responsibility. The type 'bin64' is for bitwise operations and
   the type 'integer' is for arithmetic operations. In compiled
@@ -5757,13 +6069,13 @@ to 'newFile'.
       =, <>
     Functions:
       bin64(A)  Conversion of integer to bin64
-                  ( Type of argument: integer )
+                  ( Type of argument A: integer )
       bin64(A)  Conversion of bigInteger to bin64
-                  ( Type of argument: bigInteger )
+                  ( Type of argument A: bigInteger )
       bin64(A)  Conversion of char to bin64
-                  ( Type of argument: char )
+                  ( Type of argument A: char )
       bin64(A)  Get bits in IEEE 754 double-precision representation from a float
-                  ( Type of argument: float,
+                  ( Type of argument A: float,
                     bin64(1.0) => bin64(16#3ff0000000000000) )
       ord(A)    Ordinal number
                   ( Type of result: integer )
@@ -5792,7 +6104,7 @@ to 'newFile'.
                     lowestSetBit(bin64(1)) => 0,
                     lowestSetBit(bin64(2)) => 1 )
       rand(bin64) Random bin64 value
-                 The random values are uniform distributed.
+                 The random values are uniformly distributed.
                   ( rand(bin64) => bin64(rand(integer.first, integer.last)) )
       str(A)    Conversion to string
                   ( Type of result: string,
@@ -5801,9 +6113,9 @@ to 'newFile'.
                   ( Type of result: string )
       bytes(aBin64, LE, len) Convert into a string of bytes with little-endian encoding
                   ( Type of result: string )
-      rotLeft(A, B)  Rotate the bits of a A left by B bits
+      rotLeft(A, B)  Rotate the bits of A left by B bits
                   ( rotLeft(bin64(16#76543210fedcba98), 12) => bin64(16#43210fedcba98765) )
-      rotRight(A, B)  Rotate the bits of a A right by B bits
+      rotRight(A, B)  Rotate the bits of A right by B bits
                   ( rotRight(bin64(16#76543210fedcba98), 40) => bin64(16#10fedcba98765432) )
       getBinary(aBitset, lowestBitNum)  Get 64 bits from aBitset starting with lowestBitNum
                   ( Type of argument aBitset: bitset,
@@ -5834,9 +6146,9 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.16 bin32
+5.18 bin32
 
-    The type 'bin32' describes bit-patterns with 32 bits. It uses
+    The type 'bin32' describes 32-bit patterns and shares
   the same representation as an 'integer'. There is a division of
   responsibility. The type 'bin32' is for bitwise operations and
   the type 'integer' is for arithmetic operations. In compiled
@@ -5881,11 +6193,11 @@ to 'newFile'.
       =, <>
     Functions:
       bin32(A)  Conversion of integer to bin32
-                  ( Type of argument: integer )
+                  ( Type of argument A: integer )
       bin32(A)  Conversion of char to bin32
-                  ( Type of argument: char )
+                  ( Type of argument A: char )
       bin32(A)  Get bits in IEEE 754 single-precision representation from a float
-                  ( Type of argument: float,
+                  ( Type of argument A: float,
                     bin32(1.0) => bin32(16#3f800000) )
       ord(A)    Ordinal number
                   ( Type of result: integer )
@@ -5910,7 +6222,7 @@ to 'newFile'.
                     lowestSetBit(bin32(1)) => 0,
                     lowestSetBit(bin32(2)) => 1 )
       rand(bin32) Random bin32 value
-                 The random values are uniform distributed.
+                 The random values are uniformly distributed.
                   ( rand(bin32) => bin32(rand(0, 4294967295)) )
       str(A)    Conversion to string
                   ( Type of result: string,
@@ -5919,9 +6231,9 @@ to 'newFile'.
                   ( Type of result: string )
       bytes(aBin32, LE, len) Convert into a string of bytes with little-endian encoding
                   ( Type of result: string )
-      rotLeft(A, B)  Rotate the bits of a A left by B bits
+      rotLeft(A, B)  Rotate the bits of A left by B bits
                   ( rotLeft(bin32(16#12345678), 8) => bin32(16#34567812) )
-      rotRight(A, B)  Rotate the bits of a A right by B bits
+      rotRight(A, B)  Rotate the bits of A right by B bits
                   ( rotRight(bin32(16#12345678), 8) => bin32(16#78123456) )
       float2MbfBits(aFloat, SINGLE) Get bits in MBF single-precision representation from aFloat
                  Microsoft Binary Format (MBF) is a format for floating point numbers.
@@ -5949,7 +6261,114 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.17 bstring
+5.19 bin16
+
+    The type 'bin16' describes 16-bit patterns and shares
+  the same representation as an 'integer'. There is a division of
+  responsibility. The type 'bin16' is for bitwise operations and
+  the type 'integer' is for arithmetic operations. In compiled
+  programs conversions between 'bin16' and 'integer' have no
+  overhead.
+
+    Constants:
+      bin16.value  Default value of bin16 (bin16(0))
+    Prefix operators:
+      ~         Bitwise not
+    Infix operators:
+      &         Bitwise and
+      |         Bitwise inclusive or
+      ><        Bitwise exclusive or (xor)
+      A << B    Shift left
+                  ( Type of argument B: integer,
+                    A << B is okay for B >= 0 and B <= 63,
+                    A << B => EXCEPTION OVERFLOW_ERROR for B < 0 or B >= 64,
+                    A << 0 => A,
+                    bin16(16#abc) << 4 => bin16(16#abc0) )
+      A >> B    Shift right
+                  ( Type of argument B: integer,
+                    A >> B is okay for B >= 0 and B <= 63,
+                    A >> B => EXCEPTION OVERFLOW_ERROR for B < 0 or B >= 64,
+                    A >> 0 => A,
+                    bin16(16#abcd) >> 4 => bin16(16#abc) )
+      A ? B : C  Ternary operator condition ? thenValue : elseValue
+                  ( Type of argument A: boolean,
+                    TRUE ? a : b => a,
+                    FALSE ? a : b => b )
+      A radix B Convert to a string using a radix
+                  ( Type of result: string,
+                    Type of argument B: integer )
+      A RADIX B Convert to a string using a radix
+                  ( Type of result: string,
+                    Type of argument B: integer )
+      integer conv A  Convert to integer
+                  ( Type of result: integer )
+      bin16 conv A  Convert to bin16
+                  ( Type of argument A: integer )
+    Relations:
+      =, <>
+    Functions:
+      bin16(A)  Conversion of integer to bin16
+                  ( Type of argument A: integer )
+      bin16(A)  Conversion of char to bin16
+                  ( Type of argument A: char )
+      bin16(A)  Get bits in IEEE 754 16-bit half-precision representation from a float
+                  ( Type of argument A: float,
+                    bin16(1.0) => bin16(16#3c00) )
+      ord(A)    Ordinal number
+                  ( Type of result: integer )
+      integer(A) Ordinal number
+                  ( Type of result: integer )
+      float(A)  Get float from bits in IEEE 754 16-bit half-precision representation
+                  ( Type of result: float,
+                    float(bin16(16#3c00)) => 1.0 )
+      compare(A, B) Compare function
+                  ( Type of result: integer )
+      hashCode(A) Hash function
+                  ( Type of result: integer )
+      bitLength(A) Number of bits in the minimum binary representation.
+                  ( Type of result: integer,
+                    bitLength(bin16(0)) => 0,
+                    bitLength(bin16(1)) => 1,
+                    bitLength(bin16(4)) => 3 )
+      lowestSetBit(A) Number of lowest-order zero bits in the binary representation.
+                  ( Type of result: integer,
+                    A >> B << B = A for A <> bin16(0) and B = lowestSetBit(A),
+                    lowestSetBit(bin16(0)) => -1,
+                    lowestSetBit(bin16(1)) => 0,
+                    lowestSetBit(bin16(2)) => 1 )
+      rand(bin16) Random bin16 value
+                 The random values are uniformly distributed.
+                  ( rand(bin16) => bin16(rand(0, 65535)) )
+      str(A)    Conversion to string
+                  ( Type of result: string,
+                    str(bin16(65535)) => "65535" )
+      bytes(aBin16, BE, len) Convert into a string of bytes with big-endian encoding
+                  ( Type of result: string )
+      bytes(aBin16, LE, len) Convert into a string of bytes with little-endian encoding
+                  ( Type of result: string )
+      rotLeft(A, B)  Rotate the bits of A left by B bits
+                  ( rotLeft(bin16(16#1234), 4) => bin16(16#2341) )
+      rotRight(A, B)  Rotate the bits of A right by B bits
+                  ( rotRight(bin16(16#1234), 4) => bin16(16#4123) )
+      bin16(bytes, LE) Convert string of little-endian bytes to bin16
+                  ( Type of argument bytes: string )
+      bin16(bytes, BE) Convert string of big-endian bytes to bin16
+                  ( Type of argument bytes: string )
+    Statements:
+      A &:= B   Bitwise and copy
+                  ( A &:= B ⇒ A := A & B )
+      A |:= B   Bitwise inclusive or copy
+                  ( A |:= B ⇒ A := A | B )
+      A ><:= B  Bitwise exclusive or (xor) copy
+                  ( A ><:= B ⇒ A := A >< B )
+      A <<:= B  Shift left copy
+                  ( A <<:= B ⇒ A := A << B )
+      A >>:= B  Shift right copy
+                  ( A >>:= B ⇒ A := A >> B )
+      ignore(A) Ignore value
+
+
+5.20 bstring
 
     The type 'bstring' describes strings of bytes. It is used to store binary data.
 
@@ -5997,14 +6416,14 @@ to 'newFile'.
       =, <>
     Statements:
       ignore(A) Ignore value
-      for forVar range bstri do
+      for forVar range aBstring do
         statements
       end for   Loop over all elements of a bstring
                   ( Type of argument forVar: char,
                     Type of argument statements: proc )
 
 
-5.18 color
+5.21 color
 
     The type 'color' describes colors. It uses the additive color
   model with red, green and blue lights. The red, green and blue
@@ -6060,7 +6479,7 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.19 time
+5.22 time
 
     The type 'time' describes times and dates.
   For dates the proleptic Gregorian calendar is used (which assumes
@@ -6178,7 +6597,7 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.20 duration
+5.23 duration
 
     The type 'duration' describes time and date durations.
   The 'duration' functions are defined in the library
@@ -6281,7 +6700,7 @@ to 'newFile'.
     tim1 - (tim1 - tim2) = tim2
 
 
-5.21 file
+5.24 file
 
     The type 'file' is the interface type for sequential files.
   The 'file' functions are defined in the library "file.s7i".
@@ -6381,7 +6800,7 @@ to 'newFile'.
            The data written to this file is compressed with GZIP and written to destFile.
       openLzmaFile(compressed) Open a LZMA file for reading (decompression)
                   ( Returns STD_NULL if the file is not in LZMA format )
-      openXzFile(compressed)  Open a XZ file for reading (decompression)
+      openXzFile(compressed, READ)  Open a XZ file for reading (decompression)
                   ( Returns STD_NULL if the file is not in XZ format )
       openZstdFile(compressed) Open a Zstandard file for reading (decompression)
                   ( Returns STD_NULL if the file is not in Zstandard format )
@@ -6421,14 +6840,13 @@ to 'newFile'.
       length(A) Length of file A
                   ( Type of result: integer )
       tell(A)   Return the actual file position
-                  ( Type of argument: file,
+                  ( Type of argument A: file,
                     The first position in the file is 1 )
       seekable(A) Determine if file A is seekable
       getc(A)   Get one character from file A
                   ( Type of result: char )
       gets(A, B) Get string with maximum length B from file A
-                  ( Type of argument A: integer,
-                    Type of argument B: file,
+                  ( Type of argument B: integer,
                     Type of result: string,
                     gets(A, -1) => EXCEPTION RANGE_ERROR )
       getTerminatedString(A, B)  Read a string from A until the character B is found.
@@ -6484,7 +6902,7 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.22 text
+5.25 text
 
     The type 'text' is the interface type for two dimensional files.
   These files consist of lines with columns in them. The 'text'
@@ -6577,7 +6995,7 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.23 fileSys
+5.26 fileSys
 
     The type 'fileSys' is the interface type for file systems. The
   files of the operating system and the contents of an archive file
@@ -6685,7 +7103,7 @@ to 'newFile'.
       getFile(aFileSys, filePath)  Get the contents of file filePath
                   ( Type of argument filePath: string,
                     Type of result: string )
-      readLink(aFileSys, path)  Reads the destination of a symbolic link
+      readLink(aFileSys, path)  Read the destination of a symbolic link
                   ( Type of argument path: string,
                     Type of result: string )
     Statements:
@@ -6724,7 +7142,7 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.24 pollData
+5.27 pollData
 
     With the type 'pollData' input (checkedEvents) and output
   (eventFindings) of the function poll() are maintained. The type
@@ -6783,7 +7201,7 @@ to 'newFile'.
                     Type of argument statements: proc )
 
 
-5.25 listener
+5.28 listener
 
     The type 'listener' is the interface type for listeners. The
   'listener' interface is implemented with 'inetListener'. A 'listener'
@@ -6806,7 +7224,7 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.26 database
+5.29 database
 
     The type 'database' describes database connections.
   The library "sql_base.s7i" defines functions to manage database connections.
@@ -6855,7 +7273,7 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.27 sqlStatement
+5.30 sqlStatement
 
     The type 'sqlStatement' describes prepared sql statements.
 
@@ -6938,7 +7356,93 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.28 process
+5.31 pixel
+
+    The type 'pixel' describes colors which are encoded in the same way
+  as the graphics library of the operating system.
+
+    Constants:
+      pixel.value  Default value of pixel
+    Infix operators:
+      A ? B : C  Ternary operator condition ? thenValue : elseValue
+                  ( Type of argument A: boolean,
+                    TRUE ? a : b => a,
+                    FALSE ? a : b => b )
+    Relations:
+      =, <>
+    Functions:
+      rgbPixel(R,G,B) Creates a pixel from Red, Green and Blue
+                  ( Type of argument R: integer,
+                    Type of argument G: integer,
+                    Type of argument B: integer )
+      pixelToRgb(pic,R,G,B) Converts a pixel to Red, Green and Blue
+                  ( Type of argument R: integer,
+                    Type of argument G: integer,
+                    Type of argument B: integer )
+      pixel(col)   Creates a pixel from a color
+                  ( Type of argument col: color )
+      pixelToColor(col)   Creates a color from a pixel
+                  ( Type of argument col: pixel )
+    Statements:
+      ignore(A) Ignore value
+
+
+5.32 pointList
+
+    The type 'pointList' describes a list of 2-D point coordinates.
+  This can be used to draw multiple lines with one function. A line
+  would be drawn from the first point to the second point, and from
+  the second point to the third one, etc. The graphics library of
+  the operating system usually has functions to draw such sequences
+  of lines quickly. The type 'pointList' stores the list of 2-D point
+  coordinates in the same way as the graphics library of the
+  operating system. Beyond drawing lines, 'pointList' data can be
+  used to draw a filled polygon.
+
+  The type 'pointList' uses relative coordinates for the 2-D points.
+  This way, the sequence of lines or the filled polygon can be drawn
+  at specified places.
+
+    Constants:
+      pointList.value  Default value of pointList
+    Relations:
+      =, <>
+    Functions:
+      genPointList(A)  Creates a pointList from an array with alternating x and y values.
+                  ( Type of argument A: array integer )
+      xyArray(A) Converts a pointList to an array of alternating x and y values.
+                  ( Type of result: array integer )
+      bstring(A) Conversion to bstring
+                  ( Type of result: bstring )
+      pointList(A) Conversion to pointList
+                  ( Type of argument A: bstring )
+      compare(A, B) Compare function
+                  ( Type of result: integer )
+      hashCode(A) Hash function
+                  ( Type of result: integer )
+      polyLine(win, x, y, pList, col) Draws lines with the color col to the window win.
+                  ( Type of argument win: PRIMITIVE_WINDOW,
+                    Type of argument x: integer,
+                    Type of argument y: integer,
+                    Type of argument col: color )
+      polyLine(x, y, pList, col) Draws lines with the color col to the current window curr_win.
+                  ( Type of argument x: integer,
+                    Type of argument y: integer,
+                    Type of argument col: color )
+      fpolyLine(win, x, y, pList, col) Draws a filled polygon with the color col to the window win.
+                  ( Type of argument win: PRIMITIVE_WINDOW,
+                    Type of argument x: integer,
+                    Type of argument y: integer,
+                    Type of argument col: color )
+      fpolyLine(x, y, pList, col) Draws a filled polygon with the color col to the current window curr_win.
+                  ( Type of argument x: integer,
+                    Type of argument y: integer,
+                    Type of argument col: color )
+    Statements:
+      ignore(A) Ignore value
+
+
+5.33 process
 
     The type 'process' describes processes of the operating system.
   The library "process.s7i" defines functions to create and manage processes.
@@ -6997,7 +7501,7 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.29 category
+5.34 category
 
     The type 'category' describes the category of a 'reference'.
   The 'category' functions are defined in the library "category.s7i".
@@ -7057,7 +7561,7 @@ to 'newFile'.
                   ( Type of argument D: proc )
 
 
-5.30 reference
+5.35 reference
 
     The type 'reference' describes a reference to an object in the
   abstract syntax tree (AST) of a program. You cannot access the AST
@@ -7218,7 +7722,7 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.31 ref_list
+5.36 ref_list
 
     The type 'ref_list' describes a list of 'reference' objects. The
   'ref_list' functions are defined in the library "ref_list.s7i".
@@ -7289,7 +7793,7 @@ to 'newFile'.
                     Type of argument statements: proc )
 
 
-5.32 structElement
+5.37 structElement
 
     The type 'structElement' describes an element of a 'struct'.
   A 'structElement' value has two properties:
@@ -7357,7 +7861,7 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.33 program
+5.38 program
 
     The type 'program' describes a Seed7 program. You cannot access
   the program that currently runs. Instead you can parse a program
@@ -7405,7 +7909,7 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.34 parseError
+5.39 parseError
 
     The type 'parseError' describes syntactic and semantic errors
   discovered by the parser. It contains information about the
@@ -7426,7 +7930,7 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.35 runError
+5.40 runError
 
     The type 'runError' describes run-time error details.
   It contains information about the exception, file and line.
@@ -7441,7 +7945,7 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.36 func
+5.41 func
 
     The type 'func baseType' describes functions which return
   a 'baseType'. For example: 'func integer' describes an 'integer'
@@ -7530,7 +8034,7 @@ to 'newFile'.
   parameter is TRUE.
 
 
-5.37 varfunc
+5.42 varfunc
 
     The type 'varfunc baseType' describes functions which return
   a 'baseType' variable. For example: A function which returns an
@@ -7563,7 +8067,7 @@ to 'newFile'.
   and structs can be used in the usual way.
 
 
-5.38 void
+5.43 void
 
     The type 'void' describes the empty type.
 
@@ -7573,7 +8077,7 @@ to 'newFile'.
       void.value  Default value of void (empty)
 
 
-5.39 proc
+5.44 proc
 
     The type 'proc' describes procedures. The type 'proc'
   is defined as 'func void'.
@@ -7610,7 +8114,7 @@ to 'newFile'.
                     Type of result: proc )
 
 
-5.40 creator
+5.45 creator
 
     The type 'creator' describes create operators. Create operators ( ::= )
   are used for initializations. They are similar to assignment statements
@@ -7627,8 +8131,8 @@ to 'newFile'.
     const creator: (ref string: dest) ::= (in string: source)           is action "STR_CREATE";
     const creator: (ref proc: dest) ::= (ref proc: source)              is action "PRC_CREATE";
 
-  The types 'boolean', 'integer', 'float', 'char', 'bin64', 'bin32' and
-  enumeration types don't use the heap. In this case the ::= operator
+  The types 'boolean', 'integer', 'float', 'char', 'bin64', 'bin32', 'bin16'
+  and enumeration types don't use the heap. In this case the ::= operator
   just copies some bytes from the source to the destination (like the
   assignment does).
 
@@ -7646,7 +8150,7 @@ to 'newFile'.
         number ::= 1;
 
 
-5.41 destroyer
+5.46 destroyer
 
     The type 'destroyer' describes destroy operations. Destroy operations are
   used to free data. They are not called explicitly. Destroy operations are
@@ -7659,8 +8163,8 @@ to 'newFile'.
     const destroyer: destroy (ref bstring: aValue)     is action "BST_DESTR";
     const destroyer: destroy (ref proc: aValue)        is action "PRC_DESTR";
 
-  For the types 'boolean', 'integer', 'float', 'char', 'bin64', 'bin32' and
-  for enumeration types the destroy operation does nothing.
+  For the types 'boolean', 'integer', 'float', 'char', 'bin64', 'bin32',
+  'bin16' and for enumeration types the destroy operation does nothing.
 
   For types like 'string' and 'bigInteger' the destroy operation frees the
   heap data.
@@ -7675,7 +8179,7 @@ to 'newFile'.
         destroy(number);
 
 
-5.42 type
+5.47 type
 
     The type 'type' describes all types. Examples of type declarations are:
 
@@ -7781,7 +8285,7 @@ to 'newFile'.
       ignore(A) Ignore value
 
 
-5.43 object
+5.48 object
 
     The type 'object' is used as meta type for various types.
   This allows defining common operations for all this types.
@@ -7794,7 +8298,7 @@ to 'newFile'.
       TRACE_OBJ(A)  Write internal information
 
 
-5.44 expr
+5.49 expr
 
     The type 'expr' is used to describe unmatched expressions.
   These are expressions where the recognizing of the functions
@@ -8813,14 +9317,14 @@ to 'newFile'.
     writeln(not error);
 
   The 'writeln' above writes data and then terminates the line.
-  This is equal to a 'write' followed by a 'writeln'. Instead of
-  multiple write statements the '<&' operator can be used to
-  concatenate the elements to be written:
+  This is equivalent to a 'write' statement followed by a 'writeln'.
+  Instead of multiple write statements, the '<&' operator can be
+  used to concatenate the elements to be written:
 
     writeln("result = " <& number div 5 <& " " <& not error);
 
   The '<&' operator is overloaded for various types and is present
-  it three variants:
+  in three variants:
 
     - 'string' <& 'otherType':
       In this case the right operand is converted to a 'string' before
@@ -8844,7 +9348,7 @@ to 'newFile'.
 
   The user is allowed to use Backspace and sends the input
   to the program with the Return key. To let the user respond
-  with the Return key we can write:
+  with the Return key, we can write:
 
     writeln("Type RETURN");
     readln;
@@ -8857,11 +9361,11 @@ to 'newFile'.
   In the previous examples all 'read' statements read from the
   file 'IN' and all 'write' statements write to the file 'OUT'. The
   files 'IN' and 'OUT' are initialized with 'STD_IN' and 'STD_OUT'
-  which are the stdin and stdout files of the operating system.
-  (Usually the keyboard and the screen). If we want to write
-  to other files we use write statements with the file as first
-  parameter. To write a line of text to the file "info.fil" we
-  use the following statements:
+  which are the standard input (stdin) and standard output (stdout)
+  files of the operating system. (Usually the keyboard and the
+  screen.) If we want to write to other files we use write
+  statements with the file as first parameter. To write a line
+  of text to the file "info.fil" we use the following statements:
 
     info_file := open("info.fil", "w");
     writeln(info_file, "This is the first line of the info file.");
@@ -8895,19 +9399,19 @@ to 'newFile'.
   10, 10. This window has 5 lines and 60 columns. A box (of
   characters: - | + ) is written to surround the 'window1' and
   finally the string "hello there" is written in the window
-  'window1' at Position 3, 1. If we want to clear the 'window1'
+  'window1' at position 3, 1. If we want to clear the 'window1'
   we write:
 
     clear(window1);
 
-  Files can be used for much more things. Here is a list of
+  Files can be used for many more purposes. Here is a list of
   goals for an input/output system:
 
     - A concept which provides conversions from arbitrary
       types to strings and back.
 
     - Basic input and output operations to process a file
-      character wise, word wise or line wise.
+      character-wise, word-wise or line-wise.
 
     - Input and output statements which combine input with
       conversion respectively conversion with output.
@@ -8928,7 +9432,7 @@ to 'newFile'.
 
 8.1 Conversion to strings and back
 
-    We archive the goal of doing I/O for arbitrary types with
+    We achieve the goal of doing I/O for arbitrary types with
   two conversion functions. In order to do I/O with a type
   the 'str' and 'parse' functions must be defined for that
   type. As an example we show the conversion functions for the
@@ -8959,7 +9463,7 @@ to 'newFile'.
       end func;
 
   The 'str' function must deliver a corresponding string for
-  every value of the type. The 'parse' operator parses a string
+  every value of the type. The 'parse' function (operator) parses a string
   and delivers the converted value as result. If the conversion
   is not successful the exception RANGE_ERROR is raised. The
   attribute used with 'parse' allows that it is overloaded for
@@ -8996,7 +9500,7 @@ to 'newFile'.
   left justified output. The basic definitions of the 'lpad'
   and 'rpad' operators work on strings and are as follows:
 
-    const func string: (ref string: stri) lpad (in integer: leng) is func
+    const func string: (in string: stri) lpad (in integer: leng) is func
       result
         var string: padded is "";
       begin
@@ -9007,7 +9511,7 @@ to 'newFile'.
         end if;
       end func;
 
-    const func string: (ref string: stri) rpad (in integer: leng) is func
+    const func string: (in string: stri) rpad (in integer: leng) is func
       result
         var string: padded is "";
       begin
@@ -9030,7 +9534,7 @@ to 'newFile'.
   Values of type 'integer' and 'bigInteger' can be written in
   a numeral system with a radix (base) other than 10. The
   operators 'radix' and 'RADIX' can be used for this purpose.
-  E.g. the statements
+  For example, the statements
 
     writeln(48879 radix 16);
     writeln(3735928559_ RADIX 16);
@@ -9040,7 +9544,7 @@ to 'newFile'.
     beef
     DEADBEEF
 
-  For 'float' values exist additional ways to convert them to
+  For 'float' values there exist additional ways to convert them to
   strings. The 'digits' operator allows the specification of a
   precision. E.g. the statements
 
@@ -9497,7 +10001,7 @@ to 'newFile'.
 
     my_out := openUtf8("utf8_file", "r");
     if getc(my_file) <> '\16#feff;' then
-      writeln("The BOM is missing"");
+      writeln("The BOM is missing");
     else
       ...
     end if;
@@ -9623,13 +10127,65 @@ to 'newFile'.
       end struct;
 
 
-8.7 Keyboard file
+8.7 String files
+
+    The library "strifile.s7i" supports files where the data is
+  stored in a 'string'. The interface type 'file' can be used to
+  access string files. The implementation type for string files
+  is 'striFile'. After a file variable has been declared with:
+
+    var file: aFile is STD_NULL;
+
+  a 'striFile' can be opened with some content:
+
+    aFile := openStriFile("Line one\nLine two");
+
+  Afterwards, 'file' operations can be used to read from or
+  write to 'aFile'. For example:
+
+    writeln(getln(aFile));    # Writes: Line one
+    writeln(tell(aFile));     # Writes: 10
+    writeln(length(aFile));   # Writes: 17
+    writeln(getc(aFile));     # Writes: L
+    seek(aFile, 1);
+    writeln(aFile, "The quick brown fox jumps over the lazy dog");
+    seek(aFile, 1);
+    writeln(getln(aFile));    # Writes: The quick brown fox jumps over the lazy dog
+
+  In the example below, a 'string' is fetched from the Internet, and
+  an associated string file is passed to 'readImage', which decodes
+  the image data:
+
+    $ include "seed7_05.s7i";
+      include "gethttps.s7i";
+      include "strifile.s7i";
+      include "imagefile.s7i";
+
+    const proc: main is func
+      local
+        var string: imageData is "";
+        var file: imageStream is STD_NULL;
+        var PRIMITIVE_WINDOW: myImage is PRIMITIVE_WINDOW.value;
+      begin
+        imageData := getHttps("seed7.net/images/header3.png");
+        imageStream := openStriFile(imageData);
+        myImage := readImage(imageStream);
+        ...
+      end func;
+
+  Note that "seed7.net/images/header3.png" is not prefixed with
+  "https://" like in a URL, since the protocol used is specified
+  by the function name 'getHttps'. For other protocols, functions
+  like 'getHttp' and 'getFtp' are available.
+
+
+8.8 Keyboard file
 
     As stated earlier 'STD_IN' provides an interface to the keyboard
   which is line buffered and echoed on 'STD_OUT'. This means that
   you can see everything you typed. Additionally you can correct
   your input with Backspace until you press Return. But sometimes
-  an unbuffered and unechoed input is needed. This is provided in
+  un-buffered and un-echoed input is needed. This is provided in
   the library "keybd.s7i", which defines the type 'keyboard_file'
   and the file 'KEYBOARD'. Characters typed at the keyboard are
   queued (first in first out) and can be read directly from
@@ -9695,7 +10251,7 @@ to 'newFile'.
     KEY_ALT_PAD_CENTER         Alt numeric keypad center key
     KEY_NL                     Newline/enter/return key (equal to KEY_CTL_J)
     KEY_BS                     Backspace (equal to KEY_CTL_H)
-    KEY_TAB                    Horizontal tab (equal to KEY_CTL_H)
+    KEY_TAB                    Horizontal tab (equal to KEY_CTL_I)
     KEY_CR                     Carriage return (equal to KEY_CTL_M)
     KEY_ESC                    Escape key
     KEY_MENU                   Menu key
@@ -9782,7 +10338,7 @@ to 'newFile'.
   to deal with function and cursor keys, since the special key
   codes may change in future versions of Seed7.
 
-  Note that 'getc(KEYBOARD)' works synchronous. This means that it
+  Note that 'getc(KEYBOARD)' works synchronously. This means that it
   might wait (block) until a key has been pressed. Blocking can be
   avoided with the following functions:
 
@@ -9792,7 +10348,7 @@ to 'newFile'.
       from the keyboard or 'KEY_NONE' if no key has been pressed.
 
   Note that 'inputReady' does not actually read a character. Reading
-  must be done with with a different function (e.g. 'getc') after
+  must be done with a different function (e.g. 'getc') after
   'inputReady' returns TRUE. The program below writes a sequence of
   '#' characters. If any key is pressed it starts a new line.
   Pressing Return (or Enter) terminates the program:
@@ -9852,7 +10408,7 @@ to 'newFile'.
 
     var keyboard_file: KEYBOARD is CONSOLE_KEYBOARD;
 
-  Graphic programs switch to to the 'GRAPH_KEYBOARD' driver with:
+  Graphic programs switch to the 'GRAPH_KEYBOARD' driver with:
 
     KEYBOARD := GRAPH_KEYBOARD;
 
@@ -10088,9 +10644,9 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
       end func;
 
 
-8.8 Files with line structure
+8.9 Files with line structure
 
-  The library "text.s7i" defines the type 'text', which is a
+    The library "text.s7i" defines the type 'text', which is a
   subtype of 'file'. The type 'text' adds a line structure and
   other features such as scrolling and color to 'file'. The
   lines and columns of a 'text' start with 1 in the upper left
@@ -10125,7 +10681,122 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
   returns a 'console_file'.
 
 
-8.9 Sockets
+8.10 Files with binary data
+
+    Many file formats do not store numbers as decimal, but in binary
+  form. For example, binary data is used in archive files, image
+  files, and compressed files. Storing numbers as binary takes less
+  time and this was important when these file formats were invented.
+  In the C language a struct like:
+
+    typedef struct myStruct {
+      long offset;                /* 4 Bytes */
+      unsigned short int length;  /* 2 Bytes */
+    } myStructType;
+
+  can be read with one function call:
+
+    fread(&myStructData, sizeof(myStructType), 1, fp);
+
+  The structure can be written with one function call as well:
+
+    fwrite(&myStructData, sizeof(myStructType), 1, fp);
+
+  There are two ways to store integers in the computer's memory:
+  Either the most significant byte comes first (big-endian) or the
+  least significant byte comes first (little-endian). When CPUs are
+  designed, the decision about their endianness is made. C just
+  follows the endianness decision of the CPU. Some file formats have
+  been created on big-endian computers and therefore they use a
+  big-endian byte ordering. Other file formats have been created on
+  little-endian computers and therefore they use a little-endian
+  byte ordering.
+
+  When the endianness does not fit, the approach of C fails, since
+  the bytes inside each element of the struct need to be swapped.
+  For example:
+
+    myStructData.length = (myStructData.length << 8) |
+                          (myStructData.length >> 8);
+
+  Since Seed7 aims for portability, it cannot use the approach of C.
+  A Seed7 struct like:
+
+    const type: myStructType is new struct
+        var integer: offset is 0;
+        var integer: length is 0;
+      end struct;
+
+  is read with:
+
+    stri := gets(aFile, 6);
+    myStructData.offset := bytes2Int(stri[1 fixLen 4], SIGNED, LE);
+    myStructData.length := bytes2Int(stri[5 fixLen 2], UNSIGNED, LE);
+
+  In this approach, the bytes of the struct (6) are read with 'gets',
+  and afterwards, a 'fixLen' string slice is used to get the bytes of
+  the individual struct elements. Finally, the function 'bytes2Int'
+  converts the bytes of an element to an 'integer'. The function
+  'bytes2Int' is defined in the library "bytedata.s7i" and can be
+  called in four ways:
+
+    Function call                         Description
+    bytes2Int(aByteString, UNSIGNED, BE)  Convert big-endian bytes to an unsigned integer.
+    bytes2Int(aByteString, SIGNED, BE)    Convert big-endian bytes to a signed integer.
+    bytes2Int(aByteString, UNSIGNED, LE)  Convert little-endian bytes to an unsigned integer.
+    bytes2Int(aByteString, SIGNED, LE)    Convert little-endian bytes to a signed integer.
+
+  If 'aByteString' is empty, or if characters beyond '\255;' are
+  present, or if the result value cannot be represented with an
+  'integer', the exception RANGE_ERROR is raised. The struct
+  'myStructData' can be written with:
+
+    write(aFile, bytes(myStructData.offset, SIGNED, LE, 4) &
+                 bytes(myStructData.length, UNSIGNED, LE, 2));
+
+  Note that the last parameter of the function 'bytes' specifies the
+  'length' of the byte string to be generated. The function 'bytes'
+  is defined in the library "bytedata.s7i" and can be called in four
+  ways:
+
+    Function call                           Description
+    bytes(anInteger, UNSIGNED, BE, length)  Convert an unsigned integer to big-endian bytes of length.
+    bytes(anInteger, SIGNED, BE, length)    Convert a signed integer to big-endian bytes of length.
+    bytes(anInteger, UNSIGNED, LE, length)  Convert an unsigned integer to little-endian bytes of length.
+    bytes(anInteger, SIGNED, LE, length)    Convert a signed integer to little-endian bytes of length.
+
+  If the number to be converted is negative and UNSIGNED is
+  specified, or if the 'length' is negative or zero, or if the
+  result would not fit into 'length' bytes, the exception
+  RANGE_ERROR is raised.
+
+  A variant of 'bytes' without a 'length' parameter exists as well.
+  This function variant is less useful for writing binary files.
+
+  File formats like XZ compressed files and WebAssembly files use
+  LEB128 (Little Endian Base 128) to encode integers. The LEB128
+  variable-length encoding can store arbitrarily large integers.
+  The library "leb128.s7i" provides functions to read and convert
+  LEB128 data:
+
+    sectionCode := uLeb128ToInt(getLeb128(wasmFile));
+    i64_const := leb128ToInt(getLeb128(wasmFile));
+
+  Functions which take the LEB128 from a string are available as
+  well:
+
+    numberOfElements := uLeb128ToInt(section, pos);
+    i32_const := leb128ToInt(section, pos);
+
+  In these functions, 'pos' is the position of the next character to
+  be read. These functions change 'pos' to refer to the next
+  character after the LEB128. LEB128 values are written with:
+
+    write(aFile, uLeb128(sectionCode) &
+                 leb128(i64_const));
+
+
+8.11 Sockets
 
     The library "socket.s7i" defines types and functions to
   access sockets. The implementation type for sockets is
@@ -10219,7 +10890,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
   which is defined in "poll.s7i".
 
 
-8.10 Transport Layer Security
+8.12 Transport Layer Security
 
     Transport Layer Security (TLS) is the successor of the Secure
   Sockets Layer (SSL). It provides secure communication over a
@@ -10295,7 +10966,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
       end func;
 
 
-8.11 User defined file types
+8.13 User defined file types
 
     In addition to the predefined file types it is often
   necessary to define a new type of file. Such a new file
@@ -10371,7 +11042,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
       end func;
 
 
-8.12 Scanning a file
+8.14 Scanning a file
 
     The I/O concept introduced in the previous chapters separates
   the input of data from its conversion. The 'read', 'readln',
@@ -11893,7 +12564,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
       ...
     control-Z                 \Z
 
-  Additionally there are the following possibilities:
+  Additionally, there are the following possibilities:
 
     - Two backslashes with a sequence of blanks, horizontal tabs,
       carriage returns, new lines and line comments between them
@@ -11905,12 +12576,12 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
       there is not a second backslash which ends the sequence.
 
     - A backslash followed by an integer literal and a semicolon
-      is interpreted as character with the specified ordinal number.
-      Note that the integer literal is interpreted decimal unless
-      it is written as based integer.
+      is interpreted as a character with the specified ordinal number.
+      Note that the integer literal is interpreted as decimal, unless
+      it is written as a based integer.
 
-  Strings are implemented with length field and UTF-32 encoding.
-  Strings are not '\0;' terminated and therefore can also contain
+  Strings are implemented with a length field and UTF-32 encoding.
+  Strings are not '\0;' terminated and therefore, can also contain
   binary data.
 
   Syntax:
@@ -11968,7 +12639,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     A character literal is an UTF-8 encoded Unicode character
   enclosed in apostrophes. For example:
 
-    'a'   ' '   '\n'   '!'   '\\'   '2'   '"'   '\"'   '\''   '\8;'
+    'a'   ' '   '\n'   '!'   '\\'   '2'   '"'   '\"'   '''   '\''   '\8;'
 
   To represent control characters and certain other characters in
   character literals the same escape sequences as for string
@@ -12162,17 +12833,17 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 12. OPERATING SYSTEM ACCESS
 ===========================
 
-    Seed7 provides a portable access to the services provided
+    Seed7 provides portable access to the services provided
   by an operating system. This interface is oriented towards
   Posix and Unix. The functions in this chapter are defined
-  in the libraries "osfiles.s7i", "dir.s7i" and "environment.s7i".
+  in the libraries "osfiles.s7i", "dir.s7i", and "environment.s7i".
 
 
 12.1 Standard path representation
 
     A path specifies the location of a file in a file system.
-  Operating systems have different concepts how a path should
-  look like. Seed7 compensates this differences with a standard
+  Operating systems have different concepts of what a path should
+  look like. Seed7 compensates these differences with a standard
   path representation. Standard paths are used by all Seed7
   functions dealing with paths. The standard path representation
   uses strings with the following properties to describe paths:
@@ -12180,18 +12851,18 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     - The slash ('/') is used as path delimiter.
     - Drive letters are not allowed, but there is a solution
       to replace them.
-    - Except for the path "/" a standard path is not allowed
+    - Except for the path "/", a standard path is not allowed
       to end with a slash.
 
   When a function like 'open' is called with a path that is not
   "/", but ends with a slash, the exception RANGE_ERROR is
-  raised. Under Windows a standard path like "/c" is mapped to
+  raised. Under Windows, a standard path like "/c" is mapped to
   the drive "C:". Reading the directory "/" under Windows
   returns a list of available drives. A path with a backslash
-  or with a drive letter may raise the exception RANGE_ERROR,
+  or with a drive letter may raise the exception RANGE_ERROR
   when a function like 'open' is called.
 
-  An absolute path specifies an unique location in the file
+  An absolute path specifies a unique location in the file
   system. Absolute paths always start with a slash. A relative
   path specifies a location relative to the current working
   directory of the program. Although standard paths are defined
@@ -12201,7 +12872,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 12.2 File properties
 
     Files have properties like type, size, mode (permissions),
-  several timestamps, owner and group. Properties like type and
+  several timestamps, owner, and group. Properties like type and
   size cannot be changed directly. Other properties may be
   changed. For these properties getters and setters are provided.
 
@@ -12223,12 +12894,12 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
 12.2.1 fileType
 
-  The type of a file can determined with 'fileType' or 'fileTypeSL':
+  The type of a file can be determined with 'fileType' or 'fileTypeSL':
 
-    const func integer: fileType (in string: filePath) is ...
-    const func integer: fileTypeSL (in string: filePath) is ...
+    const func fileType: fileType (in string: filePath) is ...
+    const func fileType: fileTypeSL (in string: filePath) is ...
 
-  The function 'fileType' does follow symbolic links. The function
+  The function 'fileType' follows symbolic links. The function
   'fileTypeSL' does not follow symbolic links. A return value of
   'FILE_ABSENT' does not imply that a file with this name can be
   created, since missing directories and invalid file names will
@@ -12258,10 +12929,11 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation.
+        'filePath' does not use the standard path representation,
+	or it cannot be converted to the system path type.
     FILE_ERROR
         The system function returns an error other than ENOENT,
-        ENOTDIR, ENAMETOOLONG or EACCES.
+        ENOTDIR, ENAMETOOLONG, or EACCES.
 
 
 12.2.2 fileSize
@@ -12274,20 +12946,20 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
   The functions follow symbolic links.
 
   Returns:
-    For directories a size of 0 is returned. For other file types
-    the operating system functions 'stat()' and 'seek()' are
-    used to determine the size of a file. The functions 'fileSize'
-    and 'bigFileSize' succeed when at least one strategy to determine
-    the file size succeeds.
+    For directories, fifos, and sockets, a size of 0 is returned.
+    For other file types, the operating system functions 'stat()' and
+    'seek()' are used to determine the size of a file. The functions
+    'fileSize' and 'bigFileSize' succeed when at least one strategy
+    to determine the file size succeeds.
 
   Possible exceptions:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
+        'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     RANGE_ERROR
-        The file size is not representable as 'integer'
+        The file size is not representable as an 'integer'
         (this exception is not raised by 'bigFileSize').
     FILE_ERROR
         It was not possible to determine the file size.
@@ -12295,7 +12967,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
 12.2.3 getFileMode
 
-  The file mode (permissions) of a file can determined with 'getFileMode':
+  The file mode (permissions) of a file can be determined with 'getFileMode':
 
     const func fileMode: getFileMode (in string: filePath) is ...
 
@@ -12332,7 +13004,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
         'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or a system function returns an error.
 
 
@@ -12369,10 +13041,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
+        'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or a system function returns an error.
 
 
@@ -12388,10 +13060,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
+        'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or a system function returns an error.
 
 
@@ -12407,11 +13079,11 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
+        'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type, or 'aTime'
         is invalid, or 'aTime' cannot be converted to the system file time.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or a system function returns an error.
 
 
@@ -12427,10 +13099,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
+        'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or a system function returns an error.
 
 
@@ -12446,10 +13118,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
+        'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or a system function returns an error.
 
 
@@ -12465,11 +13137,11 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
-        or it cannot be converted to the system path type or 'aTime'
+        'filePath' does not use the standard path representation,
+        or it cannot be converted to the system path type, or 'aTime'
         is invalid, or 'aTime' cannot be converted to the system file time.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or a system function returns an error.
 
 
@@ -12485,10 +13157,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
+        'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or a system function returns an error.
 
 
@@ -12504,11 +13176,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
-        or it cannot be converted to the system path type or 'aTime'
-        is invalid, or 'aTime' cannot be converted to the system file time.
+        'filePath' does not use the standard path representation,
+        or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or a system function returns an error.
 
 
@@ -12524,10 +13195,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
+        'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or a system function returns an error.
 
 
@@ -12543,11 +13214,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
-        or it cannot be converted to the system path type or 'aTime'
-        is invalid, or 'aTime' cannot be converted to the system file time.
+        'filePath' does not use the standard path representation,
+        or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or a system function returns an error.
 
 
@@ -12558,10 +13228,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
   target (destination). Relative symbolic links are relative to
   their location in the file system and not relative to the current
   working directory. The target of a symbolic link may not exist.
-  In this case it is a dangling symbolic link. Many file functions
-  follow symbolic links. Following means: For a symbolic link the
-  function follows the symbolic link chain until the path is not
-  a symbolic link again. Afterwards the function is applied to
+  In this case, it is a dangling symbolic link. Many file functions
+  follow symbolic links. Following means: For a symbolic link, the
+  function follows the symbolic link chain until the path is no
+  longer a symbolic link. Afterwards, the function is applied to
   this final path.
 
   +---------------------------------------------+------------------------------------------------------------+
@@ -12609,17 +13279,20 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
   converts relative symbolic links to an absolute path.
 
   Returns:
-    The symbolic link referred by 'filePath'.
+    readLink(path)            The destination referred to by the
+                              symbolic link.
+    readLink(path, ABSOLUTE)  The absolute destination path referred
+                              to by the symbolic link.
 
   Possible exceptions:
     MEMORY_ERROR
-        Not enough memory to convert 'filePath' to the system path type or not
+        Not enough memory to convert 'filePath' to the system path type, or not
         enough memory to represent the result 'string'.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
+        'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or it is not a symbolic link, or a system function
         returns an error.
 
@@ -12628,9 +13301,9 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
   The function 'finalPath' returns the final path that functions
   like 'getMTime' and 'open' would use. If 'filePath' is not a
-  symbolic link it is returned. For a symbolic link the function
-  follows the symbolic link chain until the path is not a symbolic
-  link again. The final path may refer to a non-existing file.
+  symbolic link, it is returned. For a symbolic link, the function
+  follows the symbolic link chain until the path is no longer a
+  symbolic link. The final path may refer to a non-existing file.
 
     const func string: finalPath (in string: filePath) is ...
 
@@ -12643,25 +13316,25 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
   Possible exceptions:
     MEMORY_ERROR
-        Not enough memory to convert 'filePath' to the system path type or not
+        Not enough memory to convert 'filePath' to the system path type, or not
         enough memory to represent the result 'string'.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
+        'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not exist or a system function returns an error.
+        The file specified with 'filePath' does not exist, or a system function returns an error.
 
 
 12.3.3 makeLink
 
   The function 'makeLink' creates a symbolic link at 'symlinkPath'
-  that contains the string referred by 'targetPath'.
+  that contains the string referred to by 'targetPath'.
 
     const proc: makeLink (in string: symlinkPath, in string: targetPath) is ...
 
   Parameters:
     symlinkPath
-        Name of the symbolic link to be created.
+        Path of the symbolic link to be created.
     targetPath
         String to be contained in the symbolic link.
 
@@ -12674,13 +13347,13 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
         representation, or one of them cannot be converted to the
         system path type.
     FILE_ERROR
-        The file ''dirPath'' already exists, or a
+        The file 'symlinkPath' already exists, or a
         system function returns an error.
 
 
 12.3.4 Symbolic link getFileMode
 
-  The file mode (permissions) of a symbolic link can determined with
+  The file mode (permissions) of a symbolic link can be determined with
   'getFileMode(path, SYMLINK)':
 
     const func fileMode: getFileMode (in string: filePath, SYMLINK) is ...
@@ -12695,7 +13368,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
         'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or it is not a symbolic link, or a system function
         returns an error.
 
@@ -12717,7 +13390,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
         'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or it is not a symbolic link, or a system function
         returns an error.
 
@@ -12739,7 +13412,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
         'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or it is not a symbolic link, or a system function
         returns an error.
 
@@ -12758,11 +13431,11 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
-        or it cannot be converted to the system path type or 'aTime'
+        'filePath' does not use the standard path representation,
+        or it cannot be converted to the system path type, or 'aTime'
         is invalid, or 'aTime' cannot be converted to the system file time.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or it is not a symbolic link, or a system function
         returns an error.
 
@@ -12781,10 +13454,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
+        'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or it is not a symbolic link, or a system function
         returns an error.
 
@@ -12803,11 +13476,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
-        or it cannot be converted to the system path type or 'aTime'
-        is invalid, or 'aTime' cannot be converted to the system file time.
+        'filePath' does not use the standard path representation,
+        or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or it is not a symbolic link, or a system function
         returns an error.
 
@@ -12826,10 +13498,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
+        'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or it is not a symbolic link, or a system function
         returns an error.
 
@@ -12848,11 +13520,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
-        or it cannot be converted to the system path type or 'aTime'
-        is invalid, or 'aTime' cannot be converted to the system file time.
+        'filePath' does not use the standard path representation,
+        or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'filePath' does not
+        The file specified with 'filePath' does not
         exist, or it is not a symbolic link, or a system function
         returns an error.
 
@@ -12862,17 +13533,17 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     Directories are a special kind of file. They contain references
   to other files. Some functions work only on directories (e.g.:
   'readDir') while other functions (e.g.: 'getMTime') will work on any
-  kind of file. Since directories are files they are not mentioned
+  kind of file. Since directories are files, they are not mentioned
   specifically in the description of such generic functions.
 
 
 12.4.1 readDir
 
-  The function 'readDir' provides a portable access to the
+  The function 'readDir' provides portable access to the
   contents of directories in the file system. It reads the
-  specified directory and the filenames are stored in the
-  string-array result. The files "." and ".." are excluded from
-  the result. Note that the strings contain only the filenames.
+  specified directory and the file names are stored in the
+  'array string' result. The files "." and ".." are excluded from
+  the result. Note that the strings contain only the file names.
   Additional information must be obtained using other calls.
 
     const func array string: readDir (in string: dirPath) is ...
@@ -12884,13 +13555,13 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
   Possible exceptions:
     MEMORY_ERROR
         Not enough memory to convert 'dirPath' to the system
-        path type or not enough memory to represent the result
+        path type, or not enough memory to represent the result
         'array string'.
     RANGE_ERROR
-        'dirPath' does not use the standard path representation
+        'dirPath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file described with 'dirPath' does not
+        The file specified with 'dirPath' does not
         exist, or it is not a directory, or a system function
         returns an error.
 
@@ -12903,9 +13574,9 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
       dir_array := readDir(".");
 
-    reads the current working directory and stores it into the
-    string-array 'dir_array'. The components of the directory
-    can now be accessed via indexing:
+    reads the current working directory and stores it into 'dir_array'.
+    The components of the directory can now be accessed via
+    indexing:
 
       for index range 1 to length(dir_array) do
         writeln(dir_array[index]);
@@ -12914,10 +13585,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
 12.4.2 openDir
 
-  The function 'openDir' opens the specified directory as file.
+  The function 'openDir' opens the specified directory as a file.
   Each line in this directory file contains the filename of a
   file present in the directory. The files "." and ".." are
-  left out from the directory file. Note that only filenames can
+  left out from the directory file. Note that only file names can
   be read from the directory file. Additional information must be
   obtained with other calls.
 
@@ -12929,13 +13600,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
   Possible exceptions:
     MEMORY_ERROR
         Not enough memory to convert 'dirPath' to the system
-        path type or not enough memory to represent the result
-        'array string'.
+        path type, or not enough memory to store the directory contents.
     RANGE_ERROR
-        'dirPath' does not use the standard path representation
+        'dirPath' does not use the standard path representation,
         or it cannot be converted to the system path type.
-    FILE_ERROR
-        A system function returns an error.
 
   Examples:
       ...
@@ -12958,7 +13626,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 12.4.3 getcwd
 
   The function 'getcwd' returns the current working directory
-  of the calling process as absolute path.
+  of the calling process as an absolute path.
 
     const func string: getcwd is ...
 
@@ -12991,7 +13659,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'name' to the system path type.
     RANGE_ERROR
-        'name' does not use the standard path representation
+        'name' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
         A system function returns an error.
@@ -13014,10 +13682,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'dirPath' to the system path type.
     RANGE_ERROR
-        'dirPath' does not use the standard path representation
+        'dirPath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file ''dirPath'' already exists, or a
+        The file 'dirPath' already exists, or a
         system function returns an error.
 
   Examples:
@@ -13031,13 +13699,13 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 12.4.6 homeDir
 
   The function 'homeDir' returns the home directory of the user
-  as absolute path.
+  as an absolute path.
 
     const func string: homeDir is ...
 
-  This function should be preferred over the use of an environment
+  This function should be preferred over using an environment
   variable such as '$HOME'. '$HOME' is not supported under all operating
-  systems and it is not guaranteed, that it uses the standard path
+  systems, and it is not guaranteed that it uses the standard path
   representation.
 
   Returns:
@@ -13058,15 +13726,126 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     'string' variable 'my_dir'.
 
 
-12.5 Maintenance functions
+12.5 Path functions
 
 
 
-12.5.1 removeFile
+12.5.1 toAbsPath
+
+  The function 'toAbsPath' determines the absolute path for a given 'path'.
+
+    const func string: toAbsPath (in string: basePath, in string: path) is ...
+
+  Parameters:
+    basePath
+        Path of the base location. The relative 'path' is
+        relative to this location.
+    path
+        Absolute or relative path for which the absolute path should
+        be determined.
+
+  Returns:
+    'path' if 'path' is already absolute, or the normalized
+    absolute path resolved from 'basePath' and 'path'.
+
+  Examples:
+    toAbsPath(getcwd, "aFile")    returns e.g. "/home/myuser/aFile"
+    toAbsPath(".", "aFile")       returns e.g. "/home/myuser/aFile"
+    toAbsPath(".", "../aFile")    returns e.g. "/home/aFile"
+    toAbsPath(".", "..")          returns e.g. "/home"
+    toAbsPath("/usr", "include")  returns "/usr/include"
+
+
+12.5.2 getParentDir
+
+  The function 'getParentDir' determines the parent directory of the given 'path'.
+
+    const func string: getParentDir (in string: path) is ...
+
+  Parameters:
+    path
+        Absolute or relative path in the standard path representation.
+
+  Returns:
+    The path of the parent directory.
+
+
+12.5.3 getFileName
+
+  The function 'getFileName' determines the file name used in the given 'path'.
+
+    const func string: getFileName (in string: path) is ...
+
+  Parameters:
+    path
+        Absolute or relative path in the standard path representation.
+
+  Returns:
+    The file name used in 'path'.
+
+
+12.5.4 makeParentDirs
+
+  The function 'makeParentDirs' creates the parent directories of the given 'filePath'.
+
+    const proc: makeParentDirs (in string: filePath) is ...
+
+  Parameters:
+    filePath
+        Path whose parent directories are to be created.
+
+  Possible exceptions:
+    MEMORY_ERROR
+        Not enough memory to convert 'filePath' to the system path type.
+    RANGE_ERROR
+        'filePath' does not use the standard path representation,
+        or it cannot be converted to the system path type.
+    FILE_ERROR
+        A system function returns an error, or
+        a component of 'filePath' is not a directory.
+
+
+12.5.5 convDosPath
+
+  The function 'convDosPath' converts a DOS/Windows path to the standard path representation.
+  A path in the standard path representation is left unchanged.
+
+    const func string: convDosPath (in string: path) is ...
+
+  Parameters:
+    path
+        Absolute or relative DOS/Windows path.
+
+  Returns:
+    The path in the standard path representation.
+
+  Examples:
+    convDosPath("C:/abc")          returns "/c/abc"
+    convDosPath("C:/abc/")         returns "/c/abc"
+    convDosPath("C:/abc//def")     returns "/c/abc/def"
+    convDosPath("C:\\abc")         returns "/c/abc"
+    convDosPath("C:\\abc\\")       returns "/c/abc"
+    convDosPath("C:\\abc\\\\def")  returns "/c/abc/def"
+    convDosPath("d:/abc")          returns "/d/abc"
+    convDosPath("d://abc")         returns "/d/abc"
+    convDosPath("d:\\abc")         returns "/d/abc"
+    convDosPath("d:\\\\abc")       returns "/d/abc"
+    convDosPath("d:abc")           returns "/d/abc"
+    convDosPath("dir/file")        returns "dir/file"
+    convDosPath("dir\\file")       returns "dir/file"
+    convDosPath("/usr/include")    returns "/usr/include"
+
+
+12.6 Maintenance functions
+
+
+
+12.6.1 removeFile
 
   The function 'removeFile' removes a file of any type unless it
-  is a directory that is not empty. An attempt to remove a directory
-  that is not empty triggers FILE_ERROR.
+  is a directory that is not empty. The function does not follow
+  symbolic links. An attempt to remove a directory that is not empty
+  triggers FILE_ERROR.
 
     const proc: removeFile (in string: filePath) is ...
 
@@ -13077,13 +13856,14 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
         'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file does not exist or a system function returns an error.
+        The file does not exist, or it is a directory that is not empty,
+	or a system function returns an error.
 
 
-12.5.2 removeTree
+12.6.2 removeTree
 
-  The function 'removeTree' removes a file of any type inclusive
-  a directory tree:
+  The function 'removeTree' removes a file of any type, including
+  a directory tree. The function does not follow symbolic links.
 
     const proc: removeTree (in string: filePath) is ...
 
@@ -13091,24 +13871,24 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     MEMORY_ERROR
         Not enough memory to convert 'filePath' to the system path type.
     RANGE_ERROR
-        'filePath' does not use the standard path representation
+        'filePath' does not use the standard path representation,
         or it cannot be converted to the system path type.
     FILE_ERROR
-        The file does not exist or a system function returns an error.
+        The file does not exist, or a system function returns an error.
 
 
-12.5.3 copyFile
+12.6.3 copyFile
 
   The function 'copyFile' copies a file or directory tree:
 
     const proc: copyFile (in string: sourcePath, in string: destPath) is ...
 
-  Permissions/mode, ownership and timestamps of the destination file
-  are determined independent of the corresponding source properties.
+  Permissions/mode, ownership, and timestamps of the destination file
+  are determined independently of the corresponding source properties.
   The destination file gets the permissions/mode defined by umask.
   The user executing the program is the owner of the destination file.
   The timestamps of the destination file are set to the current time.
-  Symbolic links in 'sourcePath' are always followed. Therefore
+  Symbolic links in 'sourcePath' are always followed. Therefore,
   'copyFile' will never create a symbolic link. Note that 'copyFile'
   does not preserve hard links (they are resolved to distinct files).
 
@@ -13118,22 +13898,22 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
         to the system path type.
     RANGE_ERROR
         'sourcePath' or 'destPath' does not use the standard path
-        representation or one of them cannot be converted to the
+        representation, or one of them cannot be converted to the
         system path type.
     FILE_ERROR
-        Source file does not exist, destination file already exists or
+        Source file does not exist, destination file already exists, or
         a system function returns an error.
 
 
-12.5.4 cloneFile
+12.6.4 cloneFile
 
   The function 'cloneFile' clones a file or directory tree:
 
     const proc: cloneFile (in string: sourcePath, in string: destPath) is ...
 
-  Permissions/mode, ownership and timestamps of the original are
-  preserved. Symlinks are not followed. Instead the symlink
-  is copied. Note that 'cloneFile' does not preserve hard
+  Permissions/mode, ownership, and timestamps of the original are
+  preserved. Symbolic links are not followed. Instead, the
+  symbolic link is copied. Note that 'cloneFile' does not preserve hard
   links (they are resolved to distinct files).
 
   Possible exceptions:
@@ -13142,26 +13922,26 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
         to the system path type.
     RANGE_ERROR
         'sourcePath' or 'destPath' does not use the standard path
-        representation or one of them cannot be converted to the
+        representation, or one of them cannot be converted to the
         system path type.
     FILE_ERROR
-        Source file does not exist, destination file already exists or
+        Source file does not exist, destination file already exists, or
         a system function returns an error.
 
 
-12.5.5 moveFile
+12.6.5 moveFile
 
   The function 'moveFile' moves and/or renames a file or
   directory tree:
 
     const proc: moveFile (in string: sourcePath, in string: destPath) is ...
 
-  The function uses the C 'rename()' function. When 'rename()' fails
+  The function uses the C 'rename()' function. If 'rename()' fails,
   the file (or directory tree) is cloned with 'cloneFile' (which
-  preserves permissions/mode, ownership and timestamps) to the new
-  place and with the new name. When 'cloneFile' succeeds the original
-  file is deleted. When 'cloneFile' fails (no space on device or
-  other reason) all remains of the failed clone are removed. Note
+  preserves permissions/mode, ownership, and timestamps) to the new
+  place and with the new name. If 'cloneFile' succeeds, the original
+  file is deleted. If 'cloneFile' fails (no space on device or
+  other reason), any remnants of the failed clone are removed. Note
   that 'cloneFile' works for symbolic links but does not preserve
   hard links (they are resolved to distinct files).
 
@@ -13171,21 +13951,21 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
         to the system path type.
     RANGE_ERROR
         'sourcePath' or 'destPath' does not use the standard path
-        representation or one of them cannot be converted to the
+        representation, or one of them cannot be converted to the
         system path type.
     FILE_ERROR
-        Source file does not exist, destination file already exists or
+        Source file does not exist, destination file already exists, or
         a system function returns an error.
 
 
-12.6 Environment
+12.7 Environment
 
 
 
-12.6.1 argv(PROGRAM)
+12.7.1 argv(PROGRAM)
 
   The function 'argv(PROGRAM)' returns the argument vector of
-  the program as array of strings. The name of the program is
+  the program as an array of strings. The name of the program is
   not part of the argument vector.
 
     const func array string: argv (PROGRAM) is ...
@@ -13194,14 +13974,14 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     An array of strings containing the argument vector.
 
 
-12.6.2 name(PROGRAM)
+12.7.2 name(PROGRAM)
 
   The function 'name(PROGRAM)' returns the name of the program
   without path and extension. The name returned by 'name(PROGRAM)'
   is the same for interpreted and compiled programs. The function
-  'name(PROGRAM)' does not follow symbolic links. It determines,
+  'name(PROGRAM)' does not follow symbolic links. It determines
   with which name a program was called. When several symbolic
-  links refer to one program 'name(PROGRAM)' returns the name
+  links refer to one program, 'name(PROGRAM)' returns the name
   of the symbolic link.
 
     const func string: name (PROGRAM) is ...
@@ -13210,11 +13990,11 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     The name of the program.
 
 
-12.6.3 path(PROGRAM)
+12.7.3 path(PROGRAM)
 
   The function 'path(PROGRAM)' returns the absolute path
-  of the program. For an interpreted program this is the
-  absolute path of the source file. For a compiled program
+  of the program. For an interpreted program, this is the
+  absolute path of the source file. For a compiled program,
   this is the absolute path of the executable. The function
   'path(PROGRAM)' does follow symbolic links.
 
@@ -13224,7 +14004,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     The absolute path of the program.
 
 
-12.6.4 dir(PROGRAM)
+12.7.4 dir(PROGRAM)
 
   The function 'dir(PROGRAM)' returns the absolute path of the
   directory containing the program. The function 'dir(PROGRAM)'
@@ -13237,7 +14017,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     The absolute path of the directory containing the program.
 
 
-12.6.5 file(PROGRAM)
+12.7.5 file(PROGRAM)
 
   The function 'file(PROGRAM)' returns the filename of the
   program without path. 'file(PROGRAM)' is based on 'path(PROGRAM)'.
@@ -13248,7 +14028,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     The filename of the program.
 
 
-12.6.6 getenv
+12.7.6 getenv
 
   The function 'getenv' determines the value of an
   environment variable.
@@ -13257,7 +14037,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
   The function 'getenv' searches the environment for an
   environment variable with the given 'name'. When such
-  an environment variable exists the corresponding 'string'
+  an environment variable exists, the corresponding 'string'
   value is returned.
 
   Returns:
@@ -13266,14 +14046,14 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
   Possible exceptions:
     MEMORY_ERROR
-        Not enough memory to convert 'name' to the system string type or not
+        Not enough memory to convert 'name' to the system string type, or not
         enough memory to represent the result 'string'.
     RANGE_ERROR
         'name' cannot be converted to the system string
-        type or a system function returns an error.
+        type, or a system function returns an error.
 
 
-12.6.7 setenv
+12.7.7 setenv
 
   The function 'setenv' adds or changes an environment
   variable.
@@ -13282,9 +14062,9 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
   The function 'setenv' searches the environment for an
   environment variable with the given 'name'. When such
-  an environment variable exists the corresponding value is
+  an environment variable exists, the corresponding value is
   changed to 'value'. When no environment variable with
-  the given 'name' exists a new environment variable
+  the given 'name' exists, a new environment variable
   'name' with the value 'value' is created.
 
   Possible exceptions:
@@ -13293,10 +14073,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
         the system string type.
     RANGE_ERROR
         'name' or 'value' cannot be converted to the
-        system string type or a system function returns an error.
+        system string type, or a system function returns an error.
 
 
-12.6.8 unsetenv
+12.7.8 unsetenv
 
   The function 'unsetenv' removes an environment variable.
 
@@ -13304,9 +14084,9 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
   The function 'unsetenv' searches the environment for an
   environment variable with the given 'name'. When such
-  an environment variable exists it is removed from the
+  an environment variable exists, it is removed from the
   environment. When no environment variable with the given
-  'name' exists the function succeeds, and the
+  'name' exists, the function succeeds, and the
   environment is unchanged.
 
   Possible exceptions:
@@ -13314,13 +14094,13 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
         Not enough memory to convert 'name' to the system string type.
     RANGE_ERROR
         'name' cannot be converted to the system string
-        type or a system function returns an error.
+        type, or a system function returns an error.
 
 
-12.6.9 environment
+12.7.9 environment
 
   The function 'environment' returns the list of
-  environment variable names as array of strings.
+  environment variable names as an array of strings.
 
     const func array string: environment is ...
 
@@ -13337,13 +14117,14 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 ============================
 
     Seed7 provides an abstraction layer for database access. There
-  is an application programming interface (API), which defines how
+  is an application programming interface (API) which defines how
   a client may access a database. Seed7 accomplishes database
   independence by using database drivers as abstraction layers
   between the application and the database. There are database
-  drivers for MySQL, MariaDB, SQLLite, PostgreSQL, Oracle, Firebird,
-  Interbase, Db2, Informix and SQL Server databases. Databases can
-  also be accessed via the ODBC interface. The following example
+  drivers for MySQL, MariaDB, SQLite, PostgreSQL, Oracle, Firebird,
+  InterBase, Db2, Informix, and SQL Server databases. Databases can
+  also be accessed via the ODBC interface. The database functions
+  are defined in the library "sql_base.s7i". The following example
   uses the database abstraction API:
 
     const proc: dbDemo is func
@@ -13369,7 +14150,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
 13.1 Opening a database connection
 
-  To open a database connection you need to provide several things:
+  To open a database connection, you need to provide several things:
 
     - The database type used.
     - The 'host' where the database is running.
@@ -13380,23 +14161,42 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     - A database 'user' name.
     - The 'password' of the database user.
 
-  Depending on the database a corresponding database driver must
+  Depending on the database, a corresponding database driver must
   be used:
 
   Database Type | Driver        | Default port | Comment
   --------------+---------------+--------------+--------------------------------------
   MySQL         | DB_MYSQL      |   3306       |
   MariaDB       | DB_MYSQL      |   3306       |
-  SQLLite       | DB_SQLITE     |              | Host must be "" and port must be 0.
+  SQLite        | DB_SQLITE     |              | Host must be "" and port must be 0.
   PostgreSQL    | DB_POSTGRESQL |   5432       |
   Oracle        | DB_OCI        |   1521       |
-  Firebird      | DB_FIRE       |              |
-  Interbase     | DB_FIRE       |              |
+  Firebird      | DB_FIRE       |   3050       |
+  InterBase     | DB_FIRE       |   3050       |
   Db2           | DB_DB2        |  50000       |
   Informix      | DB_INFORMIX   |   1526       |
   SQL Server    | DB_SQL_SERVER |   1433       |
-   various DBs  | DB_ODBC       |              | Needs an ODBC driver to connect to a database.
-  Sybase based  | DB_TDS        |   1433       | Supports SQL Server and Sybase.
+  Various DBs   | DB_ODBC       |              | Needs an ODBC driver to connect to a database.
+  Sybase-based  | DB_TDS        |   1433       | Supports SQL Server and Sybase.
+
+  There are several databases which can be accessed with one of the
+  existing database drivers. The databases below aim for network
+  protocol compatibility to PostgreSQL or MySQL/MariaDB:
+
+  Database Type  | Driver        | Default port | Compatibility
+  ---------------+---------------+--------------+--------------------------------------
+  CockroachDB    | DB_POSTGRESQL |  26257       | High
+  YugabyteDB     | DB_POSTGRESQL |   5433       | High
+  Redshift       | DB_POSTGRESQL |   5439       | High
+  QuestDB        | DB_POSTGRESQL |   8812       | Partial
+  H2 PG Server   | DB_POSTGRESQL |   5435       | Partial
+  TiDB           | DB_MYSQL      |   4000       | High
+  SingleStore    | DB_MYSQL      |   3306       | High
+  StarRocks/Doris| DB_MYSQL      |   9030       | Moderate to High
+  ClickHouse     | DB_MYSQL      |   9004       | Partial
+
+  When connecting to any of these databases, you need to pass the
+  non-standard port explicitly.
 
   A basic function to open a database is:
 
@@ -13426,17 +14226,17 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
     currDb := openDatabase(DB_TDS, "192.168.1.13", 0, "testDb", "testUser", "testPassword");
 
-  The 'host' can be specified by name (e.g.: "www.example.org"),
-  by an IPv4 address (e.g.: "192.0.2.235") or by an IPv6
-  address in colon notation (e.g.: "1234:feed::dead:beef").
-  Specifying "" as 'host' means "localhost".
+  The 'host' can be specified by name (e.g. "www.example.org"), by
+  an IPv4 address (e.g. "192.0.2.235"), or by an IPv6 address in
+  colon notation (e.g. "1234:feed::dead:beef"). Specifying "" as
+  'host' means "localhost".
 
 
 13.1.1 Opening an Oracle database connection
 
-  When using the 'DB_OCI' driver you can either supply a net_service_name
+  When using the 'DB_OCI' driver, you can either supply a net_service_name
   from tnsnames.ora or a service_name or a sid as 'dbName'. If
-  tnsnames.ora is used the parameter 'host' must be "" and the
+  tnsnames.ora is used, the parameter 'host' must be "" and the
   parameter 'port' must be 0.
 
     currDb := openDatabase(DB_OCI, "", 0, "tnsnamesOraEntryName", "testUser", "testPassword");
@@ -13444,9 +14244,9 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
 13.1.2 Opening a Db2 database connection
 
-  When using the 'DB_DB2' driver you can either supply a DSN
+  When using the 'DB_DB2' driver, you can either supply a DSN
   (data source name) from db2cli.ini (or db2dsdriver.cfg) or a
-  database name as 'dbName'. If a DSN is used the parameter
+  database name as 'dbName'. If a DSN is used, the parameter
   'host' must be "" and the parameter 'port' must be 0.
 
     currDb := openDatabase(DB_DB2, "", 0, "databaseAlias", "testUser", "testPassword");
@@ -13454,11 +14254,11 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
 13.1.3 Opening a SQL Server database connection
 
-  When using the 'DB_SQL_SERVER' driver you can either supply a
+  When using the 'DB_SQL_SERVER' driver, you can either supply a
   database name from the local machine or a database that can be
-  accessed via TCP/IP. To access a database at the local machine
+  accessed via TCP/IP. To access a database on the local machine,
   the parameter 'host' must be "" and the parameter 'port'
-  must be 0. If TCP/IP is used it must be enabled in the database.
+  must be 0. If TCP/IP is used, it must be enabled in the database.
 
     currDb := openDatabase(DB_SQL_SERVER, "", 0, "localDb", "testUser", "testPassword");
 
@@ -13473,25 +14273,25 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
     currDb := openDatabase(DB_SQLITE, "", 0, "/c/Users/JohnSmith/dbName", "", "");
 
-  The path to the database file (in the example above "aDir/dbName")
+  The path to the database file (in the example above, "aDir/dbName")
   must use the Seed7 standard path representation. If the database
-  file is specified with a relative path it is searched relative
+  file is specified with a relative path, it is searched relative
   to the current working directory. The database file name can be
   specified with or without the extension ".db". For a SQLite
-  database 'host' must be "" and 'port' must be 0. Since SQLite
-  works without 'user' and 'password' the parameters 'user' and
+  database, 'host' must be "" and 'port' must be 0. Since SQLite
+  works without a 'user' and 'password', the parameters 'user' and
   'password' are always ignored.
 
 
 13.1.5 Opening an Informix database connection
 
-  When using the 'DB_INFORMIX' driver you need to specify also a server:
+  When using the 'DB_INFORMIX' driver, you also need to specify a server:
 
     const func database: openDatabase (DB_INFORMIX, in string: host, in integer: port,
                                        in string: server, in string: dbName,
                                        in string: user, in string: password)
 
-  A Informix database can be opened with:
+  An Informix database can be opened with:
 
     currDb := openDatabase(DB_INFORMIX, "", 0, "serverName", "databaseName", "testUser", "testPassword");
 
@@ -13501,11 +14301,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 13.1.6 Opening an ODBC database connection
 
   The Seed7 database driver 'DB_ODBC' is special, as the ODBC
-  interface itself allows connecting to several database types.
-  The ODBC interface library accomplishes this by using ODBC drivers.
-  Unfortunately these drivers do come in varying quality. Accessing
-  a database directly via the Seed7 driver should be the preferred
-  method. For SQL Server ODBC is the only connection interface.
+  interface itself allows connecting to several database types. The
+  ODBC interface library accomplishes this by using ODBC drivers.
+  Unfortunately, these drivers vary in quality. Accessing a database
+  directly via the Seed7 driver should be the preferred method.
   Opening an ODBC database can be done with the following function:
 
     const func database: openDatabase (DB_ODBC, in string: odbcDriver,
@@ -13518,26 +14317,26 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
     currDb := openDatabase(DB_ODBC, "sqlserver", "", "", "", "");
 
-  If 'server' or 'dbName' are empty ("") the default values of the
-  ODBC driver are used. The ODBC driver may provide also default
+  If 'server' or 'dbName' is empty (""), the default values of the
+  ODBC driver are used. The ODBC driver may also provide default
   values for 'user' and 'password'.
 
-  ODBC uses also data source names (DSNs) to specify possible
+  ODBC also uses data source names (DSNs) to specify possible
   database connections. It is possible to open an ODBC database
   by specifying the data source name (DSN) in the parameter
-  'dbName'. In this case the parameters 'odbcDriver' and 'server'
+  'dbName'. In this case, the parameters 'odbcDriver' and 'server'
   must be "".
 
     currDb := openDatabase(DB_ODBC, "", "", "dsnName", "testUser", "testPassword");
 
     currDb := openDatabase(DB_ODBC, "", "", "dsnName", "", "");
 
-  When opening using a DSN succeeds, the parameters 'odbcDriver'
-  and 'server' are ignored. A DSN might also specify 'user'
-  and 'password'. In this case this parameters can be left empty,
-  when openDatabase() is called.
+  If opening a database using a DSN succeeds, the parameters
+  'odbcDriver' and 'server' are ignored. A DSN might also specify
+  'user' and 'password'. In this case, these parameters can be left
+  empty when openDatabase() is called.
 
-  When using windows the DSNs and the ODBC drivers can be managed
+  When using Windows, the DSNs and the ODBC drivers can be managed
   with:
 
     Start -> Control Panel -> Administrative Tools -> Data Sources (ODBC).
@@ -13560,12 +14359,12 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     - host/dbName
     - dbName
 
-  The 'host' can be specified by name (e.g.: "www.example.org"),
-  or by IPv4 address (e.g.: "192.0.2.235") or by IPv6 address in
-  colon notation (e.g.: "[1234:feed::dead:beef]"). Note that an
-  IPv6 address must be enclosed in brackets. If 'host' is not
-  specified the default host ("localhost") will be used. If 'port'
-  is not specified the default port of the driver will be used. The
+  The 'host' can be specified by name (e.g. "www.example.org"), by
+  an IPv4 address (e.g. "192.0.2.235"), or by an IPv6 address in
+  colon notation (e.g. "[1234:feed::dead:beef]"). Note that an IPv6
+  address must be enclosed in brackets. If 'host' is not specified,
+  the default host ("localhost") will be used. If 'port' is not
+  specified, the default port of the driver will be used. The
   following statements each open a database:
 
     currDb := openDatabase(DB_MYSQL, "www.example.org:1234/testDb", "testUser", "testPassword");
@@ -13580,7 +14379,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
     currDb := openDatabase(DB_OCI, "tnsnamesOraEntryName", "testUser", "testPassword");
 
-  If 'driver' is 'DB_ODBC' the 'dbPath' can be specified in one
+  If 'driver' is 'DB_ODBC', the 'dbPath' can be specified in one
   of these forms:
 
     - odbcDriver:dbServer/dbName
@@ -13590,13 +14389,13 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
   Use a value like "sqlserver" for 'odbcDriver'.
 
-  If 'driver' is 'DB_SQLITE' then 'dbPath' is the path of a
+  If 'driver' is 'DB_SQLITE', then 'dbPath' is the path of a
   database file:
 
     - sqlitePath
 
   The 'sqlitePath' uses the Seed7 standard path representation.
-  If 'sqlitePath' is a relative path the database file is
+  If 'sqlitePath' is a relative path, the database file is
   searched relative to the current working directory. The
   database file name can be specified with or without the
   extension ".db". The following statements each open a
@@ -13608,18 +14407,18 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
     currDb := openDatabase(DB_SQLITE, "/c/Users/JohnSmith/dbName", "", "");
 
-  It is also possible ot open a database with a connect string:
+  It is also possible to open a database with a connect string:
 
     const func database: openDatabase (in dbCategory: driver, in string: connectStri)
 
-  The 'connectStri' must be in one of the forms
+  The 'connectStri' must be in one of the forms:
 
     - user:password@dbPath
     - user@dbPath
     - dbPath
 
-  If no 'user' is specified the user "guest" will be used. If no
-  'password' is specified the password "guest" will be used. The
+  If no 'user' is specified, the user "guest" will be used. If no
+  'password' is specified, the password "guest" will be used. The
   'dbPath' is specified as before.
 
 
@@ -13628,27 +14427,27 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
   All SQL statements (e.g. SELECT, CREATE, INSERT, UPDATE) can be
   executed by using prepared statements. The database abstraction
   API does not provide a way to execute SQL without a prepared
-  statement. After a prepared statement has been created it can be
+  statement. After a prepared statement has been created, it can be
   executed multiple times. Databases usually optimize prepared
   statements for fast execution. Prepared statements are created
   with the following function:
 
     const func sqlStatement: prepare (in database: db, in string: sqlStatementStri)
 
-  Regarding the parameter sqlStatementStri some things must be considered:
+  Regarding the parameter sqlStatementStri, some things must be considered:
 
-    - A question mark (?) will be used as placeholder for bind variables.
-    - Strings in a SQL statement are enclosed in apostrophes (e.g. 'abc').
+    - A question mark (?) will be used as a placeholder for bind variables.
+    - Strings in an SQL statement are enclosed in apostrophes (e.g. 'abc').
       - A string consists of all characters between the enclosing
         apostrophes.
       - Apostrophe characters (') in a string must be doubled to
         get one apostrophe character in the string.
-    - Comments in a SQL statement start with /* and end with */.
-    - Line comments in a SQL statement start with -- and end
+    - Comments in an SQL statement start with /* and end with */.
+    - Line comments in an SQL statement start with -- and end
       with a newline character ('\n').
     - Table and field names can be enclosed in double quotes (e.g. "aTable").
-      - This way a table or field name may contain spaces or other
-        characters, that are normally not allowed.
+      - This way, a table or field name may contain spaces or other
+        characters that are normally not allowed.
       - Double quotes in a quoted name must be doubled (be aware that several
         databases do not allow double quotes in names).
 
@@ -13668,12 +14467,12 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
     statement := prepare(currDb, "SELECT \"a field\" FROM \"a table\"");
 
-  Preparing a statement fails with a RANGE_ERROR, if the database
-  is not open. This is checked by the driver. Other things are
+  Preparing a statement fails with a RANGE_ERROR if the database
+  is not open. This is checked by the driver. Other constraints are
   checked by the database. The database might raise the exception
-  DATABASE_ERROR. Note that some databases do not check everything,
-  when preparing the statement. So an invalid SQL statement might
-  be accepted by prepare(), but executing the prepared statement
+  DATABASE_ERROR. Note that some databases do not check everything
+  when preparing the statement, so an invalid SQL statement might
+  be accepted by prepare(), and executing the prepared statement
   later will fail.
 
   Executing a prepared statement that neither has bind variables
@@ -13686,14 +14485,14 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 13.4 Bind values to placeholders
 
   Question marks (?) in a prepared statement string are used as
-  placeholder for bind variables. Before a prepared statement is
-  executed it is necessary to bind values to the placeholders (?).
-  Prepared statements without placeholders do not need a binding.
-  It is possible to bind the same placeholder as often as you like.
-  even with values from different types. This can be used to
+  placeholders for bind variables. Before a prepared statement is
+  executed, it is necessary to bind values to the placeholders (?).
+  Prepared statements without placeholders do not need binding.
+  It is possible to bind the same placeholder as often as you like,
+  even with values of different types. This can be used to
   execute the same prepared statement multiple times with
   different values. The binding is done with a bind() function.
-  For several types bind() functions are defined:
+  For several types, bind() functions are defined:
 
     const proc: bind (inout sqlStatement: statement, in integer: pos, in bigInteger: num)
 
@@ -13715,19 +14514,19 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
     const proc: bind (inout sqlStatement: statement, in integer: pos, in duration: durationData)
 
-  Binding fails with a RANGE_ERROR, if the statement has not
+  Binding fails with a RANGE_ERROR if the statement has not
   been prepared. Binding is done by position. Position numbers
   start with 1. To bind the 'integer' 12345 to the third
-  placeholder (?) of a prepared statement do:
+  placeholder (?) of a prepared statement, do:
 
     bind(statement, 3, 12345);
 
   The bind() functions check the given position (pos) and raise
-  the exception RANGE_ERROR, if no corresponding placeholder (?)
-  is found. This happens if pos <= 0 holds or if pos is greater
-  than the number of placeholders. The bind() functions check
-  also, if the type of the given value fits to the database
-  column. If the type does not fit the exception RANGE_ERROR is
+  the exception RANGE_ERROR if no corresponding placeholder (?)
+  is found. This happens if pos <= 0 or if pos is greater
+  than the number of placeholders. The bind() functions also
+  check if the type of the given value matches the database
+  column. If the type does not match, the exception RANGE_ERROR is
   raised.
 
   Another example with binding is:
@@ -13740,9 +14539,9 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     . . .  Write a list of names and areas.
 
   Binding protects against SQL injection. SQL injection is a
-  technique to attack applications. SQL injection is possible,
-  if the SQL statement is build from user input. Suppose we
-  do the example above without binding:
+  technique to attack applications. SQL injection is possible
+  if the SQL statement is built from user input. Suppose we
+  write the example above without binding:
 
     write("name? ");
     readln(name);
@@ -13763,7 +14562,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
 13.5 Execute a prepared statement
 
-  To make a prepared statement run it must be executed.
+  To make a prepared statement run, it must be executed.
   Prepared statements are executed with the following function:
 
     const proc: execute (inout sqlStatement: statement)
@@ -13772,23 +14571,23 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
     execute(statement);
 
-  Executing fails with a RANGE_ERROR, if the statement has not
-  been prepared. Executing fails with a DATABASE_ERROR, if
+  Executing fails with a RANGE_ERROR if the statement has not
+  been prepared. Executing fails with a DATABASE_ERROR if
   not all parameters have been bound. If the database returns
-  an error the exception DATABASE_ERROR gets also raised. Note
+  an error, the exception DATABASE_ERROR is also raised. Note
   that invalid SQL statements might raise a DATABASE_ERROR in
-  prepare() or in execute(). When the exception is raised
-  depends on the database.
+  prepare() or in execute(). Whether the exception is
+  raised during prepare() or execute() depends on the database.
 
-  There are prepared statements, that return a result set of
-  records (e.g.: SELECT) and others that do not
-  return data (e.g.: UPDATE). After executing a prepared
-  statement the number of columns in a record (row) of the
+  There are prepared statements that return a result set of
+  records (e.g. SELECT) and others that do not
+  return data (e.g. UPDATE). After executing a prepared
+  statement, the number of columns in a record (row) of the
   result set can be retrieved with the following function:
 
     const func integer: columnCount (in sqlStatement: statement)
 
-  If a prepared statement does not return data columnCount()
+  If a prepared statement does not return data, columnCount()
   returns 0. The names of the columns in a record (row) of
   the result set can be obtained with the function:
 
@@ -13807,16 +14606,16 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 13.6 Fetch records from the result set
 
   After executing a prepared statement that returns data
-  (e.g.: SELECT), the records (rows) can be fetched one by one
+  (e.g. SELECT), the records (rows) can be fetched one by one
   with fetch(). After executing a prepared statement
-  returning no data fetching is not necessary. Fetching is done
+  that returns no data, fetching is not necessary. Fetching is done
   with the following function:
 
     const func boolean: fetch (in sqlStatement: statement)
 
-  The function returns TRUE, if a record of the result set
-  could be fetched successfully. The function returns FALSE,
-  if there is no data (e.g.: UPDATE) or no more row (record)
+  The function returns TRUE if a record of the result set
+  could be fetched successfully. The function returns FALSE
+  if there is no data (e.g. UPDATE) or no more rows (records)
   to fetch. The following example shows how fetch() is usually
   used:
 
@@ -13828,9 +14627,9 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
 13.7 Get columns from fetched records
 
-  After a record (row) has been fetched from a result set
+  After a record (row) has been fetched from a result set,
   individual column data can be retrieved with a column() function.
-  For several types column() functions are defined:
+  For several types, column() functions are defined:
 
     const func bigInteger: column (in sqlStatement: statement, in integer: column, attr bigInteger)
 
@@ -13850,25 +14649,25 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
 
     const func time: column (in sqlStatement: statement, in integer: column, attr time)
 
-  Getting a column fails with a RANGE_ERROR, if no record
+  Getting a column fails with a RANGE_ERROR if no record
   has been fetched from the result set. Column numbers start
   with 1. To get column number four from the current result
-  record (row) as 'integer' do:
+  record (row) as an 'integer', do:
 
-    column(statement, 4, integer);
+    column(statement, 4, integer)
 
   The column() functions check the given position (column) and
-  raise the exception RANGE_ERROR, if no corresponding column
+  raise the exception RANGE_ERROR if no corresponding column
   exists in the result record. This happens if column <= 0
-  is TRUE or if column is greater than the number of columns
+  or if column is greater than the number of columns
   (which can be obtained with columnCount()). Database columns can
   be NULL. This can be checked with the following function:
 
     const func boolean: isNull (in sqlStatement: statement, in integer: column)
 
-  The function isNull() returns TRUE, if the specified column
-  is NULL. Otherwise isNull() returns FALSE. The column()
-  functions return a default value, if a column is NULL. The
+  The function isNull() returns TRUE if the specified column
+  is NULL. Otherwise, isNull() returns FALSE. The column()
+  functions return a default value if a column is NULL. The
   following default values are used:
 
   Type        | Default value
@@ -13884,12 +14683,86 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
   time        | time.value
 
 
+13.8 Database properties
+
+  Although all these databases use SQL there are differences
+  between them.
+
+  There are ANSI SQL Types which are supported by all databases:
+
+    +------------------+--------------------+------------------------------------+
+    | ANSI SQL Type    | Purpose            | Cross-Database Compatibility Notes |
+    +------------------+--------------------+------------------------------------+
+    | INTEGER          | 32-bit integers    | In Oracle, mapped to NUMBER(38,0)) |
+    +------------------+--------------------+------------------------------------+
+    | SMALLINT         | 16-bit integers    | In Oracle, mapped to NUMBER(38,0)) |
+    +------------------+--------------------+------------------------------------+
+    | DECIMAL(p, s)    | Exact fixed-point  |                                    |
+    | NUMERIC(p, s)    | numbers            | Supported everywhere               |
+    +------------------+--------------------+------------------------------------+
+    | FLOAT            | Approximate        |                                    |
+    | DOUBLE PRECISION | floating-point     |                                    |
+    | REAL             | numbers            | IEEE 754 precision varies          |
+    +------------------+--------------------+------------------------------------+
+    | CHAR(n)          | Fixed-length       |                                    |
+    |                  | character strings  | Blank-padded to length n           |
+    +------------------+--------------------+------------------------------------+
+    | VARCHAR(n)       | Variable-length    |                                    |
+    |                  | character strings  | In Oracle, the same as VARCHAR2    |
+    +------------------+--------------------+------------------------------------+
+    | DATE             | Calendar date      | ANSI DATE is YYYY-MM-DD only,      |
+    |                  |                    | Oracle also stores                 |
+    |                  |                    | hours, minutes, and seconds.       |
+    +------------------+--------------------+------------------------------------+
+    | TIMESTAMP        | Date, time, and    | In SQLite, stored dynamically      |
+    |                  | fractional seconds | via type affinity                  |
+    +------------------+--------------------+------------------------------------+
+
+
+
+
+  dbCategory    | int8Type | maxInt8Value | int64Type | bigIntType
+  --------------+----------+--------------+-----------+------------
+  DB_MYSQL      | TINYINT  |      127     | BIGINT    | DECIMAL(65)
+  DB_SQLITE     | TINYINT  |      127     | BIGINT    | DECIMAL
+  DB_POSTGRESQL | SMALLINT |      127     | BIGINT    | DECIMAL
+  DB_OCI        | SMALLINT |      127     | INTEGER   | DECIMAL
+  DB_FIRE       | SMALLINT |      127     | BIGINT    | DECIMAL(18)
+  DB_SQL_SERVER | TINYINT  |      255     | BIGINT    | DECIMAL(38)
+  DB_DB2        | SMALLINT |      127     | BIGINT    | DECIMAL(31)
+
+
+
+  dbCategory    | floatType | doubleType       | bigRatType
+  --------------+-----------+------------------+---------------
+  DB_MYSQL      | FLOAT     | DOUBLE           | DECIMAL(65,30)
+  DB_SQLITE     | REAL      | DOUBLE           | NUMBER
+  DB_POSTGRESQL | REAL      | DOUBLE PRECISION | DECIMAL
+  DB_OCI        | FLOAT     | DOUBLE PRECISION | NUMBER
+  DB_FIRE       | FLOAT     | DOUBLE PRECISION | DECIMAL(18,9)
+  DB_SQL_SERVER | REAL      | DOUBLE PRECISION | NUMERIC(38,15)
+  DB_DB2        | REAL      | DOUBLE           | DECIMAL(31,15)
+
+
+
+  dbCategory    | decimalIntType | max prec. | numericIntType | max prec.
+  --------------+----------------+-----------+----------------+----------
+  DB_MYSQL      | DECIMAL(65)    |     65    | NUMERIC(65)    |     65
+  DB_SQLITE     | DECIMAL        |    100    | NUMBER         |    100
+  DB_POSTGRESQL | DECIMAL(100)   |    100    | NUMERIC(100)   |    100
+  DB_OCI        | NUMBER(38)     |     38    | NUMBER(38)     |     38
+  DB_FIRE       | DECIMAL(18)    |     18    | NUMERIC(18)    |     18
+  DB_SQL_SERVER | DECIMAL(38)    |     38    | NUMERIC(38)    |     38
+  DB_DB2        | DECIMAL(31)    |     31    | NUMERIC(31)    |     31
+
+
+
 
 14. GRAPHIC LIBRARY
 ===================
 
-    Seed7 provides a portable graphics library. Below is the graphic
-  "hello world" program:
+    Seed7 provides a portable graphics library. Below is the graphical
+  "Hello world" program:
 
     $ include "seed7_05.s7i";
       include "dialog.s7i";
@@ -13900,7 +14773,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
       end func;
 
   This program displays a popup window with the message "hello world".
-  In the popup window there is an OK button, which ends the program.
+  The popup window contains an OK button, which terminates the program.
   A program that creates an empty window and a message popup is:
 
     $ include "seed7_05.s7i";
@@ -13912,11 +14785,12 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
         messageWindow("hello world");
       end func;
 
-  The function 'screen(640, 480)' opens window with a width of 640 and
-  a height of 480. The window is assigned to the variable 'curr_win',
-  which is used as default window by drawing functions.
+  The function 'screen(640, 480)' opens a window with a width of 640,
+  a height of 480, and a black background. The window is assigned to
+  the global variable 'curr_win', which is used as the default window
+  by drawing functions.
 
-  Displaying an empty window without message box is done with:
+  Displaying an empty window without a message box is done with:
 
     $ include "seed7_05.s7i";
       include "draw.s7i";
@@ -13929,17 +14803,95 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
       end func;
 
   This program waits until a key is pressed. The key is read from
-  'GRAPH_KEYBOARD' Without reading from 'GRAPH_KEYBOARD' the program
-  would terminate immediately. Regarding the keyboard:
+  the file 'GRAPH_KEYBOARD'. Without reading from 'GRAPH_KEYBOARD', the program
+  would terminate immediately.
 
-    - In graphic programs the keyboard is connected to 'GRAPH_KEYBOARD'.
-    - In console programs the keyboard is connected to 'CONSOLE_KEYBOARD'.
 
-  For that reason a graphic program should do the following assignment:
+14.1 Keyboard
+
+    The files 'GRAPH_KEYBOARD' and 'CONSOLE_KEYBOARD' interface the
+  keyboard. Which one is actually connected to the keyboard depends
+  on the program type:
+
+    - In graphic programs, the keyboard is connected to 'GRAPH_KEYBOARD'.
+    - In console programs, the keyboard is connected to 'CONSOLE_KEYBOARD'.
+
+  The variable 'KEYBOARD' is initialized to refer to 'CONSOLE_KEYBOARD'.
+  Since using 'KEYBOARD' is preferred for keyboard operations,
+  a graphic program should perform the following assignment:
 
     KEYBOARD := GRAPH_KEYBOARD;
 
-  Afterwards it should just use the variable 'KEYBOARD'.
+  Afterwards, it should just use the variable 'KEYBOARD'. Keyboard files like 'KEYBOARD' support the following functions:
+
+  getc(KEYBOARD)  Wait until a key is pressed and return it immediately. The pressed key is not written (echoed).
+  getc(KEYBOARD, NO_WAIT)  If a key has been pressed, return it; otherwise return KEY_NONE.
+  inputReady(KEYBOARD)  Determine if at least one character can be read without blocking.
+  buttonPressed(KEYBOARD, button)  Determine if a given button is currently pressed.
+  clickedXPos(KEYBOARD)  X position of the mouse cursor when a button was pressed.
+  clickedYPos(KEYBOARD)  Y position of the mouse cursor when a button was pressed.
+
+  Beyond these normal 'file' operations like 'gets', 'getwd', and
+  'getln' are available as well.
+
+  Every time a read from the keyboard occurs the graphic operations
+  are flushed. This means that the graphic output shown corresponds
+  to the latest drawing operations. If nothing is read from the
+  keyboard, the graphic output may lag behind. In this case the
+  procedure 'flushGraphic' can be used to flush the graphic commands
+  such that the contents of all windows is up to date.
+
+  By default, the close button of a window (often marked with X)
+  just exits the program. By default, resizing a window is also not
+  communicated to the program. These two events can be activated
+  with 'selectInput'.
+  This way, a program can also receive KEY_CLOSE and KEY_RESIZE.
+
+  The chapter 8.8 (Keyboard file) describes keyboard files in detail.
+  The program gkbd.sd7 can be used to see the keys received by
+  'getc(KEYBOARD)'.
+
+
+14.2 Color
+
+    The program below creates a window with a light green background:
+
+    $ include "seed7_05.s7i";
+      include "draw.s7i";
+      include "keybd.s7i";
+
+    const proc: main is func
+      begin
+        screen(640, 480);
+        clear(light_green);
+        KEYBOARD := GRAPH_KEYBOARD;   # Set the KEYBOARD as explained above.
+        ignore(getc(KEYBOARD));
+      end func;
+
+  In the example above the function 'clear' clears the background
+  color of 'curr_win', which has been opened by 'screen'.
+
+  The library "color.s7i" defines the type 'color' as:
+
+    const type: color is new struct
+        var integer: redLight is 0;
+        var integer: greenLight is 0;
+        var integer: blueLight is 0;
+      end struct;
+
+  The function 'color' converts RGB values in the range 0 to 65535
+  into a 'color' value. For example:
+
+    color(65535, 32768, 0)  # Orange
+
+  Colors use the additive color model with red, green and blue
+  lights. The addition of two colors like:
+
+    color(65535, 32768, 0) + color(8704, 35584, 8704)  # Orange + Forest Green
+
+  results in
+
+    color(37119, 34176, 4352)  # Dark Olive
 
   The program below clears the window with a color computed from the
   keys pressed:
@@ -13962,11 +14914,378 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
         until command = KEY_ESC;
       end func;
 
-  The function 'color' creates a 'color' from red, green and blue lights
-  in the additive color model. The red, green and blue lights are
-  specified by integer values in the range 0 .. 65535.
+  The library "color.s7i" defines constants for several colors:
 
-  Below is a "hello world" program that uses a Seed7 font:
+    const color: black         is color(0, 0, 0);             # Black
+    const color: dark_red      is color(32768, 0, 0);         # Maroon
+    const color: dark_green    is color(0, 32768, 0);         # Green
+    const color: brown         is color(32768, 16384, 0);     # Brown
+    const color: dark_blue     is color(0, 0, 32768);         # Navy
+    const color: dark_magenta  is color(32768, 0, 32768);     # Purple
+    const color: dark_cyan     is color(0, 65535, 65535);     # Aqua
+    const color: light_gray    is color(49152, 49152, 49152); # Silver
+    const color: middle_gray   is color(32768, 32768, 32768); # Gray
+    const color: dark_gray     is color(16384, 16384, 16384); # Dark Gray
+    const color: light_red     is color(65535, 0, 0);         # Red
+    const color: light_green   is color(0, 65535, 0);         # Lime
+    const color: yellow        is color(65535, 65535, 0);     # Yellow
+    const color: light_blue    is color(0, 0, 65535);         # Blue
+    const color: light_magenta is color(65535, 0, 65535);     # Fuchsia
+    const color: light_cyan    is color(32768, 65535, 65535); # Pale Cyan
+    const color: lavender      is color(32768, 32768, 65535); # Neon Blue
+    const color: white         is color(65535, 65535, 65535); # White
+    const color: orange        is color(65535, 32768, 0);     # Orange
+    const color: amber         is color(49152, 32768, 16384); # Brandy Punch
+    const color: pink          is color(65535, 32768, 32768); # Light Coral
+    const color: light_pink    is color(65535, 32768, 65535); # Fuchsia Pink
+    const color: mint          is color(21845, 57343, 21845); # Mint Green
+    const color: forestgreen   is color(8704, 35584, 8704);   # Forest Green
+    const color: middle_blue   is color(0, 0, 43008);         # Royal Blue
+
+  In addition to these, it defines basic HTML colors:
+
+    const color: Black         is color(0, 0, 0);             # Black
+    const color: Maroon        is color(32768, 0, 0);         # Maroon
+    const color: Green         is color(0, 32768, 0);         # Green
+    const color: Navy          is color(0, 0, 32768);         # Navy
+    const color: Silver        is color(49152, 49152, 49152); # Silver
+    const color: Red           is color(65535, 0, 0);         # Red
+    const color: Lime          is color(0, 65535, 0);         # Lime
+    const color: Blue          is color(0, 0, 65535);         # Blue
+    const color: Gray          is color(32768, 32768, 32768); # Gray
+    const color: Purple        is color(32768, 0, 32768);     # Purple
+    const color: Olive         is color(32768, 32768, 0);     # Olive
+    const color: Teal          is color(0, 32768, 32768);     # Teal
+    const color: White         is color(65535, 65535, 65535); # White
+    const color: Fuchsia       is color(65535, 0, 65535);     # Fuchsia
+    const color: Yellow        is color(65535, 65535, 0);     # Yellow
+    const color: Aqua          is color(0, 65535, 65535);     # Aqua
+
+
+14.3 Drawing primitives
+
+    The program below shows the usage of several drawing primitives:
+
+    $ include "seed7_05.s7i";
+      include "draw.s7i";
+      include "keybd.s7i";
+
+    const proc: main is func
+      begin
+        screen(640, 480);
+        KEYBOARD := GRAPH_KEYBOARD;
+        point(10, 50, white);
+        line(20, 50, 50, 0, yellow);
+        lineTo(100, 50, 150, 50, light_green);
+        lineToAngle(200, 50, 50, -PI / 4.0, light_red);
+        rect(10, 100, 200, 100, light_blue);  # Filled rectangle with a width of 200 and a height of 100.
+        rectTo(250, 100, 450, 200, dark_green);
+        box(10, 250, 200, 100, yellow);  # Outline of a rectangle with a width of 200 and a height of 100.
+        boxTo(250, 250, 450, 350, white);
+        fcircle(550, 100, 50, dark_red);
+        circle(550, 250, 50, light_red);
+        fellipse(475, 350, 150, 50, orange);
+        arc(550, 225, 50, PI / 4.0, PI / 2.0, yellow);
+        arc(550, 275, 50, 5.0 * PI / 4.0, PI / 2.0, 5, white);  # The inward width of this arc is 5.
+        pieslice(550, 275, 50, PI / 4.0, PI / 2.0, light_cyan);
+        ignore(getc(KEYBOARD));
+      end func;
+
+  Note that the origin (0, 0) is at the top left corner of the
+  drawing area and that the y-coordinate progresses downward.
+  Angles are measured in radians, the angle 0.0 points straight
+  to the right, and positive angles go counter-clockwise (as
+  it is done in mathematics).
+
+  Custom shapes can be drawn as well. The type 'pointList' is
+  able to store a sequence of relative 2-D point coordinates. The
+  function 'genPointList' creates a 'pointList' from an array with
+  alternating x and y values. The program below draws the outline
+  of a star beside a filled star-shaped polygon:
+
+    $ include "seed7_05.s7i";
+      include "draw.s7i";
+      include "keybd.s7i";
+
+    const proc: main is func
+      local
+        var pointList: star is genPointList([] (
+            100,   0, 121,  66, 190,  66, 135, 106, 156, 172, 100, 131,
+             44, 172,  65, 106,  10,  66,  79,  66, 100,   0));
+      begin
+        screen(600, 380);
+        KEYBOARD := GRAPH_KEYBOARD;
+        polyLine(70, 100, star, light_red);
+        fpolyLine(330, 100, star, light_blue);
+        ignore(getc(KEYBOARD));
+      end func;
+
+
+14.4 Opening a window
+
+    The function 'screen' opens the default window ('curr_win') of
+  a program. The created window has window decorations such as a title
+  bar and border, and it is managed by the window manager. Using
+  'screen' is convenient if just one window is needed. In case more
+  than one window is needed, a new top-level window can be opened with
+  'openWindow' as well:
+
+    $ include "seed7_05.s7i";
+      include "draw.s7i";
+      include "keybd.s7i";
+
+    const proc: main is func
+      local
+        var PRIMITIVE_WINDOW: blackWindow is PRIMITIVE_WINDOW.value;
+        var PRIMITIVE_WINDOW: greenWindow is PRIMITIVE_WINDOW.value;
+      begin
+        blackWindow := openWindow(100, 100, 200, 200, "black");
+        greenWindow := openWindow(400, 100, 200, 200, "green");
+        clear(greenWindow, light_green);
+        ignore(getc(GRAPH_KEYBOARD));
+      end func;
+
+  Note that 'openWindow' opens a window with a black background.
+  As shown above the window background can be changed with 'clear'.
+
+  The function 'openSubWindow' can be used to open a sub-window
+  inside a parent window. This sub-window has no window
+  decorations and is not managed by the window manager. Below
+  is a program which uses a sub-window to draw an hourglass at
+  the cursor position:
+
+    $ include "seed7_05.s7i";
+      include "draw.s7i";
+      include "keybd.s7i";
+      include "pic32.s7i";
+      include "time.s7i";
+      include "duration.s7i";
+
+    const proc: main is func
+      local
+        var PRIMITIVE_WINDOW: hourglass is PRIMITIVE_WINDOW.value;
+      begin
+        screen(640, 480);
+        hourglass := openSubWindow(curr_win, 1000, 1000,
+                                   length(hourglass_pic[1]),
+                                   length(hourglass_pic));
+        put(hourglass, 0, 0, createPixmap(hourglass_pic, 1, black));
+        KEYBOARD := GRAPH_KEYBOARD;
+        setCursorVisible(curr_win, FALSE);
+        repeat
+          setPos(hourglass, pointerXPos(curr_win) - width(hourglass) div 2,
+                            pointerYPos(curr_win) - height(hourglass) div 2);
+          wait(30000 . MICRO_SECONDS);
+        until inputReady(KEYBOARD);
+      end func;
+
+  The variable 'hourglass' is of type 'PRIMITIVE_WINDOW'. A variable of
+  this type can hold a window (which is on screen) or a pixmap (which is
+  off-screen). The function 'openSubWindow' creates a sub-window inside
+  the parent window 'curr_win'. The window 'curr_win' has a title bar.
+  The window created by 'openSubWindow' does not have a title bar or a
+  border. The function 'createPixmap' is used to create the pixmap of an
+  hourglass by using a picture from the library "pic32.s7i". The function
+  'setCursorVisible' disables the visibility of the mouse cursor for
+  'curr_win'. The functions 'pointerXPos' and 'pointerYPos' return the
+  current X and Y coordinates of the mouse cursor. The function 'setPos'
+  is used to position the 'hourglass' to the cursor position (minus half
+  of the width and height of the hourglass).
+
+  If 'openSubWindow' is called with an empty window as parent window,
+  an unmanaged top-level window without window decorations is generated.
+  The program below displays an hourglass at the cursor position until
+  a key is pressed:
+
+    $ include "seed7_05.s7i";
+      include "draw.s7i";
+      include "keybd.s7i";
+      include "pic32.s7i";
+      include "time.s7i";
+      include "duration.s7i";
+
+    const proc: main is func
+      local
+        var PRIMITIVE_WINDOW: hourglass is PRIMITIVE_WINDOW.value;
+      begin
+        hourglass := openSubWindow(PRIMITIVE_WINDOW.value, 1000, 1000,
+                                   length(hourglass_pic[1]),
+                                   length(hourglass_pic));
+        put(hourglass, 0, 0, createPixmap(hourglass_pic, 1, black));
+        KEYBOARD := GRAPH_KEYBOARD;
+        repeat
+          setPos(hourglass, pointerXPos(PRIMITIVE_WINDOW.value) - width(hourglass) div 2,
+                            pointerYPos(PRIMITIVE_WINDOW.value) - height(hourglass) div 2);
+          wait(30000 . MICRO_SECONDS);
+        until inputReady(KEYBOARD);
+      end func;
+
+
+14.5 Reading an image
+
+    The library "imagefile.s7i" supports PNG, GIF, JPEG, BMP, ICO,
+  PBM, PGM, PPM, TIFF, TGA, and PCX images.
+
+  The program below displays an image whose filename is provided
+  via the command line:
+
+    $ include "seed7_05.s7i";
+      include "imagefile.s7i";
+      include "draw.s7i";
+      include "keybd.s7i";
+
+    const proc: main is func
+      local
+        var PRIMITIVE_WINDOW: myImage is PRIMITIVE_WINDOW.value;
+      begin
+        if length(argv(PROGRAM)) >= 1 then
+          myImage := readImage(argv(PROGRAM)[1]);
+          if myImage <> PRIMITIVE_WINDOW.value then
+            screen(width(myImage), height(myImage));
+            put(0, 0, myImage);
+            ignore(getc(GRAPH_KEYBOARD));
+          end if;
+        end if;
+      end func;
+
+  This program uses 'readImage' to decode the image data from the
+  given file. The function checks the file for magic numbers and
+  calls the corresponding read function to read the actual image.
+  If the decoding succeeds, a window with the same size as the image is
+  opened with 'screen'. Afterwards, the image is drawn to the window
+  with 'put'. Finally the program waits until a key is pressed.
+
+  If the image data is already in a 'string', a 'striFile' must
+  be used since the 'string' parameter of 'readImage' refers to a
+  path and not to image data. In the example below, a 'string' is
+  fetched from the Internet, and an associated string file is passed
+  to 'readImage', which decodes the image data:
+
+    $ include "seed7_05.s7i";
+      include "gethttps.s7i";
+      include "strifile.s7i";
+      include "imagefile.s7i";
+      include "draw.s7i";
+      include "keybd.s7i";
+
+    const proc: main is func
+      local
+        var string: imageData is "";
+        var file: imageStream is STD_NULL;
+        var PRIMITIVE_WINDOW: myImage is PRIMITIVE_WINDOW.value;
+      begin
+        imageData := getHttps("seed7.net/images/header3.png");
+        imageStream := openStriFile(imageData);
+        myImage := readImage(imageStream);
+        if myImage <> PRIMITIVE_WINDOW.value then
+          screen(width(myImage), height(myImage));
+          put(0, 0, myImage);
+          ignore(getc(GRAPH_KEYBOARD));
+        end if;
+      end func;
+
+  Note that "seed7.net/images/header3.png" is not prefixed with
+  "https://" like in a URL, since the protocol used is specified
+  by the function name 'getHttps'. For other protocols, functions
+  like 'getHttp' and 'getFtp' are available.
+
+  The program below creates a 64x64 pixel-sized icon from a given
+  image and stores it as PNG:
+
+    $ include "seed7_05.s7i";
+      include "imagefile.s7i";
+      include "draw.s7i";
+
+    const proc: main is func
+      local
+        var PRIMITIVE_WINDOW: myImage is PRIMITIVE_WINDOW.value;
+        var PRIMITIVE_WINDOW: anIcon is PRIMITIVE_WINDOW.value;
+      begin
+        if length(argv(PROGRAM)) >= 1 then
+          myImage := readImage(argv(PROGRAM)[1]);
+          if myImage <> PRIMITIVE_WINDOW.value then
+            anIcon := getPixmap(myImage, 0, 0,
+                                width(myImage), height(myImage),
+                                64, 64, black);
+            writePng(argv(PROGRAM)[1] & "_ico.png", anIcon);
+          end if;
+        end if;
+      end func;
+
+  The function 'getPixmap' takes a rectangle from a window or
+  pixmap and scales it to the desired width and height. In the
+  example above the rectangle extends over the whole of the
+  'myImage' pixmap and it is scaled to 64x64.
+
+
+14.6 String array images
+
+    As an alternative to reading an image from a file, Seed7
+  supports string array images. Such an image is called a picture
+  and consists of an array of strings where single characters are
+  used to encode the colors of the pixels. E.g.:
+
+    const array string: hourglass_pic is [](
+      " bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb ",       # Mapping from character to color:
+      " bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb ",       # char  | color
+      "   bb XWWWWWWWWWWWWWWWWWWX bb   ",       # ------+---------------
+      "   bbXWWWWWWWWWWWWWWWWWWWWXbb   ",       # space | background color
+      "   bbWWXXXXXXXXXXXXXXXXXXWWbb   ",       #   B   | light_blue
+      "   bbWWX                XWWbb   ",       #   G   | light_green
+      "   bbWWX      YYYY      XWWbb   ",       #   L   | lavender
+      "   bbWWX     YYYYYY     XWWbb   ",       #   M   | light_magenta
+      "   bbXWWX   YYYYYYYY   XWWXbb   ",       #   O   | orange
+      "   bb XWWX YYYYYYYYYY XWWX bb   ",       #   P   | light_pink
+      "   bb  XWWYYYYYYYYYYYYWWX  bb   ",       #   R   | light_red
+      "   bb   XWWYYYYYYYYYYWWX   bb   ",       #   W   | white
+      "   bb    XWWYYYYYYYYWWX    bb   ",       #   X   | black
+      "   bb     XWWYYYYYYWWX     bb   ",       #   Y   | yellow
+      "   bb      XWWYYYYWWX      bb   ",       #   b   | brown
+      "   bb       XWWYYWWX       bb   ",       #   c   | light_cyan
+      "   bb       XWWYYWWX       bb   ",       #   d   | dark_gray
+      "   bb      XWWXYYXWWX      bb   ",       #   f   | forestgreen
+      "   bb     XWWX YY XWWX     bb   ",       #   g   | dark_green
+      "   bb    XWWX  YY  XWWX    bb   ",       #   i   | mint
+      "   bb   XWWX   YY   XWWX   bb   ",       #   l   | middle_blue
+      "   bb  XWWX    YY    XWWX  bb   ",       #   m   | dark_magenta
+      "   bb XWWX     YY     XWWX bb   ",       #   n   | dark_blue
+      "   bbXWWX     YYYY     XWWXbb   ",       #   p   | pink
+      "   bbWWX     YYYYYY     XWWbb   ",       #   r   | dark_red
+      "   bbWWX    YYYYYYYY    XWWbb   ",       #   x   | light_gray
+      "   bbWWX   YYYYYYYYYY   XWWbb   ",       #   y   | middle_gray
+      "   bbWWXXXYYYYYYYYYYYYXXXWWbb   ",       # other | black
+      "   bbXWWWWWWWWWWWWWWWWWWWWXbb   ",
+      "   bb XWWWWWWWWWWWWWWWWWWX bb   ",
+      " bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb ",
+      " bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb ");
+
+  The code above shows the definition of the picture 'hourglass_pic',
+  which is provided by the "pic32.s7i" library.
+
+  The libraries "pic32.s7i" and "pic16.s7i" contain collections of
+  pictures.
+
+   The function 'createPixmap' can be
+  used to convert pictures into pixmaps. The function 'createPixmap'
+  is defined in the library "pic_util.s7i".
+  The program below writes 'hourglass_pic' as PNG:
+
+    $ include "seed7_05.s7i";
+      include "pic32.s7i";
+      include "png.s7i";
+
+    const proc: main is func
+      local
+        var PRIMITIVE_WINDOW: pixmap is PRIMITIVE_WINDOW.value;
+      begin
+        pixmap := createPixmap(hourglass_pic, 1, black);
+        writePng("hourglass.png", pixmap);
+      end func;
+
+
+14.7 Drawing text
+
+    Below is a "hello world" program that uses a Seed7 font:
 
     $ include "seed7_05.s7i";
       include "draw.s7i";
@@ -13997,14 +15316,14 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
   Seed7 fonts are not as perfect as professional fonts. They have the
   following properties:
 
-    - They are open source.
+    - They are open-source.
     - They are implemented in Seed7.
     - No external library is needed.
     - Seed7 programs can use them always.
     - There are bitmap and vector fonts.
 
   Below is a "hello world" program which writes "hello world" at
-  clicked positions
+  clicked positions:
 
     $ include "seed7_05.s7i";
       include "draw.s7i";
@@ -14042,83 +15361,72 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
   creates a 'color' from random red, green and blue lights. The
   outer function 'color' sets the foreground color of a text.
 
-  Below is a program which draws an hourglass at the cursor position
 
-    $ include "seed7_05.s7i";
-      include "draw.s7i";
-      include "keybd.s7i";
-      include "pic32.s7i";
-      include "time.s7i";
-      include "duration.s7i";
+14.8 Pixel
 
-    const proc: main is func
+    The library "pixel.s7i" defines the type 'pixel', which uses the
+  same color encoding as the graphics library. The function 'pixel'
+  converts a 'color' to a 'pixel' and the function 'pixelToColor'
+  converts a 'pixel' to a 'color'.
+
+  There are three predefined array types with 'pixel' elements:
+
+    const type: colorLookupTable is array [0 ..] pixel;  # Used by various image formats to manage color palettes.
+    const type: pixelArray is array [1 ..] pixel;        # One dimensional array of pixels.
+    const type: pixelImage is array [1 ..] pixelArray;   # Two dimensional array of pixels.
+
+  These types are used by functions that decode image files.
+  The functions below are part of the "png.s7i" library:
+
+    const proc: fillPngImageLine8Bit (inout pixelArray: imageLine, in string: pixelData,
+        inout integer: byteIndex, in colorLookupTable: palette, in integer: width) is func
       local
-        var PRIMITIVE_WINDOW: hourglass is PRIMITIVE_WINDOW.value;
+        var integer: column is 0;
       begin
-        screen(640, 480);
-        hourglass := openSubWindow(curr_win, 1000, 1000,
-                                   length(hourglass_pic[1]),
-                                   length(hourglass_pic));
-        put(hourglass, 0, 0, createPixmap(hourglass_pic, 1, black));
-        KEYBOARD := GRAPH_KEYBOARD;
-        setCursorVisible(curr_win, FALSE);
-        repeat
-          setPos(hourglass, pointerXPos(curr_win) - width(hourglass) div 2,
-                            pointerYPos(curr_win) - height(hourglass) div 2);
-          wait(30000 . MICRO_SECONDS);
-        until inputReady(KEYBOARD);
+        incr(byteIndex);  # Skip byte with filterType
+        for column range 1 to width do
+          imageLine[column] := palette[ord(pixelData[byteIndex])];
+          incr(byteIndex);
+        end for;
       end func;
 
-  The variable 'hourglass' is of type 'PRIMITIVE_WINDOW'. A variable of
-  this type can hold a window (which is on screen) or a pixmap (which is
-  off-screen). The function 'openSubWindow' creates a sub window inside
-  the parent window 'curr_win'. The window 'curr_win' has a title bar.
-  The window created by 'openSubWindow' does not have a title bar or a
-  border. The function 'createPixmap' is used to create the pixmap of an
-  hourglass by using a pattern from the library "pic32.s7i". The function
-  'setCursorVisible' disables the visibility of the mouse cursor in
-  'curr_win'. The functions 'pointerXPos' and 'pointerYPos' return the
-  current X and Y coordinates of the mouse cursor. The function 'setPos'
-  is used to position the 'hourglass' to the cursor position (minus half
-  of the width and height of the hourglass).
+    const proc: fillPngImage8Bit (inout pixelImage: image, in string: pixelData,
+        in colorLookupTable: palette, in integer: height, in integer: width) is func
+      local
+        var integer: line is 0;
+        var integer: byteIndex is 1;
+      begin
+        for line range 1 to height do
+          fillPngImageLine8Bit(image[line], pixelData, byteIndex, palette, width);
+        end for;
+      end func;
 
-  Besides other image formats Seed7 supports "poor man's images" where an
-  array of strings is used to represent an image. E.g.:
+  Before calling 'fillPngImage8Bit' the 'image' and the 'palette'
+  need to be initialized. After 'fillPngImage8Bit' has been called
+  the function 'getPixmap' can be used to convert the 'image' to a
+  pixmap. The example below, which calls 'fillPngImage8Bit' and
+  'getPixmap', is inspired by the way the "png.s7i" library processes
+  images:
 
-    const array string: hourglass_pic is [](
-      " bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb ",       # Mapping from character to color:
-      " bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb ",       # char  | color
-      "   bb XWWWWWWWWWWWWWWWWWWX bb   ",       # ------+---------------
-      "   bbXWWWWWWWWWWWWWWWWWWWWXbb   ",       # space | background color
-      "   bbWWXXXXXXXXXXXXXXXXXXWWbb   ",       #   B   | light_blue
-      "   bbWWX                XWWbb   ",       #   G   | light_green
-      "   bbWWX      YYYY      XWWbb   ",       #   L   | lavender
-      "   bbWWX     YYYYYY     XWWbb   ",       #   M   | light_magenta
-      "   bbXWWX   YYYYYYYY   XWWXbb   ",       #   O   | orange
-      "   bb XWWX YYYYYYYYYY XWWX bb   ",       #   P   | light_pink
-      "   bb  XWWYYYYYYYYYYYYWWX  bb   ",       #   R   | light_red
-      "   bb   XWWYYYYYYYYYYWWX   bb   ",       #   W   | white
-      "   bb    XWWYYYYYYYYWWX    bb   ",       #   X   | black
-      "   bb     XWWYYYYYYWWX     bb   ",       #   Y   | yellow
-      "   bb      XWWYYYYWWX      bb   ",       #   b   | brown
-      "   bb       XWWYYWWX       bb   ",       #   c   | light_cyan
-      "   bb       XWWYYWWX       bb   ",       #   d   | dark_gray
-      "   bb      XWWXYYXWWX      bb   ",       #   f   | forestgreen
-      "   bb     XWWX YY XWWX     bb   ",       #   g   | dark_green
-      "   bb    XWWX  YY  XWWX    bb   ",       #   i   | mint
-      "   bb   XWWX   YY   XWWX   bb   ",       #   l   | middle_blue
-      "   bb  XWWX    YY    XWWX  bb   ",       #   m   | dark_magenta
-      "   bb XWWX     YY     XWWX bb   ",       #   n   | dark_blue
-      "   bbXWWX     YYYY     XWWXbb   ",       #   p   | pink
-      "   bbWWX     YYYYYY     XWWbb   ",       #   r   | dark_red
-      "   bbWWX    YYYYYYYY    XWWbb   ",       #   x   | light_gray
-      "   bbWWX   YYYYYYYYYY   XWWbb   ",       #   y   | middle_gray
-      "   bbWWXXXYYYYYYYYYYYYXXXWWbb   ",       # other | black
-      "   bbXWWWWWWWWWWWWWWWWWWWWXbb   ",
-      "   bb XWWWWWWWWWWWWWWWWWWX bb   ",
-      " bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb ",
-      " bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb ");
-
+    const proc: ... is func
+      local
+        var integer: height is 0;
+        var integer: width is 0;
+        var integer: paletteSize is 0;
+        var string: pixelData is "";
+        var pixelImage: image is pixelImage.value;
+        var colorLookupTable: palette is colorLookupTable.value;
+        var PRIMITIVE_WINDOW: pixmap is PRIMITIVE_WINDOW.value;
+      begin
+        ... Assign values to height, width, paletteSize and pixelData
+        image := pixelImage[.. height] times
+                 pixelArray[.. width] times pixel.value;
+        palette := colorLookupTable[.. paletteSize] times pixel.value;
+        ... Fill contents of the palette
+        fillPngImage8Bit(image, pixelData, palette, height, width);
+        pixmap := getPixmap(image);
+        ... Use pixmap
+      end func;
 
 
 
@@ -14461,8 +15769,10 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     ARR_APPEND          arr_append          arrAppend
     ARR_ARRLIT          arr_arrlit          arrArrlit
     ARR_ARRLIT2         arr_arrlit2         arrArrlit2
+    ARR_ARRLIT3         arr_arrlit3         arrArrlit3
     ARR_BASELIT         arr_baselit         arrBaselit
     ARR_BASELIT2        arr_baselit2        arrBaselit2
+    ARR_BASELIT3        arr_baselit3        arrBaselit3
     ARR_CAT             arr_cat             arrCat
     ARR_CONV            arr_conv            (noop)
     ARR_CPY             arr_cpy             cpy_ ...
@@ -15000,6 +16310,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     INT_BYTES_LE_2_UINT int_bytes_le_2_uint intBytesLe2UInt
     INT_BYTES_LE_SIGNED int_bytes_le_signed intBytesLe
     INT_BYTES_LE_UNSIGNED int_bytes_le_unsigned intBytesLe
+    INT_CEIL_DIV        int_ceil_div        a>0&&b>0 ? (a-1)/b+1 : a<0&&b<0 ? (a+1)/b+1 : a/b
     INT_CMP             int_cmp             intCmp
     INT_CPY             int_cpy             = or valueCpy
     INT_CREATE          int_create          = or valueCreate
@@ -15286,13 +16597,11 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     RFL_ELEMCPY         rfl_elemcpy         rflElemcpy
     RFL_EMPTY           rfl_empty
     RFL_EQ              rfl_eq              rflEq
-    RFL_EXCL            rfl_excl
     RFL_EXPR            rfl_expr
     RFL_FOR             rfl_for             for
     RFL_FOR_UNTIL       rfl_for_until       for
     RFL_HEAD            rfl_head            rflHead
     RFL_IDX             rfl_idx             rflIdx
-    RFL_INCL            rfl_incl            rflIncl
     RFL_IPOS            rfl_ipos            rflIpos
     RFL_LNG             rfl_lng             rflLng
     RFL_MKLIST          rfl_mklist          rflMklist
@@ -15373,6 +16682,7 @@ This way a program can also receive KEY_CLOSE and KEY_RESIZE:
     SET_SCONV1          set_sconv1          setSConv
     SET_SCONV3          set_sconv3          setSConv
     SET_SYMDIFF         set_symdiff         setSymdiff
+    SET_SYMDIFF_ASSIGN  set_symdiff_assign  setSymdiffAssign
     SET_UNION           set_union           setUnion
     SET_UNION_ASSIGN    set_union_assign    setUnionAssign
     SET_VALUE           set_value           setValue
