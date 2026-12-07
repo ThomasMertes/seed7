@@ -1586,8 +1586,8 @@ winType drwGetPixmap (const_winType sourceWindow, intType left, intType upper,
       pixmap->width = (unsigned int) width;
       pixmap->height = (unsigned int) height;
       if (left < 0 || upper < 0 ||
-          left + width >= to_width(sourceWindow) ||
-          upper + height >= to_height(sourceWindow)) {
+          left + width > to_width(sourceWindow) ||
+          upper + height > to_height(sourceWindow)) {
         drwClear((winType) pixmap, (intType) myforeground);
       } /* if */
       if (to_backup(sourceWindow) != 0) {

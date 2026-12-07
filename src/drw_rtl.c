@@ -315,8 +315,8 @@ intType drwGetImagePixel (const_bstriType image, intType width,
     logFunction(printf("drwGetImagePixel(" FMT_U_MEM ", " FMT_D ", "
                        FMT_D ", " FMT_D ", " FMT_D ")\n",
                        (memSizeType) image, width, height, x, y););
-    if (unlikely(width  < 0 || x < 0 || x >= width ||
-                 height < 0 || y < 0 || y >= height ||
+    if (unlikely(width  <= 0 || x < 0 || x >= width ||
+                 height <= 0 || y < 0 || y >= height ||
                  (uintType) height >
                  MAX_MEMSIZETYPE / sizeof(int32Type) / (uintType) width)) {
       raise_error(RANGE_ERROR);
