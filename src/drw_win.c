@@ -1775,7 +1775,7 @@ winType drwOpen (intType xPos, intType yPos,
                               striAsUnquotedCStri(windowName),
                               (uint32Type) GetLastError()););
               FREE_RECORD2(newWindow, win_winRecord,
-                           count.win, count.win_bytes)
+                           count.win, count.win_bytes);
               raise_error(GRAPHIC_ERROR);
               newWindow = NULL;
             } else {
@@ -1886,7 +1886,7 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
                             xPos, yPos, width, height,
                             (uint32Type) GetLastError()););
             FREE_RECORD2(newWindow, win_winRecord,
-                         count.win, count.win_bytes)
+                         count.win, count.win_bytes);
             raise_error(GRAPHIC_ERROR);
             newWindow = NULL;
           } else {
