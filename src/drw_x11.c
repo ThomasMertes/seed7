@@ -42,6 +42,7 @@
 #include "math.h"
 #include "float.h"
 #include "limits.h"
+#include "unistd.h"
 
 #undef WITH_XSHAPE_EXTENSION
 
@@ -1025,6 +1026,83 @@ void drwPFArcPieSlice (const_winType actual_window, intType x, intType y,
 
 
 
+static unsigned long *getFrameExtents (Window window)
+
+  {
+    Atom prop;
+    Atom actual_type;
+    int actual_format;
+    unsigned long nitems, bytes_after;
+    unsigned char *data = NULL;
+    unsigned int retries;
+    unsigned long *extents;
+
+  /* getFrameExtents */
+    logFunction(printf("getFrameExtents(%lu)\n", window);)
+    prop = XInternAtom(mydisplay, "_NET_FRAME_EXTENTS", True);
+    if (unlikely(prop == None)) {
+      raise_error(GRAPHIC_ERROR);
+      extents = NULL;
+    } else {
+      retries = 50;
+      do {
+        if (unlikely(XGetWindowProperty(mydisplay, window, prop,
+                                        0, 4, False, XA_CARDINAL,
+                                        &actual_type, &actual_format,
+                                        &nitems, &bytes_after,
+                                        &data) != Success)) {
+          raise_error(GRAPHIC_ERROR);
+          return NULL;
+        } else if (data == NULL) {
+          usleep(2000); /* 2 ms */
+          retries--;
+        } /* if */
+      } while (data == NULL && retries != 0);
+      if (unlikely(data == NULL)) {
+        raise_error(GRAPHIC_ERROR);
+        extents = NULL;
+      } else if (unlikely(nitems != 4 || actual_format != 32)) {
+        XFree(data);
+        raise_error(GRAPHIC_ERROR);
+        extents = NULL;
+      } else {
+        extents = (unsigned long *) data;
+      } /* if */
+    } /* if */
+    return extents;
+  } /* getFrameExtents */
+
+
+
+static rtlArrayType getBorderFromFrameExtents (Window window)
+
+  {
+    unsigned long *extents;
+    rtlArrayType border;
+
+  /* getBorderFromFrameExtents */
+    logFunction(printf("getFrameExtents(%lu)\n", window);)
+    extents = getFrameExtents(window);
+    if (likely(extents != NULL)) {
+      if (unlikely(!ALLOC_RTL_ARRAY(border, 4))) {
+        XFree(extents);
+        raise_error(MEMORY_ERROR);
+        border = NULL;
+      } else {
+        border->min_position = 1;
+        border->max_position = 4;
+        border->arr[0].value.intValue = (intType) extents[2];
+        border->arr[1].value.intValue = (intType) extents[1];
+        border->arr[2].value.intValue = (intType) extents[3];
+        border->arr[3].value.intValue = (intType) extents[0];
+        XFree(extents);
+      } /* if */
+    } /* if */
+    return border;
+  } /* getBorderFromFrameExtents */
+
+
+
 /**
  *  Determine the border widths of a window in pixels.
  *  These are the widths of the window decorations in the succession
@@ -1035,6 +1113,7 @@ rtlArrayType drwBorder (const_winType actual_window)
 
   {
     Window window;
+    Window parent;
     Window root;
     int x, y;
     unsigned int width, height;
@@ -1059,32 +1138,37 @@ rtlArrayType drwBorder (const_winType actual_window)
         raise_error(GRAPHIC_ERROR);
         border = NULL;
       } else {
-        window = getWindowParent(window);
-        width = 0;
-        height = 0;
-        leftBorder = 0;
-        topBorder = 0;
-        while (window != root && window != 0) {
-          leftBorder += x;
-          topBorder += y;
-          if (unlikely(XGetGeometry(mydisplay, window, &root,
-                       &x, &y, &width, &height, &border_width, &depth) == 0)) {
-            raise_error(GRAPHIC_ERROR);
-            return NULL;
-          } else {
-            window = getWindowParent(window);
-          } /* if */
-        } /* while */
-        if (unlikely(!ALLOC_RTL_ARRAY(border, 4))) {
-          raise_error(MEMORY_ERROR);
-          border = NULL;
+        parent = getWindowParent(window);
+        if (parent == root || parent == 0) {
+          border = getBorderFromFrameExtents(window);
         } else {
-          border->min_position = 1;
-          border->max_position = 4;
-          border->arr[0].value.intValue = (intType) topBorder;
-          border->arr[1].value.intValue = (intType) ((int) (width - innerWidth) - leftBorder);
-          border->arr[2].value.intValue = (intType) ((int) (height - innerHeight) - topBorder);
-          border->arr[3].value.intValue = (intType) leftBorder;
+          window = parent;
+          width = 0;
+          height = 0;
+          leftBorder = 0;
+          topBorder = 0;
+          do {
+            leftBorder += x;
+            topBorder += y;
+            if (unlikely(XGetGeometry(mydisplay, window, &root,
+                         &x, &y, &width, &height, &border_width, &depth) == 0)) {
+              raise_error(GRAPHIC_ERROR);
+              return NULL;
+            } else {
+              window = getWindowParent(window);
+            } /* if */
+          } while (window != root && window != 0);
+          if (unlikely(!ALLOC_RTL_ARRAY(border, 4))) {
+            raise_error(MEMORY_ERROR);
+            border = NULL;
+          } else {
+            border->min_position = 1;
+            border->max_position = 4;
+            border->arr[0].value.intValue = (intType) topBorder;
+            border->arr[1].value.intValue = (intType) ((int) (width - innerWidth) - leftBorder);
+            border->arr[2].value.intValue = (intType) ((int) (height - innerHeight) - topBorder);
+            border->arr[3].value.intValue = (intType) leftBorder;
+          } /* if */
         } /* if */
       } /* if */
     } else if (unlikely(XGetGeometry(mydisplay, window, &root,
@@ -3277,11 +3361,13 @@ intType drwXPos (const_winType actual_window)
 
   {
     Window window;
+    Window parent;
     Window root;
     int y;
     unsigned int width, height;
     unsigned int border_width;
     unsigned int depth;
+    unsigned long *extents;
     int xPos;
 
   /* drwXPos */
@@ -3294,16 +3380,32 @@ intType drwXPos (const_winType actual_window)
       raise_error(RANGE_ERROR);
       xPos = 0;
     } else if (is_managed(actual_window)) {
-      do {
-        if (unlikely(XGetGeometry(mydisplay, window, &root, &xPos, &y,
-                     &width, &height, &border_width, &depth) == 0)) {
-          raise_error(GRAPHIC_ERROR);
-          window = 0;
-          xPos = 0;
+      if (unlikely(XGetGeometry(mydisplay, window, &root, &xPos, &y,
+                   &width, &height, &border_width, &depth) == 0)) {
+        raise_error(GRAPHIC_ERROR);
+        xPos = 0;
+      } else {
+        parent = getWindowParent(window);
+        if (parent == root || parent == 0) {
+          extents = getFrameExtents(window);
+          if (likely(extents != NULL)) {
+            xPos -= (int) extents[0]; /* Left border */
+            XFree(extents);
+          } /* if */
         } else {
-          window = getWindowParent(window);
+          window = parent;
+          do {
+            if (unlikely(XGetGeometry(mydisplay, window, &root, &xPos, &y,
+                         &width, &height, &border_width, &depth) == 0)) {
+              raise_error(GRAPHIC_ERROR);
+              window = 0;
+              xPos = 0;
+            } else {
+              window = getWindowParent(window);
+            } /* if */
+          } while (window != root && window != 0);
         } /* if */
-      } while (window != root && window != 0);
+      } /* if */
     } else if (unlikely(XGetGeometry(mydisplay, window, &root, &xPos, &y,
                         &width, &height, &border_width, &depth) == 0)) {
       raise_error(GRAPHIC_ERROR);
@@ -3329,11 +3431,13 @@ intType drwYPos (const_winType actual_window)
 
   {
     Window window;
+    Window parent;
     Window root;
     int x;
     unsigned int width, height;
     unsigned int border_width;
     unsigned int depth;
+    unsigned long *extents;
     int yPos;
 
   /* drwYPos */
@@ -3346,16 +3450,32 @@ intType drwYPos (const_winType actual_window)
       raise_error(RANGE_ERROR);
       yPos = 0;
     } else if (is_managed(actual_window)) {
-      do {
-        if (unlikely(XGetGeometry(mydisplay, window, &root, &x, &yPos,
-                     &width, &height, &border_width, &depth) == 0)) {
-          raise_error(GRAPHIC_ERROR);
-          window = 0;
-          yPos = 0;
+      if (unlikely(XGetGeometry(mydisplay, window, &root, &x, &yPos,
+                   &width, &height, &border_width, &depth) == 0)) {
+        raise_error(GRAPHIC_ERROR);
+        yPos = 0;
+      } else {
+        parent = getWindowParent(window);
+        if (parent == root || parent == 0) {
+          extents = getFrameExtents(window);
+          if (likely(extents != NULL)) {
+            yPos -= (int) extents[2]; /* Top border */
+            XFree(extents);
+          } /* if */
         } else {
-          window = getWindowParent(window);
+          window = parent;
+          do {
+            if (unlikely(XGetGeometry(mydisplay, window, &root, &x, &yPos,
+                         &width, &height, &border_width, &depth) == 0)) {
+              raise_error(GRAPHIC_ERROR);
+              window = 0;
+              yPos = 0;
+            } else {
+              window = getWindowParent(window);
+            } /* if */
+          } while (window != root && window != 0);
         } /* if */
-      } while (window != root && window != 0);
+      } /* if */
     } else if (unlikely(XGetGeometry(mydisplay, window, &root, &x, &yPos,
                         &width, &height, &border_width, &depth) == 0)) {
       raise_error(GRAPHIC_ERROR);
