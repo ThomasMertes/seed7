@@ -479,7 +479,6 @@ extern int XConfigureWindow (Display *display, Window window,
                        ", 0x%lx, " FMT_U_MEM ")\n",
                        (memSizeType) display, window, valuemask,
                        (memSizeType) values););
-    assert_ptr_not_null(ptr_XCloseDisplay, 0);
     funcResult = ptr_XConfigureWindow(display, window, valuemask, values);
     logFunction(printf("XConfigureWindow --> %d\n", funcResult););
     return funcResult;
