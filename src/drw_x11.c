@@ -1050,7 +1050,7 @@ static unsigned long *getFrameExtents (Window window)
                                         0, 4, False, XA_CARDINAL,
                                         &actual_type, &actual_format,
                                         &nitems, &bytes_after,
-                                        &data) != Success)) {
+                                        &data) != 0)) {
           raise_error(GRAPHIC_ERROR);
           return NULL;
         } else if (data == NULL) {

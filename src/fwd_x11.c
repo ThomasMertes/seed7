@@ -90,6 +90,7 @@ FPTR_DECL tp_XBlackPixel             ptr_XBlackPixel = NULL;
 FPTR_DECL tp_XChangeProperty         ptr_XChangeProperty = NULL;
 FPTR_DECL tp_XChangeWindowAttributes ptr_XChangeWindowAttributes = NULL;
 FPTR_DECL tp_XCloseDisplay           ptr_XCloseDisplay = NULL;
+FPTR_DECL tp_XConfigureWindow        ptr_XConfigureWindow = NULL;
 FPTR_DECL tp_XConvertSelection       ptr_XConvertSelection = NULL;
 FPTR_DECL tp_XCopyArea               ptr_XCopyArea = NULL;
 FPTR_DECL tp_XCopyPlane              ptr_XCopyPlane = NULL;
@@ -191,6 +192,7 @@ static boolType setupX11Dll (const char *dllName)
             (ptr_XChangeProperty         = (tp_XChangeProperty)         dllFunc(x11Dll, "XChangeProperty"))         == NULL ||
             (ptr_XChangeWindowAttributes = (tp_XChangeWindowAttributes) dllFunc(x11Dll, "XChangeWindowAttributes")) == NULL ||
             (ptr_XCloseDisplay           = (tp_XCloseDisplay)           dllFunc(x11Dll, "XCloseDisplay"))           == NULL ||
+            (ptr_XConfigureWindow        = (tp_XConfigureWindow)        dllFunc(x11Dll, "XConfigureWindow"))        == NULL ||
             (ptr_XConvertSelection       = (tp_XConvertSelection)       dllFunc(x11Dll, "XConvertSelection"))       == NULL ||
             (ptr_XCopyArea               = (tp_XCopyArea)               dllFunc(x11Dll, "XCopyArea"))               == NULL ||
             (ptr_XCopyPlane              = (tp_XCopyPlane)              dllFunc(x11Dll, "XCopyPlane"))              == NULL ||
@@ -463,6 +465,25 @@ int XCloseDisplay (Display *display)
     logFunction(printf("XCloseDisplay --> %d\n", funcResult););
     return funcResult;
   } /* XCloseDisplay */
+
+
+
+extern int XConfigureWindow (Display *display, Window window,
+                             unsigned int valuemask, XWindowChanges *values)
+
+  {
+    int funcResult;
+
+  /* XConfigureWindow */
+    logFunction(printf("XConfigureWindow(" FMT_U_MEM ", " FMT_U_XID
+                       ", 0x%lx, " FMT_U_MEM ")\n",
+                       (memSizeType) display, window, valuemask,
+                       (memSizeType) values););
+    assert_ptr_not_null(ptr_XCloseDisplay, 0);
+    funcResult = ptr_XConfigureWindow(display, window, valuemask, values);
+    logFunction(printf("XConfigureWindow --> %d\n", funcResult););
+    return funcResult;
+  } /* XConfigureWindow */
 
 
 

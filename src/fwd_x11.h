@@ -50,6 +50,10 @@ typedef int (*tp_XChangeWindowAttributes) (Display *display, Window window,
                                            unsigned long valuemask,
                                            XSetWindowAttributes *attributes);
 typedef int (*tp_XCloseDisplay) (Display *display);
+typedef int (*tp_XConfigureWindow) (Display *display,
+                                    Window window,
+                                    unsigned int valuemask,
+                                    XWindowChanges *values);
 typedef int (*tp_XConvertSelection) (Display *display, Atom selection, Atom target,
                                      Atom property, Window requestor, Time time);
 typedef int (*tp_XCopyArea) (Display *display, Drawable src, Drawable dest, GC gc,
@@ -223,6 +227,7 @@ extern tp_XBlackPixel             ptr_XBlackPixel;
 extern tp_XChangeProperty         ptr_XChangeProperty;
 extern tp_XChangeWindowAttributes ptr_XChangeWindowAttributes;
 extern tp_XCloseDisplay           ptr_XCloseDisplay;
+extern tp_XConfigureWindow        ptr_XConfigureWindow;
 extern tp_XConvertSelection       ptr_XConvertSelection;
 extern tp_XCopyArea               ptr_XCopyArea;
 extern tp_XCopyPlane              ptr_XCopyPlane;
@@ -312,6 +317,7 @@ extern tp_XRenderSetPictureTransform ptr_XRenderSetPictureTransform;
 #define XChangeProperty         ptr_XChangeProperty
 #define XChangeWindowAttributes ptr_XChangeWindowAttributes
 #define XCloseDisplay           ptr_XCloseDisplay
+#define XConfigureWindow        ptr_XConfigureWindow
 #define XConvertSelection       ptr_XConvertSelection
 #define XCopyArea               ptr_XCopyArea
 #define XCopyPlane              ptr_XCopyPlane

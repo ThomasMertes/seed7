@@ -58,6 +58,16 @@ extern "C" {
 #define WhenMapped  1
 #define Always      2
 
+#define IsUnmapped    0
+#define IsUnviewable  1
+#define IsViewable    2
+
+#define Above     0
+#define Below     1
+#define TopIf     2
+#define BottomIf  3
+#define Opposite  4
+
 #define PropModeReplace  0
 
 #define XYBitmap  0
@@ -113,6 +123,8 @@ extern "C" {
 #define JoinRound       1
 #define JoinBevel       2
 
+#define InputOutput	1
+
 #define CWBackPixmap           1L
 #define CWBackPixel            2L
 #define CWBorderPixmap         4L
@@ -128,6 +140,9 @@ extern "C" {
 #define CWDontPropagate     4096L
 #define CWColormap          8192L
 #define CWCursor           16384L
+
+#define CWSibling	      32L
+#define CWStackMode	      64L
 
 #define USPosition     1L
 #define USSize         2L
@@ -362,7 +377,6 @@ extern "C" {
 #define XK_9                 0x0039
 
 typedef struct { int dummy; } Display;
-typedef struct { int dummy; } Screen;
 typedef struct { int dummy; } XExtData;
 typedef struct { int dummy; } XGCValues;
 typedef struct { int dummy; } XImage;
@@ -398,6 +412,14 @@ typedef struct {
   } XChar2b;
 
 typedef struct {
+    int x, y;
+    int width, height;
+    int border_width;
+    Window sibling;
+    int stack_mode;
+  } XWindowChanges;
+
+typedef struct {
     unsigned long pixel;
     unsigned short red, green, blue;
     char flags;
@@ -416,6 +438,34 @@ typedef struct {
     int bits_per_rgb;
     int map_entries;
   } Visual;
+
+typedef struct {
+    int depth;
+    int nvisuals;
+    Visual *visuals;
+  } Depth;
+
+struct _XDisplay;
+
+typedef struct {
+    XExtData *ext_data;
+    struct _XDisplay *display;
+    Window root;
+    int width, height;
+    int mwidth, mheight;
+    int ndepths;
+    Depth *depths;
+    int root_depth;
+    Visual *root_visual;
+    GC default_gc;
+    Colormap cmap;
+    unsigned long white_pixel;
+    unsigned long black_pixel;
+    int max_maps, min_maps;
+    int backing_store;
+    Bool save_unders;
+    long root_input_mask;
+  } Screen;
 
 typedef struct {
     long flags;
@@ -645,7 +695,8 @@ typedef struct {
 typedef int (*XErrorHandler) (Display *display,
                               XErrorEvent *error_event);
 
-#define XA_ATOM ((Atom) 4)
+#define XA_ATOM     ((Atom) 4)
+#define XA_CARDINAL ((Atom) 6)
 
 
 #define BlackPixel(dpy, scr)      XBlackPixel(dpy, scr)
@@ -657,6 +708,8 @@ typedef int (*XErrorHandler) (Display *display,
 #define ScreenOfDisplay(dpy, scr) XScreenOfDisplay(dpy, scr)
 #define WhitePixel(dpy, scr)      XWhitePixel(dpy, scr)
 
+#define DisplayWidth(dpy, scr)    (ScreenOfDisplay(dpy,scr)->width)
+#define DisplayHeight(dpy, scr)   (ScreenOfDisplay(dpy,scr)->height)
 
 #if FORWARD_X11_CALLS && defined FORWARD_X11_FUNCTION_POINTERS
 
@@ -689,6 +742,10 @@ extern int XChangeWindowAttributes (Display *display,
                                     unsigned long valuemask,
                                     XSetWindowAttributes *attributes);
 extern int XCloseDisplay (Display *display);
+extern int XConfigureWindow (Display *display,
+                             Window window,
+                             unsigned int valuemask,
+                             XWindowChanges *values);
 extern int XConvertSelection (Display *display,
                               Atom selection,
                               Atom target,
