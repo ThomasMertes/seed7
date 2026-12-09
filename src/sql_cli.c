@@ -1,7 +1,7 @@
 /********************************************************************/
 /*                                                                  */
 /*  sql_cli.c     Database access functions for ODBC/CLI interface. */
-/*  Copyright (C) 1989 - 2026  Thomas Mertes                        */
+/*  Copyright (C) 2014, 2015, 2017 - 2026  Thomas Mertes            */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -24,7 +24,7 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/sql_cli.c                                       */
-/*  Changes: 2014, 2015, 2017 - 2020, 2022  Thomas Mertes           */
+/*  Changes: 2014, 2015, 2017 - 2026  Thomas Mertes                 */
 /*  Content: Database access functions for ODBC/CLI interface.      */
 /*                                                                  */
 /********************************************************************/

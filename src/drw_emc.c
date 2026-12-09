@@ -2857,8 +2857,7 @@ void drwSetPos (const_winType actual_window, intType xPos, intType yPos)
         successInfo = EM_ASM_INT({
           if (typeof window !== "undefined" && typeof mapIdToWindow[$0] !== "undefined") {
             let windowObject = mapIdToWindow[$0];
-            windowObject.screenX = $1;
-            windowObject.screenY = $2;
+            windowObject.moveTo($1, $2);
             return 0;
           } else {
             return 1;

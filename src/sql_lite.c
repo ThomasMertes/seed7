@@ -1,7 +1,7 @@
 /********************************************************************/
 /*                                                                  */
 /*  sql_lite.c    Database access functions for SQLite.             */
-/*  Copyright (C) 1989 - 2020  Thomas Mertes                        */
+/*  Copyright (C) 2014, 2015, 2017 - 2026  Thomas Mertes            */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -24,7 +24,7 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/sql_lite.c                                      */
-/*  Changes: 2013, 2014, 2015, 2017 - 2020  Thomas Mertes           */
+/*  Changes: 2013, 2014, 2015, 2017 - 2026  Thomas Mertes           */
 /*  Content: Database access functions for SQLite.                  */
 /*                                                                  */
 /********************************************************************/

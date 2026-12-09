@@ -1,7 +1,7 @@
 /********************************************************************/
 /*                                                                  */
 /*  sql_ifx.c     Database access functions for Informix.           */
-/*  Copyright (C) 1989 - 2022  Thomas Mertes                        */
+/*  Copyright (C) 2022, 2025, 2026  Thomas Mertes                   */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -24,7 +24,7 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/sql_ifx.c                                       */
-/*  Changes: 2022  Thomas Mertes                                    */
+/*  Changes: 2022, 2025, 2026  Thomas Mertes                        */
 /*  Content: Database access functions for Informix.                */
 /*                                                                  */
 /********************************************************************/

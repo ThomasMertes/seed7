@@ -1,7 +1,7 @@
 /********************************************************************/
 /*                                                                  */
 /*  sql_srv.c    Database access functions for MS SQL-Server.       */
-/*  Copyright (C) 1989 - 2020  Thomas Mertes                        */
+/*  Copyright (C) 2019, 2020, 2022, 2025, 2026  Thomas Mertes       */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -24,7 +24,7 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/sql_srv.c                                       */
-/*  Changes: 2019, 2020  Thomas Mertes                              */
+/*  Changes: 2019, 2020, 2022, 2025, 2026  Thomas Mertes            */
 /*  Content: Database access functions for MS SQL-Server.           */
 /*                                                                  */
 /********************************************************************/

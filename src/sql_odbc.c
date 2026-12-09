@@ -1,7 +1,8 @@
 /********************************************************************/
 /*                                                                  */
 /*  sql_odbc.c    Database access functions for the ODBC interface. */
-/*  Copyright (C) 1989 - 2019  Thomas Mertes                        */
+/*  Copyright (C) 2014, 2015, 2017 - 2019, 2022  Thomas Mertes      */
+/*  Copyright (C) 2024 - 2026  Thomas Mertes                        */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -24,7 +25,8 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/sql_odbc.c                                      */
-/*  Changes: 2014, 2015, 2017 - 2019  Thomas Mertes                 */
+/*  Changes: 2014, 2015, 2017 - 2019, 2022  Thomas Mertes           */
+/*           2024 - 2026  Thomas Mertes                             */
 /*  Content: Database access functions for the ODBC interface.      */
 /*                                                                  */
 /********************************************************************/
