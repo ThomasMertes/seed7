@@ -1,8 +1,7 @@
 /********************************************************************/
 /*                                                                  */
 /*  drw_win.c     Graphic access using the windows capabilities.    */
-/*  Copyright (C) 1989 - 2006, 2009 - 2017  Thomas Mertes           */
-/*                2019 - 2024  Thomas Mertes                        */
+/*  Copyright (C) 2006, 2009 - 2017, 2019 - 2026  Thomas Mertes     */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -25,7 +24,7 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/drw_win.c                                       */
-/*  Changes: 2005 - 2007, 2013 - 2017, 2019 - 2021  Thomas Mertes   */
+/*  Changes: 2005 - 2007, 2013 - 2017, 2019 - 2026  Thomas Mertes   */
 /*  Content: Graphic access using the windows capabilities.         */
 /*                                                                  */
 /********************************************************************/

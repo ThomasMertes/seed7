@@ -1,7 +1,7 @@
 /********************************************************************/
 /*                                                                  */
 /*  gkb_emc.c     Keyboard and mouse access using the browser.      */
-/*  Copyright (C) 2023  Thomas Mertes                               */
+/*  Copyright (C) 2020 - 2026  Thomas Mertes                        */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -24,7 +24,7 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/gkb_emc.c                                       */
-/*  Changes: 2023  Thomas Mertes                                    */
+/*  Changes: 2020 - 2026  Thomas Mertes                             */
 /*  Content: Keyboard and mouse access using the browser.           */
 /*                                                                  */
 /********************************************************************/

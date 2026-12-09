@@ -1,7 +1,7 @@
 /********************************************************************/
 /*                                                                  */
 /*  fwd_x11.h     Forward X11 calls to a shared X11 library.        */
-/*  Copyright (C) 1989 - 2021  Thomas Mertes                        */
+/*  Copyright (C) 2019 - 2026  Thomas Mertes                        */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -24,7 +24,7 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/fwd_x11.h                                       */
-/*  Changes: 2019 - 2021  Thomas Mertes                             */
+/*  Changes: 2019 - 2026  Thomas Mertes                             */
 /*  Content: Forward X11 calls to a shared X11 library.             */
 /*                                                                  */
 /********************************************************************/

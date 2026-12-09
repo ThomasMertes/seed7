@@ -1,8 +1,8 @@
 /********************************************************************/
 /*                                                                  */
 /*  gkb_win.c     Keyboard and mouse access for windows.            */
-/*  Copyright (C) 1989 - 2013, 2015, 2016, 2018  Thomas Mertes      */
-/*  Copyright (C) 2020, 2021  Thomas Mertes                         */
+/*  Copyright (C) 2006, 2009 - 2013, 2015, 2016  Thomas Mertes      */
+/*  Copyright (C) 2018, 2020 - 2026  Thomas Mertes                  */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -25,7 +25,8 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/gkb_x11.c                                       */
-/*  Changes: 2005 - 2007, 2013  Thomas Mertes                       */
+/*  Changes: 2005 - 2007, 2013, 2015, 2016, 2018  Thomas Mertes     */
+/*           2020 - 2026  Thomas Mertes                             */
 /*  Content: Keyboard and mouse access for windows.                 */
 /*                                                                  */
 /********************************************************************/
