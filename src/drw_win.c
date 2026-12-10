@@ -1410,9 +1410,10 @@ winType drwGetPixmap (const_winType sourceWindow, intType left, intType upper,
                        ", " FMT_D ", " FMT_D ")\n",
                        (memSizeType) sourceWindow, left, upper,
                        width, height););
-    if (unlikely(!inIntRange(left) || !inIntRange(upper) ||
-                 width < 1 || width > INT_MAX ||
-                 height < 1 || height > INT_MAX)) {
+    if (unlikely(width < 1 || width > INT_MAX ||
+                 height < 1 || height > INT_MAX ||
+                 left < INT_MIN || left > INT_MAX - width ||
+                 upper < INT_MIN || upper > INT_MAX - height)) {
       logError(printf("drwGetPixmap(" FMT_U_MEM ", " FMT_D ", " FMT_D
                       ", " FMT_D ", " FMT_D "): Raises RANGE_ERROR\n",
                       (memSizeType) sourceWindow, left, upper,
