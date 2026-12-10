@@ -2017,6 +2017,11 @@ winType drwOpen (intType xPos, intType yPos,
             let windowTitle = Module.UTF8ToString($5);
             let firstWindowOpen = $6;
             let leftTopZero = 0;
+            // A page can stay in its document tab, to avoid that a popup hides
+            // the page which runs the program and its timers are throttled.
+            if (firstWindowOpen && typeof seed7InPage !== "undefined" && seed7InPage) {
+              return 4;
+            }
             if (left === 0 && top === 0) {
               left = 1;
               top = 1;
