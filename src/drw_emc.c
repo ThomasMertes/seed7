@@ -2986,7 +2986,9 @@ void drwSetSize (winType actual_window, intType width, intType height)
       raise_error(RANGE_ERROR);
     } else if (to_width(actual_window) != (int) width ||
                to_height(actual_window) != (int) height) {
-      if (is_pixmap(actual_window) || is_subwindow(actual_window)) {
+      if (is_pixmap(actual_window) ||
+          is_subwindow(actual_window) ||
+          is_tab(actual_window)) {
         successInfo = EM_ASM_INT({
           if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
             let canvas = mapIdToCanvas[$0];
