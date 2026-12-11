@@ -2946,6 +2946,9 @@ void drwSetPos (const_winType actual_window, intType xPos, intType yPos)
             return 1;
           }
         }, to_window(actual_window), (int) xPos, (int) yPos);
+      } else if (is_tab(actual_window)) {
+        /* Don't move if the document tab has been opened as window. */
+        successInfo = 0;
       } else {
         successInfo = EM_ASM_INT({
           if (typeof window !== "undefined" && typeof mapIdToWindow[$0] !== "undefined") {
