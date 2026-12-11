@@ -3010,8 +3010,8 @@ void drwSetSize (winType actual_window, intType width, intType height)
             let canvas = mapIdToCanvas[$0];
             let context = mapIdToContext[$0];
             let imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-            windowObject.innerWidth = $1;
-            windowObject.innerHeight = $2;
+            windowObject.resizeTo($1 + (windowObject.outerWidth - windowObject.innerWidth),
+                                  $2 + (windowObject.outerHeight - windowObject.innerHeight));
             canvas.width = $1;
             canvas.height = $2;
             context.fillStyle = "#" + ("000000" + $3.toString(16)).slice(-6);
