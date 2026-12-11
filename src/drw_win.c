@@ -83,6 +83,7 @@ typedef struct {
     UINT transparentPixel;
     HBITMAP maskBitmap;
     boolType is_pixmap;
+    boolType is_managed;
     unsigned int width;  /* Always <= INT_MAX: Cast to int is safe. */
     unsigned int height; /* Always <= INT_MAX: Cast to int is safe. */
     unsigned int backupWidth;  /* Always <= INT_MAX: Cast to int is safe. */
@@ -104,6 +105,7 @@ typedef const win_winRecord *const_win_winType;
 #define to_oldBitmap(win)            (((const_win_winType) (win))->oldBitmap)
 #define to_stdFont(win)              (((const_win_winType) (win))->stdFont)
 #define is_pixmap(win)               (((const_win_winType) (win))->is_pixmap)
+#define is_managed(win)              (((const_win_winType) (win))->is_managed)
 #define to_hasTransparentPixel(win)  (((const_win_winType) (win))->hasTransparentPixel)
 #define to_transparentPixel(win)     (((const_win_winType) (win))->transparentPixel)
 #define to_maskBitmap(win)           (((const_win_winType) (win))->maskBitmap)
@@ -454,6 +456,7 @@ static winType generateEmptyWindow (void)
       newWindow->hasTransparentPixel = FALSE;
       newWindow->transparentPixel = 0;
       newWindow->is_pixmap = TRUE;
+      newWindow->is_managed = FALSE;
       newWindow->width = 0;
       newWindow->height = 0;
     } /* if */
@@ -1322,6 +1325,7 @@ winType drwCapture (intType left, intType upper,
         pixmap->hasTransparentPixel = FALSE;
         pixmap->transparentPixel = 0;
         pixmap->is_pixmap = TRUE;
+        pixmap->is_managed = FALSE;
         pixmap->width = (unsigned int) width;
         pixmap->height = (unsigned int) height;
         horizRes = GetDeviceCaps(screenDC, HORZRES);
@@ -1456,6 +1460,7 @@ winType drwGetPixmap (const_winType sourceWindow, intType left, intType upper,
         pixmap->hasTransparentPixel = FALSE;
         pixmap->transparentPixel = 0;
         pixmap->is_pixmap = TRUE;
+        pixmap->is_managed = FALSE;
         pixmap->width = (unsigned int) width;
         pixmap->height = (unsigned int) height;
         if (to_backup_hdc(sourceWindow) != 0) {
@@ -1558,6 +1563,7 @@ winType drwImage (int32Type *image_data, memSizeType width, memSizeType height,
           pixmap->hasTransparentPixel = FALSE;
           pixmap->transparentPixel = 0;
           pixmap->is_pixmap = TRUE;
+          pixmap->is_managed = FALSE;
           pixmap->width = (unsigned int) width;
           pixmap->height = (unsigned int) height;
         } /* if */
@@ -1665,6 +1671,7 @@ winType drwNewPixmap (intType width, intType height)
           pixmap->hasTransparentPixel = FALSE;
           pixmap->transparentPixel = 0;
           pixmap->is_pixmap = TRUE;
+          pixmap->is_managed = FALSE;
           pixmap->width = (unsigned int) width;
           pixmap->height = (unsigned int) height;
         } /* if */
@@ -1813,6 +1820,7 @@ winType drwOpen (intType xPos, intType yPos,
                 newWindow->hasTransparentPixel = FALSE;
                 newWindow->transparentPixel = 0;
                 newWindow->is_pixmap = FALSE;
+                newWindow->is_managed = TRUE;
                 newWindow->width = (unsigned int) width;
                 newWindow->height = (unsigned int) height;
                 newWindow->backupWidth = (unsigned int) width;
@@ -1954,6 +1962,7 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
               newWindow->hasTransparentPixel = FALSE;
               newWindow->transparentPixel = 0;
               newWindow->is_pixmap = FALSE;
+              newWindow->is_managed = FALSE;
               newWindow->width = (unsigned int) width;
               newWindow->height = (unsigned int) height;
               newWindow->backupWidth = (unsigned int) width;
@@ -2668,17 +2677,24 @@ void drwSetWindowName (winType aWindow, const const_striType windowName)
     logFunction(printf("drwSetWindowName(" FMT_U_MEM ", \"%s\")\n",
                        (memSizeType) aWindow,
                        striAsUnquotedCStri(windowName)););
-    winName = stri_to_os_stri(windowName, &err_info);
-    if (unlikely(winName == NULL)) {
-      raise_error(err_info);
+    if (unlikely(!is_managed(aWindow))) {
+      logError(printf("drwSetWindowName(" FMT_U_MEM "): "
+                      "Window has no decorations\n",
+                      (memSizeType) aWindow););
+      raise_error(RANGE_ERROR);
     } else {
-      funcRes = SetWindowTextW(to_hwnd(aWindow), (LPCWSTR) winName);
-      os_stri_free(winName);
-      if (unlikely(funcRes == 0)) {
-        logError(printf("SetWindowTextW(" FMT_U_MEM ", \"%s\") failed\n",
-                        (memSizeType) aWindow,
-                        striAsUnquotedCStri(windowName)););
-        raise_error(GRAPHIC_ERROR);
+      winName = stri_to_os_stri(windowName, &err_info);
+      if (unlikely(winName == NULL)) {
+        raise_error(err_info);
+      } else {
+        funcRes = SetWindowTextW(to_hwnd(aWindow), (LPCWSTR) winName);
+        os_stri_free(winName);
+        if (unlikely(funcRes == 0)) {
+          logError(printf("SetWindowTextW(" FMT_U_MEM ", \"%s\") failed\n",
+                          (memSizeType) aWindow,
+                          striAsUnquotedCStri(windowName)););
+          raise_error(GRAPHIC_ERROR);
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("drwSetWindowName -->\n"););
