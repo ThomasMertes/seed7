@@ -803,6 +803,17 @@ rtlArrayType drwBorder (const_winType actual_window)
                       (memSizeType) actual_window););
       raise_error(RANGE_ERROR);
       border = NULL;
+    } else if (!is_managed(actual_window)) {
+      if (unlikely(!ALLOC_RTL_ARRAY(border, 4))) {
+        raise_error(MEMORY_ERROR);
+      } else {
+        border->min_position = 1;
+        border->max_position = 4;
+        border->arr[0].value.intValue = 0;
+        border->arr[1].value.intValue = 0;
+        border->arr[2].value.intValue = 0;
+        border->arr[3].value.intValue = 0;
+      } /* if */
     } else {
       twoBorders = EM_ASM_INT({
         if (typeof window !== "undefined" && typeof mapIdToWindow[$0] !== "undefined") {
