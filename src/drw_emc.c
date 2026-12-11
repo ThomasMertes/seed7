@@ -403,7 +403,7 @@ intType getWindowLeftPos (const const_winType aWindow)
                         (memSizeType) aWindow, to_window(aWindow)););
         raise_error(GRAPHIC_ERROR);
         xPos = 0;
-      } else  {
+      } else if (to_parentWindow(aWindow) != NULL) {
         xPos += getWindowLeftPos(to_parentWindow(aWindow));
       } /* if */
     } else {
@@ -453,7 +453,7 @@ intType getWindowTopPos (const const_winType aWindow)
                         (memSizeType) aWindow, to_window(aWindow)););
         raise_error(GRAPHIC_ERROR);
         yPos = 0;
-      } else  {
+      } else if (to_parentWindow(aWindow) != NULL) {
         yPos += getWindowTopPos(to_parentWindow(aWindow));
       } /* if */
     } else {
@@ -476,7 +476,10 @@ intType drwPointerXpos (const_winType actual_window)
                        (memSizeType) actual_window,
                        actual_window != NULL ?
                            to_window(actual_window) : 0););
-    xPos = pointerX - getWindowLeftPos(actual_window);
+    xPos = pointerX;
+    if (to_window(actual_window) != 0) {
+      xPos -= getWindowLeftPos(actual_window);
+    } /* if */
     logFunction(printf("drwPointerXpos(" FMT_U_MEM ") --> " FMT_D "\n",
                        (memSizeType) actual_window, xPos););
     return xPos;
@@ -494,7 +497,10 @@ intType drwPointerYpos (const_winType actual_window)
                        (memSizeType) actual_window,
                        actual_window != NULL ?
                            to_window(actual_window) : 0););
-    yPos = pointerY - getWindowTopPos(actual_window);
+    yPos = pointerY;
+    if (to_window(actual_window) != 0) {
+      yPos -= getWindowTopPos(actual_window);
+    } /* if */
     logFunction(printf("drwPointerYpos(" FMT_U_MEM ") --> " FMT_D "\n",
                        (memSizeType) actual_window, yPos););
     return yPos;
@@ -2208,41 +2214,75 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
                       xPos, yPos, width, height););
       raise_error(RANGE_ERROR);
     } else {
+      if (to_window(parent_window) == 0) {
+        /* Top-level undecorated window */
 
-      windowId = EM_ASM_INT({
-        if (typeof window !== "undefined" && typeof mapIdToWindow[$0] !== "undefined") {
-          let windowObject = mapIdToWindow[$0];
-          let left = $1;
-          let top = $2;
-          let width = $3;
-          let height = $4;
-          let canvas = null;
-          if (typeof windowObject.document !== "undefined") {
-            canvas = windowObject.document.createElement("canvas");
+        windowId = EM_ASM_INT({
+          if (typeof window !== "undefined") {
+            let left = $0;
+            let top = $1;
+            let width = $2;
+            let height = $3;
+            let canvas = window.document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            canvas.style.position = "fixed";
+            canvas.style.left = left + "px";
+            canvas.style.top = top + "px";
+            canvas.style.border = "none";
+            canvas.style.margin = "0";
+            canvas.style.padding = "0";
+            canvas.style.zIndex = "1000";
+            let context = canvas.getContext("2d");
+            window.document.body.appendChild(canvas);
+            currentWindowId++;
+            mapIdToWindow[currentWindowId] = window.document;
+            mapIdToCanvas[currentWindowId] = canvas;
+            mapCanvasToId.set(canvas, currentWindowId);
+            mapIdToContext[currentWindowId] = context;
+            return currentWindowId;
           } else {
-            canvas = windowObject.createElement("canvas");
+            return 0;
           }
-          canvas.width = width;
-          canvas.height = height;
-          canvas.style.position = "absolute";
-          canvas.style.left = left + "px";
-          canvas.style.top = top + "px";
-          let context = canvas.getContext("2d");
-          if (typeof windowObject.document !== "undefined") {
-            windowObject.document.body.appendChild(canvas);
-          } else {
-            windowObject.body.appendChild(canvas);
-          }
-          currentWindowId++;
-          mapIdToCanvas[currentWindowId] = canvas;
-          mapCanvasToId.set(canvas, currentWindowId);
-          mapIdToContext[currentWindowId] = context;
-          return currentWindowId;
-        } else {
-          return 0;
-        }
-      }, to_window(parent_window), (int) xPos, (int) yPos, (int) width, (int) height);
+        }, (int) xPos, (int) yPos, (int) width, (int) height);
 
+      } else {
+
+        windowId = EM_ASM_INT({
+          if (typeof window !== "undefined" && typeof mapIdToWindow[$0] !== "undefined") {
+            let windowObject = mapIdToWindow[$0];
+            let left = $1;
+            let top = $2;
+            let width = $3;
+            let height = $4;
+            let canvas = null;
+            if (typeof windowObject.document !== "undefined") {
+              canvas = windowObject.document.createElement("canvas");
+            } else {
+              canvas = windowObject.createElement("canvas");
+            }
+            canvas.width = width;
+            canvas.height = height;
+            canvas.style.position = "absolute";
+            canvas.style.left = left + "px";
+            canvas.style.top = top + "px";
+            let context = canvas.getContext("2d");
+            if (typeof windowObject.document !== "undefined") {
+              windowObject.document.body.appendChild(canvas);
+            } else {
+              windowObject.body.appendChild(canvas);
+            }
+            currentWindowId++;
+            mapIdToCanvas[currentWindowId] = canvas;
+            mapCanvasToId.set(canvas, currentWindowId);
+            mapIdToContext[currentWindowId] = context;
+            return currentWindowId;
+          } else {
+            return 0;
+          }
+        }, to_window(parent_window), (int) xPos, (int) yPos, (int) width, (int) height);
+
+      } /* if */
       if (unlikely(windowId == 0)) {
         logError(printf("drwOpenSubWindow(" FMT_D ", " FMT_D ", " FMT_D ", " FMT_D
                         "): Failed to open window.\n",
@@ -2259,15 +2299,22 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
         newWindow->is_subwindow = TRUE;
         newWindow->is_substitute = FALSE;
         newWindow->is_tab = FALSE;
-        newWindow->parentWindow = parent_window;
-        if (parent_window->usage_count != 0) {
-          parent_window->usage_count++;
+        if (to_window(parent_window) == 0) {
+          newWindow->parentWindow = NULL;
+        } else {
+          newWindow->parentWindow = parent_window;
+          if (parent_window->usage_count != 0) {
+            parent_window->usage_count++;
+          } /* if */
         } /* if */
         newWindow->ignoreFirstResize = 0;
         newWindow->creationTimestamp = 0;
         newWindow->width = (int) width;
         newWindow->height = (int) height;
         maxWindowId = newWindow->window;
+        if (to_window(parent_window) == 0) {
+          setupEventCallbacksForWindow(newWindow->window);
+        } /* if */
         enter_window((winType) newWindow, newWindow->window);
         synchronizeTimAwaitWithGraphicKeyboard();
       } /* if */
