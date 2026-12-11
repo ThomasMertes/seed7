@@ -1103,10 +1103,12 @@ static void closeWindow (int windowId)
           let windowObject = mapIdToWindow[$0];
           mapWindowToId.delete(windowObject);
           mapIdToWindow[$0] = undefined;
-          if (deregisterWindowFunction !== null) {
-            deregisterWindowFunction(windowObject);
+          if (windowObject !== window.document) {
+            if (deregisterWindowFunction !== null) {
+              deregisterWindowFunction(windowObject);
+            }
+            windowObject.close();
           }
-          windowObject.close();
         }
       }
     }, windowId);
