@@ -65,6 +65,7 @@ typedef struct {
     /* Up to here the structure is identical to struct winStruct */
     int window;
     boolType is_pixmap;
+    boolType is_managed;
     boolType is_subwindow;
     boolType is_substitute;
     boolType is_tab;
@@ -82,6 +83,7 @@ typedef const emc_winRecord *const_emc_winType;
 
 #define to_window(win)            (((const_emc_winType) (win))->window)
 #define is_pixmap(win)            (((const_emc_winType) (win))->is_pixmap)
+#define is_managed(win)           (((const_emc_winType) (win))->is_managed)
 #define is_subwindow(win)         (((const_emc_winType) (win))->is_subwindow)
 #define is_substitute(win)        (((const_emc_winType) (win))->is_substitute)
 #define is_tab(win)               (((const_emc_winType) (win))->is_tab)
@@ -297,6 +299,7 @@ winType generateEmptyWindow (void)
       newWindow->usage_count = 0;  /* Do not use reference counting (will not be freed). */
       newWindow->window = 0;
       newWindow->is_pixmap = TRUE;
+      newWindow->is_managed = FALSE;
       newWindow->is_subwindow = FALSE;
       newWindow->is_substitute = FALSE;
       newWindow->is_tab = FALSE;
@@ -1342,6 +1345,7 @@ winType drwGetPixmap (const_winType sourceWindow, intType left, intType upper,
         pixmap->usage_count = 1;
         pixmap->window = windowId;
         pixmap->is_pixmap = TRUE;
+        pixmap->is_managed = FALSE;
         pixmap->is_subwindow = FALSE;
         pixmap->is_substitute = FALSE;
         pixmap->is_tab = FALSE;
@@ -1453,6 +1457,7 @@ winType drwImage (int32Type *image_data, memSizeType width, memSizeType height,
         pixmap->usage_count = 1;
         pixmap->window = windowId;
         pixmap->is_pixmap = TRUE;
+        pixmap->is_managed = FALSE;
         pixmap->is_subwindow = FALSE;
         pixmap->is_substitute = FALSE;
         pixmap->is_tab = FALSE;
@@ -1573,6 +1578,7 @@ winType drwNewPixmap (intType width, intType height)
         pixmap->usage_count = 1;
         pixmap->window = windowId;
         pixmap->is_pixmap = TRUE;
+        pixmap->is_managed = FALSE;
         pixmap->is_subwindow = FALSE;
         pixmap->is_substitute = FALSE;
         pixmap->is_tab = FALSE;
@@ -2149,6 +2155,7 @@ winType drwOpen (intType xPos, intType yPos,
         newWindow->usage_count = 1;
         newWindow->window = windowIdAndFlags >> 3;
         newWindow->is_pixmap = FALSE;
+        newWindow->is_managed = TRUE;
         newWindow->is_subwindow = FALSE;
         newWindow->is_substitute = FALSE;
         newWindow->is_tab = (windowIdAndFlags & 4) != 0;
@@ -2314,6 +2321,7 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
         newWindow->usage_count = 1;
         newWindow->window = windowId;
         newWindow->is_pixmap = FALSE;
+        newWindow->is_managed = FALSE;
         newWindow->is_subwindow = TRUE;
         newWindow->is_substitute = FALSE;
         newWindow->is_tab = FALSE;
@@ -3036,31 +3044,38 @@ void drwSetWindowName (winType aWindow, const const_striType windowName)
     logFunction(printf("drwSetWindowName(" FMT_U_MEM ", \"%s\")\n",
                        (memSizeType) aWindow,
                        striAsUnquotedCStri(windowName)););
-    winName8 = stri_to_cstri8(windowName, &err_info);
-    if (unlikely(winName8 == NULL)) {
-      logError(printf("drwSetWindowName: stri_to_cstri8(\"%s\") failed:\n"
-                      "err_info=%d\n",
-                      striAsUnquotedCStri(windowName), err_info););
-      raise_error(err_info);
+    if (unlikely(!is_managed(aWindow))) {
+      logError(printf("drwSetWindowName(" FMT_U_MEM "): "
+                      "Window has no decorations\n",
+                      (memSizeType) aWindow););
+      raise_error(RANGE_ERROR);
     } else {
-      successInfo = EM_ASM_INT({
-        if (typeof window !== "undefined" && typeof mapIdToWindow[$0] !== "undefined") {
-          let windowObject = mapIdToWindow[$0];
-          let windowName = Module.UTF8ToString($1);
-          windowObject.document.title = windowName;
-          return 0;
-        } else {
-          return 1;
-        }
-      }, to_window(aWindow), winName8);
-      free_cstri8(winName8, windowName);
-      if (unlikely(successInfo != 0)) {
-        logError(printf("drwSetWindowName(" FMT_U_MEM ", \"%s\"): "
-                        "windowId not found: %d\n",
-                        (memSizeType) aWindow,
-                        striAsUnquotedCStri(windowName),
-                        to_window(aWindow)););
-        raise_error(GRAPHIC_ERROR);
+      winName8 = stri_to_cstri8(windowName, &err_info);
+      if (unlikely(winName8 == NULL)) {
+        logError(printf("drwSetWindowName: stri_to_cstri8(\"%s\") failed:\n"
+                        "err_info=%d\n",
+                        striAsUnquotedCStri(windowName), err_info););
+        raise_error(err_info);
+      } else {
+        successInfo = EM_ASM_INT({
+          if (typeof window !== "undefined" && typeof mapIdToWindow[$0] !== "undefined") {
+            let windowObject = mapIdToWindow[$0];
+            let windowName = Module.UTF8ToString($1);
+            windowObject.document.title = windowName;
+            return 0;
+          } else {
+            return 1;
+          }
+        }, to_window(aWindow), winName8);
+        free_cstri8(winName8, windowName);
+        if (unlikely(successInfo != 0)) {
+          logError(printf("drwSetWindowName(" FMT_U_MEM ", \"%s\"): "
+                          "windowId not found: %d\n",
+                          (memSizeType) aWindow,
+                          striAsUnquotedCStri(windowName),
+                          to_window(aWindow)););
+          raise_error(GRAPHIC_ERROR);
+        } /* if */
       } /* if */
     } /* if */
   } /* drwSetWindowName */
