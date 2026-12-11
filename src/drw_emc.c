@@ -372,8 +372,9 @@ intType getWindowLeftPos (const const_winType aWindow)
     int xPos;
 
   /* getWindowLeftPos */
-    logFunction(printf("getWindowLeftPos(" FMT_U_MEM ")\n",
-                       (memSizeType) aWindow););
+    logFunction(printf("getWindowLeftPos(" FMT_U_MEM " (window=%d))\n",
+                       (memSizeType) aWindow,
+                       aWindow != NULL ? to_window(aWindow) : 0););
     if (unlikely(is_pixmap(aWindow))) {
       logError(printf("getWindowLeftPos(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) aWindow););
@@ -421,8 +422,9 @@ intType getWindowTopPos (const const_winType aWindow)
     int yPos;
 
   /* getWindowTopPos */
-    logFunction(printf("getWindowTopPos(" FMT_U_MEM ")\n",
-                       (memSizeType) aWindow););
+    logFunction(printf("getWindowTopPos(" FMT_U_MEM " (window=%d))\n",
+                       (memSizeType) aWindow,
+                       aWindow != NULL ? to_window(aWindow) : 0););
     if (unlikely(is_pixmap(aWindow))) {
       logError(printf("getWindowTopPos(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) aWindow););
@@ -470,8 +472,10 @@ intType drwPointerXpos (const_winType actual_window)
     intType xPos;
 
   /* drwPointerXpos */
-    logFunction(printf("drwPointerXpos(" FMT_U_MEM ")\n",
-                       (memSizeType) actual_window););
+    logFunction(printf("drwPointerXpos(" FMT_U_MEM " (window=%d))\n",
+                       (memSizeType) actual_window,
+                       actual_window != NULL ?
+                           to_window(actual_window) : 0););
     xPos = pointerX - getWindowLeftPos(actual_window);
     logFunction(printf("drwPointerXpos(" FMT_U_MEM ") --> " FMT_D "\n",
                        (memSizeType) actual_window, xPos););
@@ -486,8 +490,10 @@ intType drwPointerYpos (const_winType actual_window)
     intType yPos;
 
   /* drwPointerYpos */
-    logFunction(printf("drwPointerYpos(" FMT_U_MEM ")\n",
-                       (memSizeType) actual_window););
+    logFunction(printf("drwPointerYpos(" FMT_U_MEM " (window=%d))\n",
+                       (memSizeType) actual_window,
+                       actual_window != NULL ?
+                           to_window(actual_window) : 0););
     yPos = pointerY - getWindowTopPos(actual_window);
     logFunction(printf("drwPointerYpos(" FMT_U_MEM ") --> " FMT_D "\n",
                        (memSizeType) actual_window, yPos););
