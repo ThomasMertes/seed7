@@ -476,9 +476,18 @@ intType drwPointerXpos (const_winType actual_window)
                        (memSizeType) actual_window,
                        actual_window != NULL ?
                            to_window(actual_window) : 0););
-    xPos = pointerX;
-    if (to_window(actual_window) != 0) {
-      xPos -= getWindowLeftPos(actual_window);
+    if (unlikely(actual_window != emptyWindow &&
+                 is_pixmap(actual_window))) {
+      logError(printf("drwPointerXpos(" FMT_U_MEM "): "
+                      "Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+      xPos = 0;
+    } else {
+      xPos = pointerX;
+      if (to_window(actual_window) != 0) {
+        xPos -= getWindowLeftPos(actual_window);
+      } /* if */
     } /* if */
     logFunction(printf("drwPointerXpos(" FMT_U_MEM ") --> " FMT_D "\n",
                        (memSizeType) actual_window, xPos););
@@ -497,9 +506,18 @@ intType drwPointerYpos (const_winType actual_window)
                        (memSizeType) actual_window,
                        actual_window != NULL ?
                            to_window(actual_window) : 0););
-    yPos = pointerY;
-    if (to_window(actual_window) != 0) {
-      yPos -= getWindowTopPos(actual_window);
+    if (unlikely(actual_window != emptyWindow &&
+                 is_pixmap(actual_window))) {
+      logError(printf("drwPointerYpos(" FMT_U_MEM "): "
+                      "Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+      yPos = 0;
+    } else {
+      yPos = pointerY;
+      if (to_window(actual_window) != 0) {
+        yPos -= getWindowTopPos(actual_window);
+      } /* if */
     } /* if */
     logFunction(printf("drwPointerYpos(" FMT_U_MEM ") --> " FMT_D "\n",
                        (memSizeType) actual_window, yPos););

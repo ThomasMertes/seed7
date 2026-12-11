@@ -738,14 +738,24 @@ intType drwPointerXpos (const_winType actual_window)
   /* drwPointerXpos */
     logFunction(printf("drwPointerXpos(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    window = to_window(actual_window);
-    if (window == 0) {
-      window = DefaultRootWindow(mydisplay);
+    if (unlikely(actual_window != emptyWindow &&
+                 is_pixmap(actual_window))) {
+      logError(printf("drwPointerXpos(" FMT_U_MEM "): "
+                      "Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+      xPos = 0;
+    } else {
+      window = to_window(actual_window);
+      if (window == 0) {
+        window = DefaultRootWindow(mydisplay);
+      } /* if */
+      XQueryPointer(mydisplay, window, &root, &child,
+                    &root_x, &root_y, &xPos, &yPos, &keys_buttons);
+      logMessage(printf("%lx, %lx, %d, %d, %d, %d, %x\n",
+                        root, child, root_x, root_y,
+                        xPos, yPos, keys_buttons););
     } /* if */
-    XQueryPointer(mydisplay, window, &root, &child,
-                  &root_x, &root_y, &xPos, &yPos, &keys_buttons);
-    /* printf("%lx, %lx, %d, %d, %d, %d, %x\n",
-       root, child, root_x, root_y, xPos, yPos, keys_buttons); */
     logFunction(printf("drwPointerXpos(" FMT_U_MEM ") --> %d\n",
                        (memSizeType) actual_window, xPos););
     return (intType) xPos;
@@ -773,14 +783,24 @@ intType drwPointerYpos (const_winType actual_window)
   /* drwPointerYpos */
     logFunction(printf("drwPointerYpos(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    window = to_window(actual_window);
-    if (window == 0) {
-      window = DefaultRootWindow(mydisplay);
+    if (unlikely(actual_window != emptyWindow &&
+                 is_pixmap(actual_window))) {
+      logError(printf("drwPointerYpos(" FMT_U_MEM "): "
+                      "Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+      yPos = 0;
+    } else {
+      window = to_window(actual_window);
+      if (window == 0) {
+        window = DefaultRootWindow(mydisplay);
+      } /* if */
+      XQueryPointer(mydisplay, window, &root, &child,
+                    &root_x, &root_y, &xPos, &yPos, &keys_buttons);
+      logMessage(printf("%lx, %lx, %d, %d, %d, %d, %x\n",
+                        root, child, root_x, root_y,
+                        xPos, yPos, keys_buttons););
     } /* if */
-    XQueryPointer(mydisplay, window, &root, &child,
-                  &root_x, &root_y, &xPos, &yPos, &keys_buttons);
-    /* printf("%lx, %lx, %d, %d, %d, %d, %x\n",
-       root, child, root_x, root_y, xPos, yPos, keys_buttons); */
     logFunction(printf("drwPointerYpos(" FMT_U_MEM ") --> %d\n",
                        (memSizeType) actual_window, yPos););
     return (intType) yPos;

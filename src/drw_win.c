@@ -527,7 +527,14 @@ intType drwPointerXpos (const_winType actual_window)
   /* drwPointerXpos */
     logFunction(printf("drwPointerXpos(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    if (unlikely(GetCursorPos(&point) == 0)) {
+    if (unlikely(actual_window != emptyWindow &&
+                 is_pixmap(actual_window))) {
+      logError(printf("drwPointerXpos(" FMT_U_MEM "): "
+                      "Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+      xPos = 0;
+    } else if (unlikely(GetCursorPos(&point) == 0)) {
       raise_error(GRAPHIC_ERROR);
       xPos = 0;
     } else if (to_width(actual_window) == 0 && to_height(actual_window) == 0) {
@@ -563,7 +570,14 @@ intType drwPointerYpos (const_winType actual_window)
   /* drwPointerYpos */
     logFunction(printf("drwPointerYpos(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    if (unlikely(GetCursorPos(&point) == 0)) {
+    if (unlikely(actual_window != emptyWindow &&
+                 is_pixmap(actual_window))) {
+      logError(printf("drwPointerYpos(" FMT_U_MEM "): "
+                      "Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+      yPos = 0;
+    } else if (unlikely(GetCursorPos(&point) == 0)) {
       raise_error(GRAPHIC_ERROR);
       yPos = 0;
     } else if (to_width(actual_window) == 0 && to_height(actual_window) == 0) {
