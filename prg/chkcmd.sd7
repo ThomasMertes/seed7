@@ -159,7 +159,7 @@ const proc: checkRemoveFile is func
     makeDir(fileName);
     putf(fileName & "/" & fileName, "File content checkRemoveFile 1");
     if not raisesFileError(removeFile(fileName)) then
-      writeln(" ***** removeFile with nonempty directory does not raise FILE_ERROR.");
+      writeln(" ***** removeFile with non-empty directory does not raise FILE_ERROR.");
       okay := FALSE;
     end if;
 

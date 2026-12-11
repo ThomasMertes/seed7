@@ -1,7 +1,7 @@
 /********************************************************************/
 /*                                                                  */
 /*  gkb_emc.c     Keyboard and mouse access using the browser.      */
-/*  Copyright (C) 2023  Thomas Mertes                               */
+/*  Copyright (C) 2020 - 2026  Thomas Mertes                        */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -24,7 +24,7 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/gkb_emc.c                                       */
-/*  Changes: 2023  Thomas Mertes                                    */
+/*  Changes: 2020 - 2026  Thomas Mertes                             */
 /*  Content: Keyboard and mouse access using the browser.           */
 /*                                                                  */
 /********************************************************************/
@@ -200,9 +200,9 @@ winType find_window (int windowId)
     if (window_hash == NULL) {
       window = NULL;
     } else {
-      windowKey.genericValue = (genericType) (memSizeType) sys_window;
+      windowKey.genericValue = (genericType) windowId;
       window = hshIdxDefault0(window_hash, windowKey,
-                              (intType) ((memSizeType) sys_window) >> 6,
+                              (intType) windowId,
                               (compareFuncType) &valueCmp).winValue;
     } /* if */
     logFunction0(printf("find_window(%d) --> " FMT_X_MEM "\n",
@@ -224,10 +224,10 @@ void enter_window (winType curr_window, int windowId)
     if (window_hash == NULL) {
       window_hash = hshEmpty();
     } /* if */
-    windowKey.genericValue = (genericType) (memSizeType) sys_window;
+    windowKey.genericValue = (genericType) windowId;
     windowData.winValue = curr_window;
     hshIncl(window_hash, windowKey, windowData,
-            (intType) ((memSizeType) sys_window) >> 6,
+            (intType) windowId,
             (compareFuncType) &valueCmp,
             (createFuncType) &valueCreate,
             (createFuncType) &ptrCreateValue,
@@ -244,9 +244,9 @@ void remove_window (int windowId)
   /* remove_window */
     logFunction(printf("remove_window(%d)\n", windowId););
     if (window_hash != NULL) {
-      windowKey.genericValue = (genericType) (memSizeType) sys_window;
+      windowKey.genericValue = (genericType) windowId;
       hshExcl(window_hash, windowKey,
-              (intType) ((memSizeType) sys_window) >> 6,
+              (intType) windowId,
               (compareFuncType) &valueCmp,
               (destrFuncType) &valueDestr,
               (destrFuncType) &valueDestr);
@@ -471,6 +471,7 @@ static void setupEventPromises (void)
         addEventPromiseForWindowId(windowId);
       } /* if */
     } /* for */
+    logFunction(printf("setupEventPromises -->\n"););
   } /* setupEventPromises */
 
 
@@ -1266,7 +1267,7 @@ EMSCRIPTEN_KEEPALIVE int decodeTouchmoveEvent (int clientX, int clientY)
       pointerX = clientX;
       pointerY = clientY;
     } /* if */
-    logFunction(printf("decodeTouchmoveEvent(%d, %d, %d) --> %d\n",
+    logFunction(printf("decodeTouchmoveEvent(%d, %d) --> %d\n",
                        clientX, clientY, touchInSubWindow););
     return touchInSubWindow;
   } /* decodeTouchmoveEvent */
@@ -1833,6 +1834,10 @@ void gkbCloseKeyboard (void)
     if (window_hash != NULL) {
       freeGenericHash(window_hash);
       window_hash = NULL;
+    } /* if */
+    if (charPressed != NULL) {
+      freeGenericHash(charPressed);
+      charPressed = NULL;
     } /* if */
   } /* gkbCloseKeyboard */
 

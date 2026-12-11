@@ -2,6 +2,7 @@
 /*                                                                  */
 /*  gkb_x11.c     Keyboard and mouse access with X11 capabilities.  */
 /*  Copyright (C) 1989 - 2013, 2015, 2018 - 2022  Thomas Mertes     */
+/*  Copyright (C) 2024, 2025  Thomas Mertes                         */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -24,7 +25,8 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/gkb_x11.c                                       */
-/*  Changes: 1994, 2000 - 2013, 2015, 2018 - 2021  Thomas Mertes    */
+/*  Changes: 1994, 2000 - 2013, 2015, 2018 - 2022  Thomas Mertes    */
+/*           2024, 2025  Thomas Mertes                              */
 /*  Content: Keyboard and mouse access with X11 capabilities.       */
 /*                                                                  */
 /********************************************************************/

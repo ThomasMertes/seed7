@@ -1,7 +1,7 @@
 /********************************************************************/
 /*                                                                  */
 /*  drw_emc.c     Graphic access using the browser.                 */
-/*  Copyright (C) 2020 - 2023  Thomas Mertes                        */
+/*  Copyright (C) 2020 - 2026  Thomas Mertes                        */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -24,7 +24,7 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/drw_emc.c                                       */
-/*  Changes: 2020 - 2023  Thomas Mertes                             */
+/*  Changes: 2020 - 2026  Thomas Mertes                             */
 /*  Content: Graphic access using the browser.                      */
 /*                                                                  */
 /********************************************************************/
@@ -65,6 +65,7 @@ typedef struct {
     /* Up to here the structure is identical to struct winStruct */
     int window;
     boolType is_pixmap;
+    boolType is_managed;
     boolType is_subwindow;
     boolType is_substitute;
     boolType is_tab;
@@ -82,6 +83,7 @@ typedef const emc_winRecord *const_emc_winType;
 
 #define to_window(win)            (((const_emc_winType) (win))->window)
 #define is_pixmap(win)            (((const_emc_winType) (win))->is_pixmap)
+#define is_managed(win)           (((const_emc_winType) (win))->is_managed)
 #define is_subwindow(win)         (((const_emc_winType) (win))->is_subwindow)
 #define is_substitute(win)        (((const_emc_winType) (win))->is_substitute)
 #define is_tab(win)               (((const_emc_winType) (win))->is_tab)
@@ -297,6 +299,7 @@ winType generateEmptyWindow (void)
       newWindow->usage_count = 0;  /* Do not use reference counting (will not be freed). */
       newWindow->window = 0;
       newWindow->is_pixmap = TRUE;
+      newWindow->is_managed = FALSE;
       newWindow->is_subwindow = FALSE;
       newWindow->is_substitute = FALSE;
       newWindow->is_tab = FALSE;
@@ -372,30 +375,28 @@ intType getWindowLeftPos (const const_winType aWindow)
     int xPos;
 
   /* getWindowLeftPos */
-    logFunction(printf("getWindowLeftPos(" FMT_U_MEM ")\n",
-                       (memSizeType) aWindow););
-    if (is_pixmap(aWindow)) {
+    logFunction(printf("getWindowLeftPos(" FMT_U_MEM " (window=%d))\n",
+                       (memSizeType) aWindow,
+                       aWindow != NULL ? to_window(aWindow) : 0););
+    if (unlikely(is_pixmap(aWindow))) {
       logError(printf("getWindowLeftPos(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) aWindow););
       raise_error(RANGE_ERROR);
       xPos = 0;
     } else if (is_tab(aWindow)) {
       xPos = EM_ASM_INT({
-        if (typeof document.scrollingElement != "undefined") {
+        if (typeof mapIdToCanvas[$0] !== "undefined") {
+          return Math.round(mapIdToCanvas[$0].getBoundingClientRect().left);
+        } else if (typeof document.scrollingElement != "undefined") {
           return -document.scrollingElement.scrollLeft;
         } else {
           return 0;
         }
-      });
+      }, to_window(aWindow));
     } else if (is_subwindow(aWindow)) {
       xPos = EM_ASM_INT({
         if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
-          let left = mapIdToCanvas[$0].style.left;
-          if (left.endsWith("px")) {
-            return left.substring(0, left.length - 2);
-          } else {
-            return left;
-          }
+          return parseInt(mapIdToCanvas[$0].style.left, 10) || 0;
         } else {
           return -2147483648;
         }
@@ -405,7 +406,7 @@ intType getWindowLeftPos (const const_winType aWindow)
                         (memSizeType) aWindow, to_window(aWindow)););
         raise_error(GRAPHIC_ERROR);
         xPos = 0;
-      } else  {
+      } else if (to_parentWindow(aWindow) != NULL) {
         xPos += getWindowLeftPos(to_parentWindow(aWindow));
       } /* if */
     } else {
@@ -424,30 +425,28 @@ intType getWindowTopPos (const const_winType aWindow)
     int yPos;
 
   /* getWindowTopPos */
-    logFunction(printf("getWindowTopPos(" FMT_U_MEM ")\n",
-                       (memSizeType) aWindow););
-    if (is_pixmap(aWindow)) {
+    logFunction(printf("getWindowTopPos(" FMT_U_MEM " (window=%d))\n",
+                       (memSizeType) aWindow,
+                       aWindow != NULL ? to_window(aWindow) : 0););
+    if (unlikely(is_pixmap(aWindow))) {
       logError(printf("getWindowTopPos(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) aWindow););
       raise_error(RANGE_ERROR);
       yPos = 0;
     } else if (is_tab(aWindow)) {
       yPos = EM_ASM_INT({
-        if (typeof document.scrollingElement != "undefined") {
+        if (typeof mapIdToCanvas[$0] !== "undefined") {
+          return Math.round(mapIdToCanvas[$0].getBoundingClientRect().top);
+        } else if (typeof document.scrollingElement != "undefined") {
           return -document.scrollingElement.scrollTop;
         } else {
           return 0;
         }
-      });
+      }, to_window(aWindow));
     } else if (is_subwindow(aWindow)) {
       yPos = EM_ASM_INT({
         if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
-          let top = mapIdToCanvas[$0].style.top;
-          if (top.endsWith("px")) {
-            return top.substring(0, top.length - 2);
-          } else {
-            return top;
-          }
+          return parseInt(mapIdToCanvas[$0].style.top, 10) || 0;
         } else {
           return -2147483648;
         }
@@ -457,7 +456,7 @@ intType getWindowTopPos (const const_winType aWindow)
                         (memSizeType) aWindow, to_window(aWindow)););
         raise_error(GRAPHIC_ERROR);
         yPos = 0;
-      } else  {
+      } else if (to_parentWindow(aWindow) != NULL) {
         yPos += getWindowTopPos(to_parentWindow(aWindow));
       } /* if */
     } else {
@@ -476,9 +475,23 @@ intType drwPointerXpos (const_winType actual_window)
     intType xPos;
 
   /* drwPointerXpos */
-    logFunction(printf("drwPointerXpos(" FMT_U_MEM ")\n",
-                       (memSizeType) actual_window););
-    xPos = pointerX - getWindowLeftPos(actual_window);
+    logFunction(printf("drwPointerXpos(" FMT_U_MEM " (window=%d))\n",
+                       (memSizeType) actual_window,
+                       actual_window != NULL ?
+                           to_window(actual_window) : 0););
+    if (unlikely(actual_window != emptyWindow &&
+                 is_pixmap(actual_window))) {
+      logError(printf("drwPointerXpos(" FMT_U_MEM "): "
+                      "Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+      xPos = 0;
+    } else {
+      xPos = pointerX;
+      if (to_window(actual_window) != 0) {
+        xPos -= getWindowLeftPos(actual_window);
+      } /* if */
+    } /* if */
     logFunction(printf("drwPointerXpos(" FMT_U_MEM ") --> " FMT_D "\n",
                        (memSizeType) actual_window, xPos););
     return xPos;
@@ -492,9 +505,23 @@ intType drwPointerYpos (const_winType actual_window)
     intType yPos;
 
   /* drwPointerYpos */
-    logFunction(printf("drwPointerYpos(" FMT_U_MEM ")\n",
-                       (memSizeType) actual_window););
-    yPos = pointerY - getWindowTopPos(actual_window);
+    logFunction(printf("drwPointerYpos(" FMT_U_MEM " (window=%d))\n",
+                       (memSizeType) actual_window,
+                       actual_window != NULL ?
+                           to_window(actual_window) : 0););
+    if (unlikely(actual_window != emptyWindow &&
+                 is_pixmap(actual_window))) {
+      logError(printf("drwPointerYpos(" FMT_U_MEM "): "
+                      "Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+      yPos = 0;
+    } else {
+      yPos = pointerY;
+      if (to_window(actual_window) != 0) {
+        yPos -= getWindowTopPos(actual_window);
+      } /* if */
+    } /* if */
     logFunction(printf("drwPointerYpos(" FMT_U_MEM ") --> " FMT_D "\n",
                        (memSizeType) actual_window, yPos););
     return yPos;
@@ -771,11 +798,22 @@ rtlArrayType drwBorder (const_winType actual_window)
   /* drwBorder */
     logFunction(printf("drwBorder(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    if (is_pixmap(actual_window)) {
+    if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwBorder(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) actual_window););
       raise_error(RANGE_ERROR);
       border = NULL;
+    } else if (!is_managed(actual_window)) {
+      if (unlikely(!ALLOC_RTL_ARRAY(border, 4))) {
+        raise_error(MEMORY_ERROR);
+      } else {
+        border->min_position = 1;
+        border->max_position = 4;
+        border->arr[0].value.intValue = 0;
+        border->arr[1].value.intValue = 0;
+        border->arr[2].value.intValue = 0;
+        border->arr[3].value.intValue = 0;
+      } /* if */
     } else {
       twoBorders = EM_ASM_INT({
         if (typeof window !== "undefined" && typeof mapIdToWindow[$0] !== "undefined") {
@@ -1076,10 +1114,12 @@ static void closeWindow (int windowId)
           let windowObject = mapIdToWindow[$0];
           mapWindowToId.delete(windowObject);
           mapIdToWindow[$0] = undefined;
-          if (deregisterWindowFunction !== null) {
-            deregisterWindowFunction(windowObject);
+          if (windowObject !== window.document) {
+            if (deregisterWindowFunction !== null) {
+              deregisterWindowFunction(windowObject);
+            }
+            windowObject.close();
           }
-          windowObject.close();
         }
       }
     }, windowId);
@@ -1127,6 +1167,16 @@ winType drwCapture (intType left, intType upper,
     intType width, intType height)
 
   { /* drwCapture */
+    logFunction(printf("drwCapture(" FMT_D ", " FMT_D ", " FMT_D
+                       ", " FMT_D ")\n",
+                       left, upper, width, height););
+    if (unlikely(!inIntRange(left) || !inIntRange(upper) ||
+                 width < 1 || width > INT_MAX ||
+                 height < 1 || height > INT_MAX)) {
+      raise_error(RANGE_ERROR);
+    } else {
+      raise_error(GRAPHIC_ERROR);
+    } /* if */
     return NULL;
   } /* drwCapture */
 
@@ -1140,7 +1190,9 @@ intType drwGetPixel (const_winType sourceWindow, intType x, intType y)
   /* drwGetPixel */
     logFunction(printf("drwGetPixel(" FMT_U_MEM ", " FMT_D ", " FMT_D ")\n",
                        (memSizeType) sourceWindow, x, y););
-    if (unlikely(!inIntRange(x) || !inIntRange(y))) {
+    if (unlikely(x < 0 || y < 0 ||
+                 x >= to_width(sourceWindow) ||
+                 y >= to_height(sourceWindow))) {
       logError(printf("drwGetPixel(" FMT_U_MEM ", " FMT_D ", " FMT_D "): "
                       "Raises RANGE_ERROR\n",
                       (memSizeType) sourceWindow, x, y););
@@ -1150,10 +1202,7 @@ intType drwGetPixel (const_winType sourceWindow, intType x, intType y)
       col = EM_ASM_INT({
         if (typeof window !== "undefined" && typeof mapIdToContext[$0] !== "undefined") {
           let context = mapIdToContext[$0];
-          let canvasColor = context.getImageData(x, y, 1, 1).data; // rgba e [0,255]
-          let r = canvasColor[0];
-          let g = canvasColor[1];
-          let b = canvasColor[2];
+          let canvasColor = context.getImageData($1, $2, 1, 1).data; // rgba e [0,255]
           return canvasColor[0] << 16 | canvasColor[1] << 8 | canvasColor[2]
         } else {
           return -1;
@@ -1177,15 +1226,73 @@ intType drwGetPixel (const_winType sourceWindow, intType x, intType y)
 bstriType drwGetPixelData (const_winType sourceWindow)
 
   {
-    emptyBStriType result;
+    unsigned int width;
+    unsigned int height;
+    int successInfo;
+    memSizeType result_size;
+    bstriType result;
 
   /* drwGetPixelData */
-    if (unlikely(!ALLOC_EMPTY_BSTRI(result))) {
-      raise_error(RANGE_ERROR);
+    logFunction(printf("drwGetPixelData(" FMT_U_MEM ")\n",
+                       (memSizeType) sourceWindow););
+    if (to_window(sourceWindow) == 0) {
+      emptyBStriType emptyBStri;
+
+      if (unlikely(!ALLOC_EMPTY_BSTRI(emptyBStri))) {
+        raise_error(MEMORY_ERROR);
+      } else {
+        emptyBStri->size = 0;
+      } /* if */
+      result = (bstriType) emptyBStri;
     } else {
-      result->size = 0;
+      width = (unsigned int) to_width(sourceWindow);
+      height = (unsigned int) to_height(sourceWindow);
+      if (unlikely(height != 0 &&
+                   width > MAX_BSTRI_LEN / sizeof(int32Type) / height)) {
+        raise_error(MEMORY_ERROR);
+        result = NULL;
+      } else {
+        result_size = (memSizeType) width * (memSizeType) height * sizeof(int32Type);
+        if (unlikely(!ALLOC_BSTRI_SIZE_OK(result, result_size))) {
+          raise_error(MEMORY_ERROR);
+        } else {
+          result->size = result_size;
+          if (result_size != 0) {
+            successInfo = EM_ASM_INT({
+              if (typeof window !== "undefined" && typeof mapIdToContext[$0] !== "undefined") {
+                let context = mapIdToContext[$0];
+                let data = context.getImageData(0, 0, $1, $2).data; // rgba e [0,255]
+                let len = $1 * $2 * 4;
+                let destIdx = $3 >> 2;
+                for (let i = 0; i < len; i += 4) {
+                  HEAP32[destIdx] = (data[i + 3] << 24) |
+                                    (data[i]     << 16) |
+                                    (data[i + 1] <<  8) |
+                                     data[i + 2];
+                  destIdx++;
+                }
+                return 0;
+              } else {
+                return 1;
+              }
+            }, to_window(sourceWindow), (int) width, (int) height,
+               (int) result->mem);
+            if (unlikely(successInfo != 0)) {
+              FREE_BSTRI(result, result_size);
+              logError(printf("drwGetPixelData(" FMT_U_MEM "): "
+                              "windowId not found: %d\n",
+                              (memSizeType) sourceWindow,
+                              to_window(sourceWindow)););
+              raise_error(GRAPHIC_ERROR);
+              result = NULL;
+            } /* if */
+          } /* if */
+        } /* if */
+      } /* if */
     } /* if */
-    return (bstriType) result;
+    logFunction(printf("drwGetPixelData --> " FMT_U_MEM "\n",
+                       (memSizeType) result););
+    return result;
   } /* drwGetPixelData */
 
 
@@ -1209,9 +1316,10 @@ winType drwGetPixmap (const_winType sourceWindow, intType left, intType upper,
                        ", " FMT_D ", " FMT_D ")\n",
                        (memSizeType) sourceWindow, left, upper,
                        width, height););
-    if (unlikely(!inIntRange(left) || !inIntRange(upper) ||
-                 width < 1 || width > INT_MAX ||
-                 height < 1 || height > INT_MAX)) {
+    if (unlikely(width < 1 || width > INT_MAX ||
+                 height < 1 || height > INT_MAX ||
+                 left < INT_MIN || left > INT_MAX - width ||
+                 upper < INT_MIN || upper > INT_MAX - height)) {
       logError(printf("drwGetPixmap(" FMT_U_MEM ", " FMT_D ", " FMT_D
                       ", " FMT_D ", " FMT_D "): Raises RANGE_ERROR\n",
                       (memSizeType) sourceWindow, left, upper,
@@ -1250,6 +1358,7 @@ winType drwGetPixmap (const_winType sourceWindow, intType left, intType upper,
         pixmap->usage_count = 1;
         pixmap->window = windowId;
         pixmap->is_pixmap = TRUE;
+        pixmap->is_managed = FALSE;
         pixmap->is_subwindow = FALSE;
         pixmap->is_substitute = FALSE;
         pixmap->is_tab = FALSE;
@@ -1269,6 +1378,11 @@ winType drwGetPixmap (const_winType sourceWindow, intType left, intType upper,
 
 
 
+/**
+ *  Determine the height of the window drawing area in pixels.
+ *  This excludes window decorations at top and bottom. Add top and bottom
+ *  border widths to get the height inclusive window decorations.
+ */
 intType drwHeight (const_winType actual_window)
 
   {
@@ -1356,6 +1470,7 @@ winType drwImage (int32Type *image_data, memSizeType width, memSizeType height,
         pixmap->usage_count = 1;
         pixmap->window = windowId;
         pixmap->is_pixmap = TRUE;
+        pixmap->is_managed = FALSE;
         pixmap->is_subwindow = FALSE;
         pixmap->is_substitute = FALSE;
         pixmap->is_tab = FALSE;
@@ -1476,6 +1591,7 @@ winType drwNewPixmap (intType width, intType height)
         pixmap->usage_count = 1;
         pixmap->window = windowId;
         pixmap->is_pixmap = TRUE;
+        pixmap->is_managed = FALSE;
         pixmap->is_subwindow = FALSE;
         pixmap->is_substitute = FALSE;
         pixmap->is_tab = FALSE;
@@ -1907,7 +2023,7 @@ winType drwOpen (intType xPos, intType yPos,
     memSizeType winNameSize;
     int windowIdAndFlags;
     errInfoType err_info = OKAY_NO_ERROR;
-    emc_winType result = NULL;
+    emc_winType newWindow = NULL;
 
   /* drwOpen */
     logFunction(printf("drwOpen(" FMT_D ", " FMT_D ", " FMT_D ", " FMT_D
@@ -2042,28 +2158,29 @@ winType drwOpen (intType xPos, intType yPos,
       if (unlikely(windowIdAndFlags == 0)) {
         /* This might be triggered by the error: */
         /* Opening multiple popups was blocked due to lack of user activation. */
-        result = (emc_winType) openSubstituteWindow(xPos, yPos, width, height);
-      } else if (unlikely(!ALLOC_RECORD2(result, emc_winRecord, count.win,
+        newWindow = (emc_winType) openSubstituteWindow(xPos, yPos, width, height);
+      } else if (unlikely(!ALLOC_RECORD2(newWindow, emc_winRecord, count.win,
                                          count.win_bytes))) {
         err_info = MEMORY_ERROR;
       } else {
         firstWindowOpen = FALSE;
-        memset(result, 0, sizeof(emc_winRecord));
-        result->usage_count = 1;
-        result->window = windowIdAndFlags >> 3;
-        result->is_pixmap = FALSE;
-        result->is_subwindow = FALSE;
-        result->is_substitute = FALSE;
-        result->is_tab = (windowIdAndFlags & 4) != 0;
-        result->parentWindow = NULL;
-        result->ignoreFirstResize = windowIdAndFlags & 3;
-        result->creationTimestamp = timMicroSec() / 1000000;
-        result->width = (int) width;
-        result->height = (int) height;
-        openSubstitute = result->is_tab;
-        maxWindowId = result->window;
-        setupEventCallbacksForWindow(result->window);
-        enter_window((winType) result, result->window);
+        memset(newWindow, 0, sizeof(emc_winRecord));
+        newWindow->usage_count = 1;
+        newWindow->window = windowIdAndFlags >> 3;
+        newWindow->is_pixmap = FALSE;
+        newWindow->is_managed = TRUE;
+        newWindow->is_subwindow = FALSE;
+        newWindow->is_substitute = FALSE;
+        newWindow->is_tab = (windowIdAndFlags & 4) != 0;
+        newWindow->parentWindow = NULL;
+        newWindow->ignoreFirstResize = windowIdAndFlags & 3;
+        newWindow->creationTimestamp = timMicroSec() / 1000000;
+        newWindow->width = (int) width;
+        newWindow->height = (int) height;
+        openSubstitute = newWindow->is_tab;
+        maxWindowId = newWindow->window;
+        setupEventCallbacksForWindow(newWindow->window);
+        enter_window((winType) newWindow, newWindow->window);
         synchronizeTimAwaitWithGraphicKeyboard();
       } /* if */
     } /* if */
@@ -2078,10 +2195,10 @@ winType drwOpen (intType xPos, intType yPos,
     } /* if */
     logFunction(printf("drwOpen --> " FMT_U_MEM
                        " (usage=" FMT_U ", window=%d)\n",
-                       (memSizeType) result,
-                       result != NULL ? result->usage_count : (uintType) 0,
-                       result != NULL ? result->window : 0););
-    return (winType) result;
+                       (memSizeType) newWindow,
+                       newWindow != NULL ? newWindow->usage_count : (uintType) 0,
+                       newWindow != NULL ? newWindow->window : 0););
+    return (winType) newWindow;
   } /* drwOpen */
 
 
@@ -2108,7 +2225,7 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
 
   {
     int windowId;
-    emc_winType result = NULL;
+    emc_winType newWindow = NULL;
 
   /* drwOpenSubWindow */
     logFunction(printf("drwOpenSubWindow(" FMT_U_MEM
@@ -2135,73 +2252,118 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
                       xPos, yPos, width, height););
       raise_error(RANGE_ERROR);
     } else {
+      if (to_window(parent_window) == 0) {
+        /* Top-level undecorated window */
 
-      windowId = EM_ASM_INT({
-        if (typeof window !== "undefined" && typeof mapIdToWindow[$0] !== "undefined") {
-          let windowObject = mapIdToWindow[$0];
-          let left = $1;
-          let top = $2;
-          let width = $3;
-          let height = $4;
-          let canvas = null;
-          if (typeof windowObject.document !== "undefined") {
-            canvas = windowObject.document.createElement("canvas");
+        windowId = EM_ASM_INT({
+          if (typeof window !== "undefined") {
+            let left = $0;
+            let top = $1;
+            let width = $2;
+            let height = $3;
+            let canvas = window.document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            canvas.style.position = "fixed";
+            canvas.style.left = left + "px";
+            canvas.style.top = top + "px";
+            canvas.style.border = "none";
+            canvas.style.margin = "0";
+            canvas.style.padding = "0";
+            canvas.style.zIndex = "1000";
+            let context = canvas.getContext("2d");
+            window.document.body.appendChild(canvas);
+            currentWindowId++;
+            mapIdToWindow[currentWindowId] = window.document;
+            mapIdToCanvas[currentWindowId] = canvas;
+            mapCanvasToId.set(canvas, currentWindowId);
+            mapIdToContext[currentWindowId] = context;
+            return currentWindowId;
           } else {
-            canvas = windowObject.createElement("canvas");
+            return 0;
           }
-          canvas.width = width;
-          canvas.height = height;
-          canvas.style.position = "absolute";
-          canvas.style.left = left + "px";
-          canvas.style.top = top + "px";
-          let context = canvas.getContext("2d");
-          if (typeof windowObject.document !== "undefined") {
-            windowObject.document.body.appendChild(canvas);
-          } else {
-            windowObject.body.appendChild(canvas);
-          }
-          currentWindowId++;
-          mapIdToCanvas[currentWindowId] = canvas;
-          mapCanvasToId.set(canvas, currentWindowId);
-          mapIdToContext[currentWindowId] = context;
-          return currentWindowId;
-        } else {
-          return 0;
-        }
-      }, to_window(parent_window), (int) xPos, (int) yPos, (int) width, (int) height);
+        }, (int) xPos, (int) yPos, (int) width, (int) height);
 
+      } else {
+
+        windowId = EM_ASM_INT({
+          if (typeof window !== "undefined" && typeof mapIdToWindow[$0] !== "undefined") {
+            let windowObject = mapIdToWindow[$0];
+            let left = $1;
+            let top = $2;
+            let width = $3;
+            let height = $4;
+            let canvas = null;
+            if (typeof windowObject.document !== "undefined") {
+              canvas = windowObject.document.createElement("canvas");
+            } else {
+              canvas = windowObject.createElement("canvas");
+            }
+            canvas.width = width;
+            canvas.height = height;
+            canvas.style.position = "absolute";
+            canvas.style.left = left + "px";
+            canvas.style.top = top + "px";
+            let context = canvas.getContext("2d");
+            if (typeof windowObject.document !== "undefined") {
+              windowObject.document.body.appendChild(canvas);
+            } else {
+              windowObject.body.appendChild(canvas);
+            }
+            currentWindowId++;
+            mapIdToCanvas[currentWindowId] = canvas;
+            mapCanvasToId.set(canvas, currentWindowId);
+            mapIdToContext[currentWindowId] = context;
+            return currentWindowId;
+          } else {
+            return 0;
+          }
+        }, to_window(parent_window), (int) xPos, (int) yPos, (int) width, (int) height);
+
+      } /* if */
       if (unlikely(windowId == 0)) {
         logError(printf("drwOpenSubWindow(" FMT_D ", " FMT_D ", " FMT_D ", " FMT_D
                         "): Failed to open window.\n",
                         xPos, yPos, width, height););
         raise_error(GRAPHIC_ERROR);
-      } else if (ALLOC_RECORD2(result, emc_winRecord, count.win, count.win_bytes)) {
-        memset(result, 0, sizeof(emc_winRecord));
-        result->usage_count = 1;
-        result->window = windowId;
-        result->is_pixmap = FALSE;
-        result->is_subwindow = TRUE;
-        result->is_substitute = FALSE;
-        result->is_tab = FALSE;
-        result->parentWindow = parent_window;
-        if (parent_window->usage_count != 0) {
-          parent_window->usage_count++;
+      } else if (unlikely(!ALLOC_RECORD2(newWindow, emc_winRecord, count.win,
+                                         count.win_bytes))) {
+        raise_error(MEMORY_ERROR);
+      } else {
+        memset(newWindow, 0, sizeof(emc_winRecord));
+        newWindow->usage_count = 1;
+        newWindow->window = windowId;
+        newWindow->is_pixmap = FALSE;
+        newWindow->is_managed = FALSE;
+        newWindow->is_subwindow = TRUE;
+        newWindow->is_substitute = FALSE;
+        newWindow->is_tab = FALSE;
+        if (to_window(parent_window) == 0) {
+          newWindow->parentWindow = NULL;
+        } else {
+          newWindow->parentWindow = parent_window;
+          if (parent_window->usage_count != 0) {
+            parent_window->usage_count++;
+          } /* if */
         } /* if */
-        result->ignoreFirstResize = 0;
-        result->creationTimestamp = 0;
-        result->width = (int) width;
-        result->height = (int) height;
-        maxWindowId = result->window;
-        enter_window((winType) result, result->window);
+        newWindow->ignoreFirstResize = 0;
+        newWindow->creationTimestamp = 0;
+        newWindow->width = (int) width;
+        newWindow->height = (int) height;
+        maxWindowId = newWindow->window;
+        if (to_window(parent_window) == 0) {
+          setupEventCallbacksForWindow(newWindow->window);
+        } /* if */
+        enter_window((winType) newWindow, newWindow->window);
         synchronizeTimAwaitWithGraphicKeyboard();
       } /* if */
     } /* if */
     logFunction(printf("drwOpenSubWindow --> " FMT_U_MEM
                        " (usage=" FMT_U ", window=%d)\n",
-                       (memSizeType) result,
-                       result != NULL ? result->usage_count : (uintType) 0,
-                       result != NULL ? result->window : 0););
-    return (winType) result;
+                       (memSizeType) newWindow,
+                       newWindow != NULL ? newWindow->usage_count : (uintType) 0,
+                       newWindow != NULL ? newWindow->window : 0););
+    return (winType) newWindow;
   } /* drwOpenSubWindow */
 
 
@@ -2225,7 +2387,35 @@ void drwSetCloseAction (winType actual_window, intType closeAction)
 
 void drwSetCursorVisible (winType aWindow, boolType visible)
 
-  { /* drwSetCursorVisible */
+  {
+    int successInfo;
+
+  /* drwSetCursorVisible */
+    logFunction(printf("drwSetCursorVisible(" FMT_U_MEM ", %d)\n",
+                       (memSizeType) aWindow, visible););
+    if (unlikely(is_pixmap(aWindow))) {
+      logError(printf("drwSetCursorVisible(" FMT_U_MEM ", %d): "
+                      "Window is pixmap\n",
+                      (memSizeType) aWindow, visible););
+      raise_error(RANGE_ERROR);
+    } else {
+      successInfo = EM_ASM_INT({
+        if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
+          let canvas = mapIdToCanvas[$0];
+          canvas.style.cursor = $1 ? "auto" : "none";
+          return 0;
+        } else {
+          return 1;
+        }
+      }, to_window(aWindow), visible);
+      if (unlikely(successInfo != 0)) {
+        logError(printf("drwSetCursorVisible(" FMT_U_MEM ", %d): "
+                        "windowId not found: %d\n",
+                        (memSizeType) aWindow, visible,
+                        to_window(aWindow)););
+        raise_error(GRAPHIC_ERROR);
+      } /* if */
+    } /* if */
   } /* drwSetCursorVisible */
 
 
@@ -2309,6 +2499,7 @@ bstriType drwGenPointList (const const_rtlArrayType xyArray)
     memSizeType num_elements;
     memSizeType len;
     int *coords;
+    intType coordinate;
     memSizeType pos;
     bstriType result;
 
@@ -2335,7 +2526,14 @@ bstriType drwGenPointList (const const_rtlArrayType xyArray)
           if (len > 0) {
             coords = (int *) result->mem;
             for (pos = 0; pos < len << 1; pos++) {
-              coords[pos] = castToLong(xyArray->arr[pos].value.intValue);
+              coordinate = xyArray->arr[pos].value.intValue;
+              if (unlikely(coordinate < INT_MIN || coordinate > INT_MAX)) {
+                FREE_BSTRI(result, len * (sizeof(int) << 1));
+                raise_error(RANGE_ERROR);
+                return NULL;
+              } else {
+                coords[pos] = (int) coordinate;
+              } /* if */
             } /* for */
           } /* if */
         } /* if */
@@ -2537,8 +2735,8 @@ void drwPutScaled (const_winType destWindow, intType xDest, intType yDest,
                        (memSizeType) pixmap,
                        pixmap != NULL ? to_window(pixmap) : 0););
     if (unlikely(!inIntRange(xDest) || !inIntRange(yDest) ||
-                 width < 0 || width > INT_MAX ||
-                 height < 0 || height > INT_MAX)) {
+                 width < 1 || width > INT_MAX ||
+                 height < 1 || height > INT_MAX)) {
       logError(printf("drwPutScaled(" FMT_U_MEM  ", " FMT_D ", " FMT_D
                       ", " FMT_D ", " FMT_D ", " FMT_U_MEM"): "
                       "Raises RANGE_ERROR\n",
@@ -2731,7 +2929,7 @@ void drwSetPos (const_winType actual_window, intType xPos, intType yPos)
                       "Raises RANGE_ERROR\n",
                       (memSizeType) actual_window, xPos, yPos););
       raise_error(RANGE_ERROR);
-    } else if (is_pixmap(actual_window)) {
+    } else if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwSetPos(" FMT_U_MEM ", " FMT_D ", " FMT_D "): "
                       "Window is pixmap\n",
                       (memSizeType) actual_window, xPos, yPos););
@@ -2752,8 +2950,7 @@ void drwSetPos (const_winType actual_window, intType xPos, intType yPos)
         successInfo = EM_ASM_INT({
           if (typeof window !== "undefined" && typeof mapIdToWindow[$0] !== "undefined") {
             let windowObject = mapIdToWindow[$0];
-            windowObject.screenX = $1;
-            windowObject.screenY = $2;
+            windowObject.moveTo($1, $2);
             return 0;
           } else {
             return 1;
@@ -2783,13 +2980,15 @@ void drwSetSize (winType actual_window, intType width, intType height)
                        width, height););
     if (unlikely(width < 1 || width > INT_MAX ||
                  height < 1 || height > INT_MAX)) {
-      logError(printf("drwSetSize(" FMT_D ", " FMT_D "): "
+      logError(printf("drwSetSize(" FMT_U_MEM ", " FMT_D ", " FMT_D "): "
                       "Illegal window dimensions\n",
-                      width, height););
+                      (memSizeType) actual_window, width, height););
       raise_error(RANGE_ERROR);
     } else if (to_width(actual_window) != (int) width ||
                to_height(actual_window) != (int) height) {
-      if (is_pixmap(actual_window) || is_subwindow(actual_window)) {
+      if (is_pixmap(actual_window) ||
+          is_subwindow(actual_window) ||
+          is_tab(actual_window)) {
         successInfo = EM_ASM_INT({
           if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
             let canvas = mapIdToCanvas[$0];
@@ -2813,8 +3012,8 @@ void drwSetSize (winType actual_window, intType width, intType height)
             let canvas = mapIdToCanvas[$0];
             let context = mapIdToContext[$0];
             let imageData = context.getImageData(0, 0, canvas.width, canvas.height);
-            windowObject.innerWidth = $1;
-            windowObject.innerHeight = $2;
+            windowObject.resizeTo($1 + (windowObject.outerWidth - windowObject.innerWidth),
+                                  $2 + (windowObject.outerHeight - windowObject.innerHeight));
             canvas.width = $1;
             canvas.height = $2;
             context.fillStyle = "#" + ("000000" + $3.toString(16)).slice(-6);
@@ -2860,31 +3059,38 @@ void drwSetWindowName (winType aWindow, const const_striType windowName)
     logFunction(printf("drwSetWindowName(" FMT_U_MEM ", \"%s\")\n",
                        (memSizeType) aWindow,
                        striAsUnquotedCStri(windowName)););
-    winName8 = stri_to_cstri8(windowName, &err_info);
-    if (unlikely(winName8 == NULL)) {
-      logError(printf("drwSetWindowName: stri_to_cstri8(\"%s\") failed:\n"
-                      "err_info=%d\n",
-                      striAsUnquotedCStri(windowName), err_info););
-      raise_error(err_info);
+    if (unlikely(!is_managed(aWindow))) {
+      logError(printf("drwSetWindowName(" FMT_U_MEM "): "
+                      "Window has no decorations\n",
+                      (memSizeType) aWindow););
+      raise_error(RANGE_ERROR);
     } else {
-      successInfo = EM_ASM_INT({
-        if (typeof window !== "undefined" && typeof mapIdToWindow[$0] !== "undefined") {
-          let windowObject = mapIdToWindow[$0];
-          let windowName = Module.UTF8ToString($1);
-          windowObject.document.title = windowName;
-          return 0;
-        } else {
-          return 1;
-        }
-      }, to_window(aWindow), winName8);
-      free_cstri8(winName8, windowName);
-      if (unlikely(successInfo != 0)) {
-        logError(printf("drwSetWindowName(" FMT_U_MEM ", \"%s\"): "
-                        "windowId not found: %d\n",
-                        (memSizeType) aWindow,
-                        striAsUnquotedCStri(windowName),
-                        to_window(aWindow)););
-        raise_error(GRAPHIC_ERROR);
+      winName8 = stri_to_cstri8(windowName, &err_info);
+      if (unlikely(winName8 == NULL)) {
+        logError(printf("drwSetWindowName: stri_to_cstri8(\"%s\") failed:\n"
+                        "err_info=%d\n",
+                        striAsUnquotedCStri(windowName), err_info););
+        raise_error(err_info);
+      } else {
+        successInfo = EM_ASM_INT({
+          if (typeof window !== "undefined" && typeof mapIdToWindow[$0] !== "undefined") {
+            let windowObject = mapIdToWindow[$0];
+            let windowName = Module.UTF8ToString($1);
+            windowObject.document.title = windowName;
+            return 0;
+          } else {
+            return 1;
+          }
+        }, to_window(aWindow), winName8);
+        free_cstri8(winName8, windowName);
+        if (unlikely(successInfo != 0)) {
+          logError(printf("drwSetWindowName(" FMT_U_MEM ", \"%s\"): "
+                          "windowId not found: %d\n",
+                          (memSizeType) aWindow,
+                          striAsUnquotedCStri(windowName),
+                          to_window(aWindow)););
+          raise_error(GRAPHIC_ERROR);
+        } /* if */
       } /* if */
     } /* if */
   } /* drwSetWindowName */
@@ -2956,13 +3162,30 @@ void drwToBottom (const_winType actual_window)
   { /* drwToBottom */
     logFunction(printf("drwToBottom(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    if (is_subwindow(actual_window)) {
-      EM_ASM({
-        let canvas = mapIdToCanvas[$0];
-        let parent = canvas.parentNode;
-        parent.removeChild(canvas);
-        parent.insertBefore(canvas, parent.firstChild.nextSibling);
-      }, to_window(actual_window));
+    if (unlikely(is_pixmap(actual_window))) {
+      logError(printf("drwToBottom(" FMT_U_MEM "): Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+    } else if (is_subwindow(actual_window)) {
+      if (to_parentWindow(actual_window) == NULL) {
+        EM_ASM({
+          let canvas = mapIdToCanvas[$0];
+          let parent = canvas.parentNode;
+          parent.removeChild(canvas);
+          let firstTopCanvas = parent.firstChild;
+          while (firstTopCanvas !== null && !mapCanvasToId.has(firstTopCanvas)) {
+            firstTopCanvas = firstTopCanvas.nextSibling;
+          }
+          parent.insertBefore(canvas, firstTopCanvas);
+        }, to_window(actual_window));
+      } else {
+        EM_ASM({
+          let canvas = mapIdToCanvas[$0];
+          let parent = canvas.parentNode;
+          parent.removeChild(canvas);
+          parent.insertBefore(canvas, parent.firstChild.nextSibling);
+        }, to_window(actual_window));
+      } /* if */
     } /* if */
     logFunction(printf("drwToBottom(" FMT_U_MEM ") -->\n",
                        (memSizeType) actual_window););
@@ -2975,7 +3198,11 @@ void drwToTop (const_winType actual_window)
   { /* drwToTop */
     logFunction(printf("drwToTop(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    if (is_subwindow(actual_window)) {
+    if (unlikely(is_pixmap(actual_window))) {
+      logError(printf("drwToTop(" FMT_U_MEM "): Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+    } else if (is_subwindow(actual_window)) {
       EM_ASM({
         let canvas = mapIdToCanvas[$0];
         let parent = canvas.parentNode;
@@ -3003,6 +3230,11 @@ void drwToTop (const_winType actual_window)
 
 
 
+/**
+ *  Determine the width of the window drawing area in pixels.
+ *  This excludes window decorations left and right. Add left and right
+ *  border widths to get the width inclusive window decorations.
+ */
 intType drwWidth (const_winType actual_window)
 
   {
@@ -3038,7 +3270,7 @@ intType drwXPos (const_winType actual_window)
   /* drwXPos */
     logFunction(printf("drwXPos(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    if (is_pixmap(actual_window)) {
+    if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwXPos(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) actual_window););
       raise_error(RANGE_ERROR);
@@ -3047,17 +3279,17 @@ intType drwXPos (const_winType actual_window)
       if (is_subwindow(actual_window)) {
         xPos = EM_ASM_INT({
           if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
-            let left = mapIdToCanvas[$0].style.left;
-            if (left.endsWith("px")) {
-              return left.substring(0, left.length - 2);
-            } else {
-              return left;
-            }
+            return parseInt(mapIdToCanvas[$0].style.left, 10) || 0;
           } else {
             return -2147483648;
           }
         }, to_window(actual_window));
-        if (is_substitute(actual_window)) {
+        if (unlikely(xPos == -2147483648)) {
+          logError(printf("drwXPos(" FMT_U_MEM "): windowId not found: %d\n",
+                          (memSizeType) actual_window, to_window(actual_window)););
+          raise_error(GRAPHIC_ERROR);
+          xPos = 0;
+        } else if (is_substitute(actual_window)) {
           xPos += drwXPos(to_parentWindow(actual_window));
         } /* if */
       } else {
@@ -3068,12 +3300,12 @@ intType drwXPos (const_winType actual_window)
             return -2147483648;
           }
         }, to_window(actual_window));
-      } /* if */
-      if (unlikely(xPos == -2147483648)) {
-        logError(printf("drwXPos(" FMT_U_MEM "): windowId not found: %d\n",
-                        (memSizeType) actual_window, to_window(actual_window)););
-        raise_error(GRAPHIC_ERROR);
-        xPos = 0;
+        if (unlikely(xPos == -2147483648)) {
+          logError(printf("drwXPos(" FMT_U_MEM "): windowId not found: %d\n",
+                          (memSizeType) actual_window, to_window(actual_window)););
+          raise_error(GRAPHIC_ERROR);
+          xPos = 0;
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("drwXPos(" FMT_U_MEM ") --> %d\n",
@@ -3100,7 +3332,7 @@ intType drwYPos (const_winType actual_window)
   /* drwYPos */
     logFunction(printf("drwYPos(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    if (is_pixmap(actual_window)) {
+    if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwYPos(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) actual_window););
       raise_error(RANGE_ERROR);
@@ -3109,17 +3341,17 @@ intType drwYPos (const_winType actual_window)
       if (is_subwindow(actual_window)) {
         yPos = EM_ASM_INT({
           if (typeof window !== "undefined" && typeof mapIdToCanvas[$0] !== "undefined") {
-            let top = mapIdToCanvas[$0].style.top;
-            if (top.endsWith("px")) {
-              return top.substring(0, top.length - 2);
-            } else {
-              return top;
-            }
+            return parseInt(mapIdToCanvas[$0].style.top, 10) || 0;
           } else {
             return -2147483648;
           }
         }, to_window(actual_window));
-        if (is_substitute(actual_window)) {
+        if (unlikely(yPos == -2147483648)) {
+          logError(printf("drwYPos(" FMT_U_MEM "): windowId not found: %d\n",
+                          (memSizeType) actual_window, to_window(actual_window)););
+          raise_error(GRAPHIC_ERROR);
+          yPos = 0;
+        } else if (is_substitute(actual_window)) {
           yPos += drwYPos(to_parentWindow(actual_window));
         } /* if */
       } else {
@@ -3130,12 +3362,12 @@ intType drwYPos (const_winType actual_window)
             return -2147483648;
           }
         }, to_window(actual_window));
-      } /* if */
-      if (unlikely(yPos == -2147483648)) {
-        logError(printf("drwYPos(" FMT_U_MEM "): windowId not found: %d\n",
-                        (memSizeType) actual_window, to_window(actual_window)););
-        raise_error(GRAPHIC_ERROR);
-        yPos = 0;
+        if (unlikely(yPos == -2147483648)) {
+          logError(printf("drwYPos(" FMT_U_MEM "): windowId not found: %d\n",
+                          (memSizeType) actual_window, to_window(actual_window)););
+          raise_error(GRAPHIC_ERROR);
+          yPos = 0;
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("drwYPos(" FMT_U_MEM ") --> %d\n",

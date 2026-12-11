@@ -351,7 +351,7 @@ depend: version.h setwpath.exe wrdepend.exe sudo.exe
 	emar r ..\bin\$(COMPILER_LIB) $(COMPILER_LIB_OBJ)
 
 ..\bin\$(SPECIAL_LIB): pre_js.js
-	copy pre_js.js ..\bin\$(SPECIAL_LIB)
+	copy pre_js.js ..\bin\$(SPECIAL_LIB) /Y
 
 ..\bin\bas7.js: ..\prg\bas7.sd7 ..\bin\s7c.js
 	node --stack-size=8192 ..\bin\s7c.js -l ..\lib -b ..\bin -O2 ..\prg\bas7

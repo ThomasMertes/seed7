@@ -1,7 +1,8 @@
 /********************************************************************/
 /*                                                                  */
 /*  sql_my.c      Database access functions for MariaDB and MySQL.  */
-/*  Copyright (C) 1989 - 2020  Thomas Mertes                        */
+/*  Copyright (C) 2014, 2015, 2017 - 2022  Thomas Mertes            */
+/*  Copyright (C) 2024 - 2026  Thomas Mertes                        */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -24,7 +25,7 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/sql_my.c                                        */
-/*  Changes: 2014, 2015, 2017 - 2020  Thomas Mertes                 */
+/*  Changes: 2014, 2015, 2017 - 2022, 2024 - 2026  Thomas Mertes    */
 /*  Content: Database access functions for MariaDB and MySQL.       */
 /*                                                                  */
 /********************************************************************/
@@ -119,6 +120,7 @@ static sqlFuncType sqlFunc = NULL;
 #define MAX_MEDIUM_BLOB_LENGTH                 16777215  /* 2 ** 24 - 1 chars */
 #define MAX_LONG_BLOB_LENGTH   UINT32_SUFFIX(4294967295) /* 2 ** 32 - 1 chars */
 
+#define SEED7_MYSQL_TYPE_JSON 245
 
 #ifdef MYSQL_DLL
 
@@ -449,6 +451,7 @@ static const char *nameOfBufferType (int buffer_type)
       case MYSQL_TYPE_ENUM:        typeName = "MYSQL_TYPE_ENUM"; break;
       case MYSQL_TYPE_GEOMETRY:    typeName = "MYSQL_TYPE_GEOMETRY"; break;
       case MYSQL_TYPE_NULL:        typeName = "MYSQL_TYPE_NULL"; break;
+      case SEED7_MYSQL_TYPE_JSON:  typeName = "MYSQL_TYPE_JSON"; break;
       default:
         sprintf(buffer, "%d", buffer_type);
         typeName = buffer;
@@ -707,6 +710,7 @@ static errInfoType setupResultColumn (preparedStmtType preparedStmt,
       case MYSQL_TYPE_BLOB:
       case MYSQL_TYPE_MEDIUM_BLOB:
       case MYSQL_TYPE_LONG_BLOB:
+      case SEED7_MYSQL_TYPE_JSON:
         /* For BLOB types, no buffer is provided (buffer == NULL).   */
         /* This way, mysql_stmt_fetch() will not fetch data.         */
         /* Instead, mysql_stmt_fetch() returns MYSQL_DATA_TRUNCATED, */
@@ -1500,8 +1504,11 @@ static void sqlBindStri (sqlStmtType sqlStatement, intType pos,
         raise_error(MEMORY_ERROR);
       } else if (unlikely(length > ULONG_MAX)) {
         /* It is not possible to cast length to unsigned long. */
+        logError(printf("sqlBindStri: Not possible to cast " FMT_U_MEM
+                        " to unsigned long.\n",
+                        length););
         free(stri8);
-        raise_error(MEMORY_ERROR);
+        raise_error(RANGE_ERROR);
       } else {
         resized_stri8 = REALLOC_CSTRI(stri8, length);
         if (likely(resized_stri8 != NULL)) {
@@ -2407,6 +2414,7 @@ static striType sqlColumnStri (sqlStmtType sqlStatement, intType column)
           case MYSQL_TYPE_BLOB:
           case MYSQL_TYPE_MEDIUM_BLOB:
           case MYSQL_TYPE_LONG_BLOB:
+          case SEED7_MYSQL_TYPE_JSON:
             length = columnData->length_value;
             logMessage(printf("length: " FMT_U_MEM "\n", length););
             if (length > 0) {

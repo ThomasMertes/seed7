@@ -1,8 +1,7 @@
 /********************************************************************/
 /*                                                                  */
 /*  drw_win.c     Graphic access using the windows capabilities.    */
-/*  Copyright (C) 1989 - 2006, 2009 - 2017  Thomas Mertes           */
-/*                2019 - 2024  Thomas Mertes                        */
+/*  Copyright (C) 2006, 2009 - 2017, 2019 - 2026  Thomas Mertes     */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -25,7 +24,7 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/drw_win.c                                       */
-/*  Changes: 2005 - 2007, 2013 - 2017, 2019 - 2021  Thomas Mertes   */
+/*  Changes: 2005 - 2007, 2013 - 2017, 2019 - 2026  Thomas Mertes   */
 /*  Content: Graphic access using the windows capabilities.         */
 /*                                                                  */
 /********************************************************************/
@@ -79,6 +78,7 @@ typedef struct {
     HDC backup_hdc;
     HBITMAP hBitmap;
     HBITMAP oldBitmap;
+    HFONT stdFont;
     boolType hasTransparentPixel;
     UINT transparentPixel;
     HBITMAP maskBitmap;
@@ -102,6 +102,7 @@ typedef const win_winRecord *const_win_winType;
 #define to_backup(win)               (((const_win_winType) (win))->backup)
 #define to_hBitmap(win)              (((const_win_winType) (win))->hBitmap)
 #define to_oldBitmap(win)            (((const_win_winType) (win))->oldBitmap)
+#define to_stdFont(win)              (((const_win_winType) (win))->stdFont)
 #define is_pixmap(win)               (((const_win_winType) (win))->is_pixmap)
 #define to_hasTransparentPixel(win)  (((const_win_winType) (win))->hasTransparentPixel)
 #define to_transparentPixel(win)     (((const_win_winType) (win))->transparentPixel)
@@ -296,9 +297,10 @@ LRESULT CALLBACK WndProc (HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
               paintStruct.rcPaint.left, paintStruct.rcPaint.top, SRCCOPY);
           EndPaint(paint_window->hWnd, &paintStruct);
         } else {
-          printf("paint_window=" FMT_U_MEM ", backup_hdc=" FMT_U_MEM "\n",
-              (memSizeType) paint_window,
-              (memSizeType) paint_window->backup_hdc);
+          logMessage(printf("paint_window=" FMT_U_MEM ", backup_hdc=" FMT_U_MEM "\n",
+                            (memSizeType) paint_window,
+                            (memSizeType) (paint_window != NULL ?
+                                           paint_window->backup_hdc : 0)););
         } /* if */
         result = 0;
         break;
@@ -357,9 +359,10 @@ LRESULT CALLBACK WndProc (HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                 /* GetBkColor(paint_window->hWnd)); */
           } /* if */
         } else {
-          printf("paint_window=" FMT_U_MEM ", backup_hdc=" FMT_U_MEM "\n",
-              (memSizeType) paint_window,
-              (memSizeType) paint_window->backup_hdc);
+          logMessage(printf("paint_window=" FMT_U_MEM ", backup_hdc=" FMT_U_MEM "\n",
+                            (memSizeType) paint_window,
+                            (memSizeType) (paint_window != NULL ?
+                                           paint_window->backup_hdc : 0)););
         } /* if */
         result = 1;
         break;
@@ -370,7 +373,7 @@ LRESULT CALLBACK WndProc (HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         if (wParam != SIZE_MINIMIZED) {
           paint_window = (win_winType) find_window(hWnd);
           if (resize(paint_window, (unsigned int) LOWORD(lParam),
-                 (unsigned int) HIWORD(lParam))) {
+                     (unsigned int) HIWORD(lParam))) {
             PostMessageW(hWnd, WM_USER + 1, wParam, lParam);
           } /* if */
         } /* if */
@@ -388,7 +391,8 @@ LRESULT CALLBACK WndProc (HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                           ", wParam=" FMT_U_MEM ", lParam=" FMT_X_MEM "\n",
                           (memSizeType) hWnd, wParam, lParam););
         paint_window = (win_winType) find_window(hWnd);
-        if (LOWORD(lParam) == HTCLIENT && !paint_window->cursorVisible) {
+        if (paint_window != NULL &&
+            LOWORD(lParam) == HTCLIENT && !paint_window->cursorVisible) {
           SetCursor(NULL);
           result = 1;
         } else{
@@ -523,7 +527,14 @@ intType drwPointerXpos (const_winType actual_window)
   /* drwPointerXpos */
     logFunction(printf("drwPointerXpos(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    if (unlikely(GetCursorPos(&point) == 0)) {
+    if (unlikely(actual_window != emptyWindow &&
+                 is_pixmap(actual_window))) {
+      logError(printf("drwPointerXpos(" FMT_U_MEM "): "
+                      "Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+      xPos = 0;
+    } else if (unlikely(GetCursorPos(&point) == 0)) {
       raise_error(GRAPHIC_ERROR);
       xPos = 0;
     } else if (to_width(actual_window) == 0 && to_height(actual_window) == 0) {
@@ -559,7 +570,14 @@ intType drwPointerYpos (const_winType actual_window)
   /* drwPointerYpos */
     logFunction(printf("drwPointerYpos(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    if (unlikely(GetCursorPos(&point) == 0)) {
+    if (unlikely(actual_window != emptyWindow &&
+                 is_pixmap(actual_window))) {
+      logError(printf("drwPointerYpos(" FMT_U_MEM "): "
+                      "Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+      yPos = 0;
+    } else if (unlikely(GetCursorPos(&point) == 0)) {
       raise_error(GRAPHIC_ERROR);
       yPos = 0;
     } else if (to_width(actual_window) == 0 && to_height(actual_window) == 0) {
@@ -924,7 +942,7 @@ rtlArrayType drwBorder (const_winType actual_window)
     logFunction(printf("drwBorder(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
     hWnd = to_hwnd(actual_window);
-    if (is_pixmap(actual_window)) {
+    if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwBorder(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) actual_window););
       raise_error(RANGE_ERROR);
@@ -1230,10 +1248,13 @@ void drwFree (winType old_window)
       DeleteObject(to_hBitmap(old_window));
       DeleteDC(to_hdc(old_window));
     } else {
-      DeleteObject(to_backup(old_window));
       DeleteDC(to_backup_hdc(old_window));
+      DeleteObject(to_backup(old_window));
       DeleteDC(to_hdc(old_window));
       DestroyWindow(to_hwnd(old_window));
+      if (to_stdFont(old_window) != NULL) {
+        DeleteObject(to_stdFont(old_window));
+      } /* if */
       remove_window(to_hwnd(old_window));
     } /* if */
     FREE_RECORD2(old_window, win_winRecord, count.win, count.win_bytes);
@@ -1285,11 +1306,17 @@ winType drwCapture (intType left, intType upper,
       screenDC = GetDC(NULL);
       pixmap->hdc = CreateCompatibleDC(screenDC);
       pixmap->hBitmap = CreateCompatibleBitmap(screenDC, (int) width, (int) height);
-      if (unlikely(pixmap->hBitmap == NULL)) {
-        free(pixmap);
-        pixmap = NULL;
+      if (unlikely(pixmap->hdc == NULL || pixmap->hBitmap == NULL)) {
         ReleaseDC(NULL, screenDC);
-        raise_error(MEMORY_ERROR);
+        if (pixmap->hBitmap != NULL) {
+          DeleteObject(pixmap->hBitmap);
+        } /* if */
+        if (pixmap->hdc != NULL) {
+          DeleteDC(pixmap->hdc);
+        } /* if */
+        FREE_RECORD2(pixmap, win_winRecord, count.win, count.win_bytes);
+        raise_error(GRAPHIC_ERROR);
+        pixmap = NULL;
       } else {
         pixmap->oldBitmap = (HBITMAP) SelectObject(pixmap->hdc, pixmap->hBitmap);
         pixmap->hasTransparentPixel = FALSE;
@@ -1331,7 +1358,9 @@ intType drwGetPixel (const_winType sourceWindow, intType x, intType y)
   /* drwGetPixel */
     logFunction(printf("drwGetPixel(" FMT_U_MEM ", " FMT_D ", " FMT_D ")\n",
                        (memSizeType) sourceWindow, x, y););
-    if (unlikely(!inIntRange(x) || !inIntRange(y))) {
+    if (unlikely(x < 0 || y < 0 ||
+                 (uintType) x >= to_width(sourceWindow) ||
+                 (uintType) y >= to_height(sourceWindow))) {
       logError(printf("drwGetPixel(" FMT_U_MEM ", " FMT_D ", " FMT_D "): "
                       "Raises RANGE_ERROR\n",
                       (memSizeType) sourceWindow, x, y););
@@ -1395,9 +1424,10 @@ winType drwGetPixmap (const_winType sourceWindow, intType left, intType upper,
                        ", " FMT_D ", " FMT_D ")\n",
                        (memSizeType) sourceWindow, left, upper,
                        width, height););
-    if (unlikely(!inIntRange(left) || !inIntRange(upper) ||
-                 width < 1 || width > INT_MAX ||
-                 height < 1 || height > INT_MAX)) {
+    if (unlikely(width < 1 || width > INT_MAX ||
+                 height < 1 || height > INT_MAX ||
+                 left < INT_MIN || left > INT_MAX - width ||
+                 upper < INT_MIN || upper > INT_MAX - height)) {
       logError(printf("drwGetPixmap(" FMT_U_MEM ", " FMT_D ", " FMT_D
                       ", " FMT_D ", " FMT_D "): Raises RANGE_ERROR\n",
                       (memSizeType) sourceWindow, left, upper,
@@ -1411,10 +1441,16 @@ winType drwGetPixmap (const_winType sourceWindow, intType left, intType upper,
       pixmap->usage_count = 1;
       pixmap->hdc = CreateCompatibleDC(to_hdc(sourceWindow));
       pixmap->hBitmap = CreateCompatibleBitmap(to_hdc(sourceWindow), (int) width, (int) height);
-      if (unlikely(pixmap->hBitmap == NULL)) {
-        free(pixmap);
+      if (unlikely(pixmap->hdc == NULL || pixmap->hBitmap == NULL)) {
+        if (pixmap->hBitmap != NULL) {
+          DeleteObject(pixmap->hBitmap);
+        } /* if */
+        if (pixmap->hdc != NULL) {
+          DeleteDC(pixmap->hdc);
+        } /* if */
+        FREE_RECORD2(pixmap, win_winRecord, count.win, count.win_bytes);
+        raise_error(GRAPHIC_ERROR);
         pixmap = NULL;
-        raise_error(MEMORY_ERROR);
       } else {
         pixmap->oldBitmap = (HBITMAP) SelectObject(pixmap->hdc, pixmap->hBitmap);
         pixmap->hasTransparentPixel = FALSE;
@@ -1507,12 +1543,24 @@ winType drwImage (int32Type *image_data, memSizeType width, memSizeType height,
         pixmap->hdc = CreateCompatibleDC(screenDC);
         pixmap->hBitmap = CreateBitmap((int) width, (int) height, 1, 32, image_data);
         ReleaseDC(NULL, screenDC);
-        pixmap->oldBitmap = (HBITMAP) SelectObject(pixmap->hdc, pixmap->hBitmap);
-        pixmap->hasTransparentPixel = FALSE;
-        pixmap->transparentPixel = 0;
-        pixmap->is_pixmap = TRUE;
-        pixmap->width = (unsigned int) width;
-        pixmap->height = (unsigned int) height;
+        if (unlikely(pixmap->hdc == NULL || pixmap->hBitmap == NULL)) {
+          if (pixmap->hBitmap != NULL) {
+            DeleteObject(pixmap->hBitmap);
+          } /* if */
+          if (pixmap->hdc != NULL) {
+            DeleteDC(pixmap->hdc);
+          } /* if */
+          FREE_RECORD2(pixmap, win_winRecord, count.win, count.win_bytes);
+          raise_error(GRAPHIC_ERROR);
+          pixmap = NULL;
+        } else {
+          pixmap->oldBitmap = (HBITMAP) SelectObject(pixmap->hdc, pixmap->hBitmap);
+          pixmap->hasTransparentPixel = FALSE;
+          pixmap->transparentPixel = 0;
+          pixmap->is_pixmap = TRUE;
+          pixmap->width = (unsigned int) width;
+          pixmap->height = (unsigned int) height;
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("drwImage --> " FMT_U_MEM " (usage=" FMT_U ")\n",
@@ -1602,12 +1650,24 @@ winType drwNewPixmap (intType width, intType height)
         pixmap->hdc = CreateCompatibleDC(screenDC);
         pixmap->hBitmap = CreateCompatibleBitmap(screenDC, (int) width, (int) height);
         ReleaseDC(NULL, screenDC);
-        pixmap->oldBitmap = (HBITMAP) SelectObject(pixmap->hdc, pixmap->hBitmap);
-        pixmap->hasTransparentPixel = FALSE;
-        pixmap->transparentPixel = 0;
-        pixmap->is_pixmap = TRUE;
-        pixmap->width = (unsigned int) width;
-        pixmap->height = (unsigned int) height;
+        if (unlikely(pixmap->hdc == NULL || pixmap->hBitmap == NULL)) {
+          if (pixmap->hBitmap != NULL) {
+            DeleteObject(pixmap->hBitmap);
+          } /* if */
+          if (pixmap->hdc != NULL) {
+            DeleteDC(pixmap->hdc);
+          } /* if */
+          FREE_RECORD2(pixmap, win_winRecord, count.win, count.win_bytes);
+          raise_error(GRAPHIC_ERROR);
+          pixmap = NULL;
+        } else {
+          pixmap->oldBitmap = (HBITMAP) SelectObject(pixmap->hdc, pixmap->hBitmap);
+          pixmap->hasTransparentPixel = FALSE;
+          pixmap->transparentPixel = 0;
+          pixmap->is_pixmap = TRUE;
+          pixmap->width = (unsigned int) width;
+          pixmap->height = (unsigned int) height;
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("drwNewPixmap --> " FMT_U_MEM " (usage=" FMT_U ")\n",
@@ -1666,7 +1726,6 @@ winType drwOpen (intType xPos, intType yPos,
   {
     RECT windowRect;
     os_striType winName;
-    HFONT std_font;
     errInfoType err_info = OKAY_NO_ERROR;
     win_winType newWindow = NULL;
 
@@ -1701,15 +1760,10 @@ winType drwOpen (intType xPos, intType yPos,
         } else if (unlikely((winName = stri_to_os_stri(windowName, &err_info)) == NULL)) {
           raise_error(err_info);
         } else {
-          if (privateConsole()) {
-            /* printf("private_session\n"); */
-            if (pGetConsoleWindow != NULL) {
-              ShowWindow(pGetConsoleWindow(), SW_HIDE);
-            } else {
-              FreeConsole();
-            } /* if */
-          } /* if */
-          if (ALLOC_RECORD2(newWindow, win_winRecord, count.win, count.win_bytes)) {
+          if (unlikely(!ALLOC_RECORD2(newWindow, win_winRecord,
+                                      count.win, count.win_bytes))) {
+            raise_error(MEMORY_ERROR);
+          } else {
             memset(newWindow, 0, sizeof(win_winRecord));
             newWindow->usage_count = 1;
             newWindow->hWnd = CreateWindowW(windowClassW, winName,
@@ -1718,31 +1772,72 @@ winType drwOpen (intType xPos, intType yPos,
                 (int) (windowRect.right - windowRect.left),
                 (int) (windowRect.bottom - windowRect.top),
                 (HWND) NULL, (HMENU) NULL, NULL, NULL);
-            enter_window((winType) newWindow, newWindow->hWnd);
             /* printf("hWnd=%lu\n", newWindow->hWnd); */
-            if (newWindow->hWnd != NULL) {
+            if (unlikely(newWindow->hWnd == NULL)) {
+              logError(printf("drwOpen(" FMT_D ", " FMT_D ", " FMT_D ", " FMT_D
+                              ", \"%s\") failed:\n"
+                              "GetLastError=" FMT_U32 "\n",
+                              xPos, yPos, width, height,
+                              striAsUnquotedCStri(windowName),
+                              (uint32Type) GetLastError()););
+              FREE_RECORD2(newWindow, win_winRecord,
+                           count.win, count.win_bytes);
+              raise_error(GRAPHIC_ERROR);
+              newWindow = NULL;
+            } else {
               newWindow->hdc = GetDC(newWindow->hWnd);
               /* printf("hdc=%lu\n", newWindow->hdc); */
-              newWindow->hasTransparentPixel = FALSE;
-              newWindow->transparentPixel = 0;
-              newWindow->is_pixmap = FALSE;
-              newWindow->width = (unsigned int) width;
-              newWindow->height = (unsigned int) height;
-              newWindow->backupWidth = (unsigned int) width;
-              newWindow->backupHeight = (unsigned int) height;
-              newWindow->minimized = FALSE;
-              newWindow->clear_col = (intType) RGB(0, 0, 0); /* black */
-              newWindow->cursorVisible = TRUE;
-              newWindow->backup_hdc = CreateCompatibleDC(newWindow->hdc);
-              newWindow->backup = CreateCompatibleBitmap(newWindow->hdc, (int) width, (int) height);
-              SelectObject(newWindow->backup_hdc, newWindow->backup);
-              std_font = CreateFont(16, 6, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-                  ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-                  DEFAULT_QUALITY, FIXED_PITCH | FF_SWISS, NULL);
-              SelectObject(newWindow->hdc, std_font);
-              SelectObject(newWindow->backup_hdc, std_font);
-              ShowWindow(newWindow->hWnd, SW_SHOWDEFAULT);
-              UpdateWindow(newWindow->hWnd);
+              if (likely(newWindow->hdc != NULL)) {
+                newWindow->backup_hdc = CreateCompatibleDC(newWindow->hdc);
+                newWindow->backup = CreateCompatibleBitmap(newWindow->hdc, (int) width, (int) height);
+              } /* if */
+              if (unlikely(newWindow->hdc == NULL ||
+                           newWindow->backup_hdc == NULL ||
+                           newWindow->backup == NULL)) {
+                if (newWindow->backup != NULL) {
+                  DeleteObject(newWindow->backup);
+                } /* if */
+                if (newWindow->backup_hdc != NULL) {
+                  DeleteDC(newWindow->backup_hdc);
+                } /* if */
+                if (newWindow->hdc != NULL) {
+                  ReleaseDC(newWindow->hWnd, newWindow->hdc);
+                } /* if */
+                DestroyWindow(newWindow->hWnd);
+                FREE_RECORD2(newWindow, win_winRecord, count.win, count.win_bytes);
+                raise_error(GRAPHIC_ERROR);
+                newWindow = NULL;
+              } else {
+                enter_window((winType) newWindow, newWindow->hWnd);
+                SelectObject(newWindow->backup_hdc, newWindow->backup);
+                newWindow->hasTransparentPixel = FALSE;
+                newWindow->transparentPixel = 0;
+                newWindow->is_pixmap = FALSE;
+                newWindow->width = (unsigned int) width;
+                newWindow->height = (unsigned int) height;
+                newWindow->backupWidth = (unsigned int) width;
+                newWindow->backupHeight = (unsigned int) height;
+                newWindow->minimized = FALSE;
+                newWindow->clear_col = (intType) RGB(0, 0, 0); /* black */
+                newWindow->cursorVisible = TRUE;
+                newWindow->stdFont = CreateFont(16, 6, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+                    ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                    DEFAULT_QUALITY, FIXED_PITCH | FF_SWISS, NULL);
+                if (newWindow->stdFont != NULL) {
+                  SelectObject(newWindow->hdc, newWindow->stdFont);
+                  SelectObject(newWindow->backup_hdc, newWindow->stdFont);
+                } /* if */
+                if (privateConsole()) {
+                  /* printf("private_session\n"); */
+                  if (pGetConsoleWindow != NULL) {
+                    ShowWindow(pGetConsoleWindow(), SW_HIDE);
+                  } else {
+                    FreeConsole();
+                  } /* if */
+                } /* if */
+                ShowWindow(newWindow->hWnd, SW_SHOWDEFAULT);
+                UpdateWindow(newWindow->hWnd);
+              } /* if */
             } /* if */
           } /* if */
           os_stri_free(winName);
@@ -1778,7 +1873,6 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
     intType width, intType height)
 
   {
-    HFONT std_font;
     win_winType newWindow = NULL;
 
   /* drwOpenSubWindow */
@@ -1800,7 +1894,10 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
         drawInit();
       } /* if */
       if (init_called) {
-        if (ALLOC_RECORD2(newWindow, win_winRecord, count.win, count.win_bytes)) {
+        if (unlikely(!ALLOC_RECORD2(newWindow, win_winRecord,
+                                           count.win, count.win_bytes))) {
+          raise_error(MEMORY_ERROR);
+        } else {
           memset(newWindow, 0, sizeof(win_winRecord));
           newWindow->usage_count = 1;
           if (to_width(parent_window) == 0 && to_height(parent_window) == 0) {
@@ -1814,33 +1911,66 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
                 (int) xPos, (int) yPos, (int) width, (int) height,
                 to_hwnd(parent_window), (HMENU) NULL, NULL, NULL);
           } /* if */
-          enter_window((winType) newWindow, newWindow->hWnd);
           /* printf("hWnd=%lu\n", newWindow->hWnd); */
-          if (newWindow->hWnd != NULL) {
-            SetWindowLong(newWindow->hWnd , GWL_STYLE, GetWindowLong(newWindow->hWnd , GWL_STYLE) &~ WS_CAPTION);
-            SetWindowPos(newWindow->hWnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
+          if (unlikely(newWindow->hWnd == NULL)) {
+            logError(printf("drwOpenSubWindow(" FMT_U_MEM ", "
+                            FMT_D ", " FMT_D ", " FMT_D ", " FMT_D ") failed:\n"
+                            "GetLastError=" FMT_U32 "\n",
+                            (memSizeType) parent_window,
+                            xPos, yPos, width, height,
+                            (uint32Type) GetLastError()););
+            FREE_RECORD2(newWindow, win_winRecord,
+                         count.win, count.win_bytes);
+            raise_error(GRAPHIC_ERROR);
+            newWindow = NULL;
+          } else {
             newWindow->hdc = GetDC(newWindow->hWnd);
             /* printf("hdc=%lu\n", newWindow->hdc); */
-            newWindow->hasTransparentPixel = FALSE;
-            newWindow->transparentPixel = 0;
-            newWindow->is_pixmap = FALSE;
-            newWindow->width = (unsigned int) width;
-            newWindow->height = (unsigned int) height;
-            newWindow->backupWidth = (unsigned int) width;
-            newWindow->backupHeight = (unsigned int) height;
-            newWindow->minimized = FALSE;
-            newWindow->clear_col = (intType) RGB(0, 0, 0); /* black */
-            newWindow->cursorVisible = TRUE;
-            newWindow->backup_hdc = CreateCompatibleDC(newWindow->hdc);
-            newWindow->backup = CreateCompatibleBitmap(newWindow->hdc, (int) width, (int) height);
-            SelectObject(newWindow->backup_hdc, newWindow->backup);
-            std_font = CreateFont(16, 6, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
-                ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
-                DEFAULT_QUALITY, FIXED_PITCH | FF_SWISS, NULL);
-            SelectObject(newWindow->hdc, std_font);
-            SelectObject(newWindow->backup_hdc, std_font);
-            ShowWindow(newWindow->hWnd, SW_SHOW /*SW_SHOWDEFAULT*/);
-            UpdateWindow(newWindow->hWnd);
+            if (likely(newWindow->hdc != NULL)) {
+              newWindow->backup_hdc = CreateCompatibleDC(newWindow->hdc);
+              newWindow->backup = CreateCompatibleBitmap(newWindow->hdc, (int) width, (int) height);
+            } /* if */
+            if (unlikely(newWindow->hdc == NULL ||
+                         newWindow->backup_hdc == NULL ||
+                         newWindow->backup == NULL)) {
+              if (newWindow->backup != NULL) {
+                DeleteObject(newWindow->backup);
+              } /* if */
+              if (newWindow->backup_hdc != NULL) {
+                DeleteDC(newWindow->backup_hdc);
+              } /* if */
+              if (newWindow->hdc != NULL) {
+                ReleaseDC(newWindow->hWnd, newWindow->hdc);
+              } /* if */
+              DestroyWindow(newWindow->hWnd);
+              FREE_RECORD2(newWindow, win_winRecord, count.win, count.win_bytes);
+              raise_error(GRAPHIC_ERROR);
+              newWindow = NULL;
+            } else {
+              enter_window((winType) newWindow, newWindow->hWnd);
+              SelectObject(newWindow->backup_hdc, newWindow->backup);
+              SetWindowLong(newWindow->hWnd , GWL_STYLE, GetWindowLong(newWindow->hWnd , GWL_STYLE) &~ WS_CAPTION);
+              SetWindowPos(newWindow->hWnd, HWND_TOP, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
+              newWindow->hasTransparentPixel = FALSE;
+              newWindow->transparentPixel = 0;
+              newWindow->is_pixmap = FALSE;
+              newWindow->width = (unsigned int) width;
+              newWindow->height = (unsigned int) height;
+              newWindow->backupWidth = (unsigned int) width;
+              newWindow->backupHeight = (unsigned int) height;
+              newWindow->minimized = FALSE;
+              newWindow->clear_col = (intType) RGB(0, 0, 0); /* black */
+              newWindow->cursorVisible = TRUE;
+              newWindow->stdFont = CreateFont(16, 6, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+                  ANSI_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
+                  DEFAULT_QUALITY, FIXED_PITCH | FF_SWISS, NULL);
+              if (newWindow->stdFont != NULL) {
+                SelectObject(newWindow->hdc, newWindow->stdFont);
+                SelectObject(newWindow->backup_hdc, newWindow->stdFont);
+              } /* if */
+              ShowWindow(newWindow->hWnd, SW_SHOW /*SW_SHOWDEFAULT*/);
+              UpdateWindow(newWindow->hWnd);
+            } /* if */
           } /* if */
         } /* if */
       } /* if */
@@ -1884,9 +2014,16 @@ void drwSetCursorVisible (winType aWindow, boolType visible)
   /* drwSetCursorVisible */
     logFunction(printf("drwSetCursorVisible(" FMT_U_MEM ", %d)\n",
                        (memSizeType) aWindow, visible););
-    to_var_cursorVisible(aWindow) = visible;
-    if (GetCursorPos(&point) != 0) {
-      SetCursorPos(point.x, point.y);
+    if (unlikely(is_pixmap(aWindow))) {
+      logError(printf("drwSetCursorVisible(" FMT_U_MEM ", %d): "
+                      "Window is pixmap\n",
+                      (memSizeType) aWindow, visible););
+      raise_error(RANGE_ERROR);
+    } else {
+      to_var_cursorVisible(aWindow) = visible;
+      if (GetCursorPos(&point) != 0) {
+        SetCursorPos(point.x, point.y);
+      } /* if */
     } /* if */
   } /* drwSetCursorVisible */
 
@@ -2020,6 +2157,7 @@ bstriType drwGenPointList (const const_rtlArrayType xyArray)
               y = xyArray->arr[(pos << 1) + 1].value.intValue;
               if (unlikely(x < INT_MIN / 2 || x > INT_MAX / 2 ||
                            y < INT_MIN / 2 || y > INT_MAX / 2)) {
+                FREE_BSTRI(result, len * sizeof(POINT));
                 raise_error(RANGE_ERROR);
                 return NULL;
               } else {
@@ -2048,8 +2186,8 @@ void drwPolyLine (const_winType actual_window,
     intType x, intType y, bstriType point_list, intType col)
 
   {
-    POINT *points;
     memSizeType numPoints;
+    POINT *points;
     memSizeType pos;
     HPEN old_pen;
     HPEN current_pen;
@@ -2068,9 +2206,9 @@ void drwPolyLine (const_winType actual_window,
                       (memSizeType) point_list, col););
       raise_error(RANGE_ERROR);
     } else {
-      points = (POINT *) point_list->mem;
       numPoints = point_list->size / sizeof(POINT);
       if (numPoints >= 2) {
+        points = (POINT *) point_list->mem;
         current_pen = CreatePen(PS_SOLID, 1, (COLORREF) col);
         if (unlikely(current_pen == NULL)) {
           raise_error(MEMORY_ERROR);
@@ -2112,8 +2250,8 @@ void drwFPolyLine (const_winType actual_window,
     intType x, intType y, bstriType point_list, intType col)
 
   {
-    POINT *points;
     memSizeType numPoints;
+    POINT *points;
     memSizeType pos;
     HPEN old_pen;
     HPEN current_pen;
@@ -2125,27 +2263,27 @@ void drwFPolyLine (const_winType actual_window,
                        ", " FMT_U_MEM ", " F_X(08) ")\n",
                        (memSizeType) actual_window, x, y,
                        (memSizeType) point_list, col););
+    numPoints = point_list->size / sizeof(POINT);
     if (unlikely(x < INT_MIN / 2 || x > INT_MAX / 2 ||
-                 y < INT_MIN / 2 || y > INT_MAX / 2)) {
+                 y < INT_MIN / 2 || y > INT_MAX / 2 ||
+                 numPoints > INT_MAX)) {
       logError(printf("drwFPolyLine(" FMT_U_MEM ", " FMT_D ", " FMT_D
                       ", " FMT_U_MEM ", " F_X(08) "): "
                       "Raises RANGE_ERROR\n",
                       (memSizeType) actual_window, x, y,
                       (memSizeType) point_list, col););
       raise_error(RANGE_ERROR);
-    } else {
-      points = (POINT *) point_list->mem;
-      numPoints = point_list->size / sizeof(POINT);
-      for (pos = 0; pos < numPoints; pos++) {
-        points[pos].x += (int) x;
-        points[pos].y += (int) y;
-      } /* for */
+    } else if (numPoints >= 2) {
       current_pen = CreatePen(PS_SOLID, 1, (COLORREF) col);
       current_brush = CreateSolidBrush((COLORREF) col);
-      if (unlikely(current_pen == NULL || current_brush == NULL ||
-                   numPoints > INT_MAX)) {
+      if (unlikely(current_pen == NULL || current_brush == NULL)) {
         raise_error(MEMORY_ERROR);
       } else {
+        points = (POINT *) point_list->mem;
+        for (pos = 0; pos < numPoints; pos++) {
+          points[pos].x += (int) x;
+          points[pos].y += (int) y;
+        } /* for */
         old_pen = (HPEN) SelectObject(to_hdc(actual_window), current_pen);
         old_brush = (HBRUSH) SelectObject(to_hdc(actual_window),
                                           current_brush);
@@ -2163,11 +2301,11 @@ void drwFPolyLine (const_winType actual_window,
         } /* if */
         DeleteObject(current_pen);
         DeleteObject(current_brush);
+        for (pos = 0; pos < numPoints; pos++) {
+          points[pos].x -= (int) x;
+          points[pos].y -= (int) y;
+        } /* for */
       } /* if */
-      for (pos = 0; pos < numPoints; pos++) {
-        points[pos].x -= (int) x;
-        points[pos].y -= (int) y;
-      } /* for */
     } /* if */
   } /* drwFPolyLine */
 
@@ -2228,8 +2366,8 @@ void drwPutScaled (const_winType destWindow, intType xDest, intType yDest,
                        (memSizeType) destWindow, xDest, yDest,
                        width, height, (memSizeType) pixmap););
     if (unlikely(!inIntRange(xDest) || !inIntRange(yDest) ||
-                 width < 0 || width > INT_MAX ||
-                 height < 0 || height > INT_MAX)) {
+                 width < 1 || width > INT_MAX ||
+                 height < 1 || height > INT_MAX)) {
       logError(printf("drwPutScaled(" FMT_U_MEM  ", " FMT_D ", " FMT_D
                       ", " FMT_D ", " FMT_D ", " FMT_U_MEM"): "
                       "Raises RANGE_ERROR\n",
@@ -2442,7 +2580,7 @@ void drwSetPos (const_winType actual_window, intType xPos, intType yPos)
                       "Raises RANGE_ERROR\n",
                       (memSizeType) actual_window, xPos, yPos););
       raise_error(RANGE_ERROR);
-    } else if (is_pixmap(actual_window)) {
+    } else if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwSetPos(" FMT_U_MEM ", " FMT_D ", " FMT_D "): "
                       "Window is pixmap\n",
                       (memSizeType) actual_window, xPos, yPos););
@@ -2608,10 +2746,18 @@ void drwText (const_winType actual_window, intType x, intType y,
 void drwToBottom (const_winType actual_window)
 
   { /* drwToBottom */
-    /* printf("begin drwToBottom(%lu)\n", to_hwnd(actual_window)); */
-    SetWindowPos(to_hwnd(actual_window), HWND_BOTTOM, 0, 0, 0, 0,
-        /* SWP_NOSENDCHANGING | */ SWP_NOMOVE | SWP_NOSIZE);
-    /* printf("end drwToBottom(%lu)\n", to_hwnd(actual_window)); */
+    logFunction(printf("drwToBottom(" FMT_U_MEM ")\n",
+                       (memSizeType) actual_window););
+    if (unlikely(is_pixmap(actual_window))) {
+      logError(printf("drwToBottom(" FMT_U_MEM "): Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+    } else {
+      SetWindowPos(to_hwnd(actual_window), HWND_BOTTOM, 0, 0, 0, 0,
+          /* SWP_NOSENDCHANGING | */ SWP_NOMOVE | SWP_NOSIZE);
+    } /* if */
+    logFunction(printf("drwToBottom(" FMT_U_MEM ") -->\n",
+                       (memSizeType) actual_window););
   } /* drwToBottom */
 
 
@@ -2622,17 +2768,25 @@ void drwToBottom (const_winType actual_window)
 void drwToTop (const_winType actual_window)
 
   { /* drwToTop */
-    /* printf("begin drwToTop(%lu)\n", to_hwnd(actual_window)); */
-    SetWindowPos(to_hwnd(actual_window), HWND_TOP, 0, 0, 0, 0,
-        /* SWP_NOSENDCHANGING | */ SWP_NOMOVE | SWP_NOSIZE);
-    /* printf("end drwToTop(%lu)\n", to_hwnd(actual_window)); */
+    logFunction(printf("drwToTop(" FMT_U_MEM ")\n",
+                       (memSizeType) actual_window););
+    if (unlikely(is_pixmap(actual_window))) {
+      logError(printf("drwToTop(" FMT_U_MEM "): Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+    } else {
+      SetWindowPos(to_hwnd(actual_window), HWND_TOP, 0, 0, 0, 0,
+          /* SWP_NOSENDCHANGING | */ SWP_NOMOVE | SWP_NOSIZE);
+    } /* if */
+    logFunction(printf("drwToTop(" FMT_U_MEM ") -->\n",
+                       (memSizeType) actual_window););
   } /* drwToTop */
 
 
 
 /**
  *  Determine the width of the window drawing area in pixels.
- *  This excludes window declarations left and right. Add left and right
+ *  This excludes window decorations left and right. Add left and right
  *  border widths to get the width inclusive window decorations.
  */
 intType drwWidth (const_winType actual_window)
@@ -2678,7 +2832,7 @@ intType drwXPos (const_winType actual_window)
   /* drwXPos */
     logFunction(printf("drwXPos(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    if (is_pixmap(actual_window)) {
+    if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwXPos(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) actual_window););
       raise_error(RANGE_ERROR);
@@ -2718,7 +2872,7 @@ intType drwYPos (const_winType actual_window)
   /* drwYPos */
     logFunction(printf("drwYPos(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    if (is_pixmap(actual_window)) {
+    if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwYPos(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) actual_window););
       raise_error(RANGE_ERROR);

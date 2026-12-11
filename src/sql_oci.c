@@ -1,7 +1,7 @@
 /********************************************************************/
 /*                                                                  */
 /*  sql_oci.c     Database access functions for OCI.                */
-/*  Copyright (C) 1989 - 2020  Thomas Mertes                        */
+/*  Copyright (C) 2014, 2015, 2017 - 2026  Thomas Mertes            */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -24,7 +24,7 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/sql_oci.c                                       */
-/*  Changes: 2013, 2014, 2015, 2017 - 2020  Thomas Mertes           */
+/*  Changes: 2013, 2014, 2015, 2017 - 2026  Thomas Mertes           */
 /*  Content: Database access functions for OCI.                     */
 /*                                                                  */
 /********************************************************************/
@@ -2189,30 +2189,34 @@ static striType getRowid (preparedStmtType preparedStmt,
     OCIRowid *rowidDescriptor, errInfoType *err_info)
 
   {
-    ub2 length = 0;
+    ub2 capacity = 0;
+    ub2 length;
     striType stri;
 
   /* getRowid */
     logFunction(printf("getRowid(" FMT_U_MEM ", " FMT_X_MEM ")\n",
                        (memSizeType) preparedStmt,
                        (memSizeType) rowidDescriptor););
-    OCIRowidToChar(rowidDescriptor, NULL, &length, preparedStmt->oci_error);
-    /* printf("length: %u\n", length); */
-    if (unlikely(!ALLOC_STRI_SIZE_OK(stri, length))) {
+    OCIRowidToChar(rowidDescriptor, NULL, &capacity, preparedStmt->oci_error);
+    /* printf("capacity: %u\n", capacity); */
+    if (unlikely(!ALLOC_STRI_SIZE_OK(stri, capacity))) {
       *err_info = MEMORY_ERROR;
-    } else if (OCIRowidToChar(rowidDescriptor,
-                              (OraText *) stri->mem, &length,
-                              preparedStmt->oci_error) != OCI_SUCCESS) {
-      setDbErrorMsg("getRowid", "OCIRowidToChar",
-                    preparedStmt->oci_error);
-      logError(printf("getRowid: OCIRowidToChar:\n%s\n",
-                      dbError.message););
-      *err_info = DATABASE_ERROR;
-      FREE_STRI2(stri, length);
-      stri = NULL;
     } else {
-      stri->size = length;
-      memcpy_to_strelem(stri->mem, (ustriType) stri->mem, (memSizeType) length);
+      length = capacity;
+      if (unlikely(OCIRowidToChar(rowidDescriptor,
+                                  (OraText *) stri->mem, &length,
+                                  preparedStmt->oci_error) != OCI_SUCCESS)) {
+        setDbErrorMsg("getRowid", "OCIRowidToChar",
+                      preparedStmt->oci_error);
+        logError(printf("getRowid: OCIRowidToChar:\n%s\n",
+                        dbError.message););
+        *err_info = DATABASE_ERROR;
+        FREE_STRI2(stri, capacity);
+        stri = NULL;
+      } else {
+        stri->size = capacity;
+        memcpy_to_strelem(stri->mem, (ustriType) stri->mem, (memSizeType) capacity);
+      } /* if */
     } /* if */
     return stri;
   } /* getRowid */
@@ -2223,28 +2227,32 @@ static striType getRef (preparedStmtType preparedStmt, OCIRef *ref,
     errInfoType *err_info)
 
   {
+    ub4 capacity;
     ub4 length;
     striType stri;
 
   /* getRef */
-    length = OCIRefHexSize(preparedStmt->oci_environment, ref);
-    if (unlikely(!ALLOC_STRI_CHECK_SIZE(stri, length))) {
+    capacity = OCIRefHexSize(preparedStmt->oci_environment, ref);
+    if (unlikely(!ALLOC_STRI_CHECK_SIZE(stri, capacity))) {
       *err_info = MEMORY_ERROR;
-    } else if (OCIRefToHex(preparedStmt->oci_environment,
-                           preparedStmt->oci_error,
-                           ref, (OraText *) stri->mem,
-                           &length) != OCI_SUCCESS) {
-      setDbErrorMsg("getRef", "OCIRefToHex",
-                    preparedStmt->oci_error);
-      logError(printf("getRef: OCIRefToHex:\n%s\n",
-                      dbError.message););
-      *err_info = DATABASE_ERROR;
-      FREE_STRI2(stri, length);
-      stri = NULL;
     } else {
-      stri->size = length;
-      memcpy_to_strelem(stri->mem, (ustriType) stri->mem,
-                        (memSizeType) length);
+      length = capacity;
+      if (unlikely(OCIRefToHex(preparedStmt->oci_environment,
+                               preparedStmt->oci_error,
+                               ref, (OraText *) stri->mem,
+                               &length) != OCI_SUCCESS)) {
+        setDbErrorMsg("getRef", "OCIRefToHex",
+                      preparedStmt->oci_error);
+        logError(printf("getRef: OCIRefToHex:\n%s\n",
+                        dbError.message););
+        *err_info = DATABASE_ERROR;
+        FREE_STRI2(stri, capacity);
+        stri = NULL;
+      } else {
+        stri->size = capacity;
+        memcpy_to_strelem(stri->mem, (ustriType) stri->mem,
+                        (memSizeType) capacity);
+      } /* if */
     } /* if */
     return stri;
   } /* getRef */
@@ -3000,7 +3008,11 @@ static void sqlBindDuration (sqlStmtType sqlStatement, intType pos,
       } /* if */
       if (likely(err_info == OKAY_NO_ERROR)) {
         if (year == 0 && month == 0) {
-          buffer_type = SQLT_INTERVAL_DS;
+          if (day == 0 && hour == 0 && minute == 0 && second == 0 && micro_second == 0) {
+            buffer_type = SQLT_CHR;
+          } else {
+            buffer_type = SQLT_INTERVAL_DS;
+          } /* if */
         } else if (day == 0 && hour == 0 && minute == 0 && second == 0 && micro_second == 0) {
           buffer_type = SQLT_INTERVAL_YM;
         } else {
@@ -3009,83 +3021,107 @@ static void sqlBindDuration (sqlStmtType sqlStatement, intType pos,
         } /* if */
       } /* if */
       if (likely(err_info == OKAY_NO_ERROR)) {
-        if (param->buffer_type != buffer_type && param->descriptor != NULL) {
-          freeDescriptor(preparedStmt,
-                         param->descriptor,
-                         param->buffer_type, &err_info);
+        if (buffer_type == SQLT_CHR) {
+          param->indicator = -1;
+          if (unlikely(OCIBindByPos(preparedStmt->ppStmt,
+                                    &param->bind_handle,
+                                    preparedStmt->oci_error,
+                                    (ub4) pos,
+                                    NULL,
+                                    0,
+                                    SQLT_CHR,
+                                    &param->indicator,
+                                    NULL, NULL, 0, NULL,
+                                    OCI_DEFAULT) != OCI_SUCCESS)) {
+            setDbErrorMsg("sqlBindDuration", "OCIBindByPos",
+                          preparedStmt->oci_error);
+            logError(printf("sqlBindDuration: OCIBindByPos:\n%s\n",
+                            dbError.message););
+            raise_error(DATABASE_ERROR);
+          } else {
+            preparedStmt->executeSuccessful = FALSE;
+            preparedStmt->fetchOkay = FALSE;
+            param->bound = TRUE;
+          } /* if */
+        } else {
+          if (param->buffer_type != buffer_type && param->descriptor != NULL) {
+            freeDescriptor(preparedStmt,
+                           param->descriptor,
+                           param->buffer_type, &err_info);
+            if (likely(err_info == OKAY_NO_ERROR)) {
+              param->descriptor = NULL;
+            } /* if */
+          } /* if */
+          if (param->descriptor == NULL) {
+            if (buffer_type == SQLT_INTERVAL_YM) {
+              if (OCIDescriptorAlloc(preparedStmt->oci_environment,
+                                     &param->descriptor,
+                                     OCI_DTYPE_INTERVAL_YM,  /* INTERVAL YEAR TO MONTH descriptor */
+                                     0, NULL) != OCI_SUCCESS) {
+                logError(printf("sqlBindDuration: OCIDescriptorAlloc: Out of memory.\n"););
+                err_info = MEMORY_ERROR;
+              } /* if */
+            } else if (buffer_type == SQLT_INTERVAL_DS) {
+              if (OCIDescriptorAlloc(preparedStmt->oci_environment,
+                                     &param->descriptor,
+                                     OCI_DTYPE_INTERVAL_DS,  /* INTERVAL DAY TO SECOND descriptor */
+                                     0, NULL) != OCI_SUCCESS) {
+                logError(printf("sqlBindDuration: OCIDescriptorAlloc: Out of memory.\n"););
+                err_info = MEMORY_ERROR;
+              } /* if */
+            } /* if */
+          } /* if */
           if (likely(err_info == OKAY_NO_ERROR)) {
-            param->descriptor = NULL;
-          } /* if */
-        } /* if */
-        if (param->descriptor == NULL) {
-          if (buffer_type == SQLT_INTERVAL_YM) {
-            if (OCIDescriptorAlloc(preparedStmt->oci_environment,
-                                   &param->descriptor,
-                                   OCI_DTYPE_INTERVAL_YM,  /* INTERVAL YEAR TO MONTH descriptor */
-                                   0, NULL) != OCI_SUCCESS) {
-              logError(printf("sqlBindDuration: OCIDescriptorAlloc: Out of memory.\n"););
-              err_info = MEMORY_ERROR;
+            param->buffer_type = buffer_type;
+            param->buffer_length = 0;
+            *(void **) param->buffer = param->descriptor;
+            if (buffer_type == SQLT_INTERVAL_YM) {
+              if (OCIIntervalSetYearMonth(preparedStmt->oci_environment,
+                                          preparedStmt->oci_error,
+                                          (sb4) year,
+                                          (sb4) month,
+                                          (OCIInterval *) param->descriptor) != OCI_SUCCESS) {
+                logError(printf("sqlBindDuration: OCIIntervalSetYearMonth:\n");
+                         printError(preparedStmt->oci_error););
+                err_info = RANGE_ERROR;
+              } /* if */
+            } else if (buffer_type == SQLT_INTERVAL_DS) {
+              if (OCIIntervalSetDaySecond(preparedStmt->oci_environment,
+                                          preparedStmt->oci_error,
+                                          (sb4) day,
+                                          (sb4) hour,
+                                          (sb4) minute,
+                                          (sb4) second,
+                                          (sb4) micro_second,
+                                          (OCIInterval *) param->descriptor) != OCI_SUCCESS) {
+                logError(printf("sqlBindDuration: OCIIntervalSetDaySecond:\n");
+                         printError(preparedStmt->oci_error););
+                err_info = RANGE_ERROR;
+              } /* if */
             } /* if */
-          } else if (buffer_type == SQLT_INTERVAL_DS) {
-            if (OCIDescriptorAlloc(preparedStmt->oci_environment,
-                                   &param->descriptor,
-                                   OCI_DTYPE_INTERVAL_DS,  /* INTERVAL DAY TO SECOND descriptor */
-                                   0, NULL) != OCI_SUCCESS) {
-              logError(printf("sqlBindDuration: OCIDescriptorAlloc: Out of memory.\n"););
-              err_info = MEMORY_ERROR;
-            } /* if */
+          } /* if */
+          if (unlikely(err_info != OKAY_NO_ERROR)) {
+            raise_error(err_info);
+          } else if (unlikely(OCIBindByPos(preparedStmt->ppStmt,
+                                           &param->bind_handle,
+                                           preparedStmt->oci_error,
+                                           (ub4) pos,
+                                           param->buffer,
+                                           (sb4) param->buffer_length,
+                                           buffer_type,
+                                           NULL, NULL, NULL, 0, NULL,
+                                           OCI_DEFAULT) != OCI_SUCCESS))  {
+            setDbErrorMsg("sqlBindDuration", "OCIBindByPos",
+                          preparedStmt->oci_error);
+            logError(printf("sqlBindDuration: OCIBindByPos:\n%s\n",
+                            dbError.message););
+            raise_error(DATABASE_ERROR);
+          } else {
+            preparedStmt->executeSuccessful = FALSE;
+            preparedStmt->fetchOkay = FALSE;
+            param->bound = TRUE;
           } /* if */
         } /* if */
-      } /* if */
-      if (likely(err_info == OKAY_NO_ERROR)) {
-        param->buffer_type = buffer_type;
-        param->buffer_length = 0;
-        *(void **) param->buffer = param->descriptor;
-        if (buffer_type == SQLT_INTERVAL_YM) {
-          if (OCIIntervalSetYearMonth(preparedStmt->oci_environment,
-                                      preparedStmt->oci_error,
-                                      (sb4) year,
-                                      (sb4) month,
-                                      (OCIInterval *) param->descriptor) != OCI_SUCCESS) {
-            logError(printf("sqlBindDuration: OCIIntervalSetYearMonth:\n");
-                     printError(preparedStmt->oci_error););
-            err_info = RANGE_ERROR;
-          } /* if */
-        } else if (buffer_type == SQLT_INTERVAL_DS) {
-          if (OCIIntervalSetDaySecond(preparedStmt->oci_environment,
-                                      preparedStmt->oci_error,
-                                      (sb4) day,
-                                      (sb4) hour,
-                                      (sb4) minute,
-                                      (sb4) second,
-                                      (sb4) micro_second,
-                                      (OCIInterval *) param->descriptor) != OCI_SUCCESS) {
-            logError(printf("sqlBindDuration: OCIIntervalSetDaySecond:\n");
-                     printError(preparedStmt->oci_error););
-            err_info = RANGE_ERROR;
-          } /* if */
-        } /* if */
-      } /* if */
-      if (unlikely(err_info != OKAY_NO_ERROR)) {
-        raise_error(err_info);
-      } else if (unlikely(OCIBindByPos(preparedStmt->ppStmt,
-                                       &param->bind_handle,
-                                       preparedStmt->oci_error,
-                                       (ub4) pos,
-                                       param->buffer,
-                                       (sb4) param->buffer_length,
-                                       buffer_type,
-                                       NULL, NULL, NULL, 0, NULL,
-                                       OCI_DEFAULT) != OCI_SUCCESS))  {
-        setDbErrorMsg("sqlBindDuration", "OCIBindByPos",
-                      preparedStmt->oci_error);
-        logError(printf("sqlBindDuration: OCIBindByPos:\n%s\n",
-                        dbError.message););
-        raise_error(DATABASE_ERROR);
-      } else {
-        preparedStmt->executeSuccessful = FALSE;
-        preparedStmt->fetchOkay = FALSE;
-        param->bound = TRUE;
       } /* if */
     } /* if */
   } /* sqlBindDuration */
@@ -3310,8 +3346,11 @@ static void sqlBindStri (sqlStmtType sqlStatement, intType pos,
         raise_error(MEMORY_ERROR);
       } else if (unlikely(length > INT32TYPE_MAX)) {
         /* It is not possible to cast length to sb4. */
+        logError(printf("sqlBindStri: Not possible to cast " FMT_U_MEM
+                        " to int32Type.\n",
+                        length););
         free(stri8);
-        raise_error(MEMORY_ERROR);
+        raise_error(RANGE_ERROR);
       } else {
         resized_stri8 = REALLOC_CSTRI(stri8, length);
         if (likely(resized_stri8 != NULL)) {
@@ -3422,49 +3461,52 @@ static void sqlBindTime (sqlStmtType sqlStatement, intType pos,
         *(void **) param->buffer = param->descriptor;
         param->buffer_type   = SQLT_TIMESTAMP_TZ;
         param->buffer_length = 0;
-      } /* if */
-      if (year <= 0) {
-        /* In the database BC dates are represented with negative numbers */
-        /* and the year 0 does not exist. The year 0 of the proleptic     */
-        /* Gregorian calendar corresponds to 1 BC (= -1) in the database. */
-        year--;
-      } /* if */
-      if (time_zone < 0) {
-        if (unlikely(year == -1 && month == 12 && day == 31 &&
-                     (hour + (-time_zone) / 60 > 23 ||
-                     (hour + (-time_zone) / 60 == 23 &&
-                     minute + (-time_zone) % 60 > 59)))) {
-          /* When time_zone would move the year from 1 BC to 1 AD, the */
-          /* function OCIDateTimeConstruct() fails. This is avoided by */
-          /* setting time_zone to zero. Luckily all time values at the */
-          /* default date 0-1-1 are not affected by this special case. */
-          time_zone = 0;
-          /* printf(F_D(04) "-" F_D(02) "-" F_D(02) " "
-                 F_D(02) ":" F_D(02) ":" F_D(02) "." F_D(06) ", " FMT_D "\n",
-                 year, month, day, hour, minute, second, micro_second, time_zone); */
+        if (year <= 0) {
+          /* In the database BC dates are represented with   */
+          /* negative numbers and the year 0 does not exist. */
+          /* The year 0 of the proleptic Gregorian calendar  */
+          /* corresponds to 1 BC (= -1) in the database.     */
+          year--;
         } /* if */
-        timezoneStriLength =
-            (memSizeType) sprintf(timezoneStri, "-" F_D(02) ":" F_D(02),
-                                  (-time_zone) / 60, (-time_zone) % 60);
-      } else {
-        if (unlikely((year == 1 || year == -4712) && month == 1 && day == 1 &&
-                     (time_zone / 60 > hour ||
-                     (time_zone / 60 == hour && time_zone % 60 > minute)))) {
-          /* When time_zone would move the year from 1 AD to 1 BC, the */
-          /* function OCIDateTimeConstruct() fails. This is avoided by */
-          /* setting time_zone to zero. For the minimum allowed time   */
-          /* (January 1, 4712 BC) OCIDateTimeConstruct() does also not */
-          /* work correctly, if the time_zone is greater than zero.    */
-          time_zone = 0;
-          /* printf(F_D(04) "-" F_D(02) "-" F_D(02) " "
-                 F_D(02) ":" F_D(02) ":" F_D(02) "." F_D(06) ", " FMT_D "\n",
-                 year, month, day, hour, minute, second, micro_second, time_zone); */
+        if (time_zone < 0) {
+          if (unlikely(year == -1 && month == 12 && day == 31 &&
+                       (hour + (-time_zone) / 60 > 23 ||
+                       (hour + (-time_zone) / 60 == 23 &&
+                       minute + (-time_zone) % 60 > 59)))) {
+            /* When time_zone would move the year from 1 BC to   */
+            /* 1 AD, the function OCIDateTimeConstruct() fails.  */
+            /* This is avoided by setting time_zone to zero.     */
+            /* Luckily all time values at the default date 0-1-1 */
+            /* are not affected by this special case.            */
+            time_zone = 0;
+            /* printf(F_D(04) "-" F_D(02) "-" F_D(02) " "
+                   F_D(02) ":" F_D(02) ":" F_D(02) "." F_D(06) ", " FMT_D "\n",
+                   year, month, day, hour, minute, second, micro_second, time_zone); */
+          } /* if */
+          timezoneStriLength =
+              (memSizeType) sprintf(timezoneStri, "-" F_D(02) ":" F_D(02),
+                                    (-time_zone) / 60, (-time_zone) % 60);
+        } else {
+          if (unlikely((year == 1 || year == -4712) && month == 1 && day == 1 &&
+                       (time_zone / 60 > hour ||
+                       (time_zone / 60 == hour && time_zone % 60 > minute)))) {
+            /* When time_zone would move the year from 1 AD to   */
+            /* 1 BC, the function OCIDateTimeConstruct() fails.  */
+            /* This is avoided by setting time_zone to zero.     */
+            /* For the minimum allowed time (January 1, 4712 BC) */
+            /* OCIDateTimeConstruct() does also not work         */
+            /* correctly, if the time_zone is greater than zero. */
+            time_zone = 0;
+            /* printf(F_D(04) "-" F_D(02) "-" F_D(02) " "
+                   F_D(02) ":" F_D(02) ":" F_D(02) "." F_D(06) ", " FMT_D "\n",
+                   year, month, day, hour, minute, second, micro_second, time_zone); */
+          } /* if */
+          timezoneStriLength =
+              (memSizeType) sprintf(timezoneStri, "+" F_D(02) ":" F_D(02),
+                                    time_zone / 60, time_zone % 60);
         } /* if */
-        timezoneStriLength =
-            (memSizeType) sprintf(timezoneStri, F_D(02) ":" F_D(02),
-                                  time_zone / 60, time_zone % 60);
+        /* printf("timezone: %s\n", timezoneStri); */
       } /* if */
-      /* printf("timezone: %s\n", timezoneStri); */
       if (unlikely(err_info != OKAY_NO_ERROR)) {
         raise_error(err_info);
       } else if (unlikely(OCIDateTimeConstruct(preparedStmt->oci_environment,
@@ -3836,7 +3878,6 @@ static void sqlColumnDuration (sqlStmtType sqlStatement, intType column,
     sb4 ociMinute;
     sb4 ociSecond;
     sb4 ociFsec;
-    errInfoType err_info = OKAY_NO_ERROR;
 
   /* sqlColumnDuration */
     logFunction(printf("sqlColumnDuration(" FMT_U_MEM ", " FMT_D ", *)\n",
@@ -3864,7 +3905,7 @@ static void sqlColumnDuration (sqlStmtType sqlStatement, intType column,
         dbInconsistent("sqlColumnDuration", "OCIDefineByPos");
         logError(printf("sqlColumnDuration: Column " FMT_D " has indicator: %d\n",
                         column, columnData->indicator););
-        err_info = DATABASE_ERROR;
+        raise_error(DATABASE_ERROR);
       } else {
         logMessage(printf("buffer_type: %s\n",
                           nameOfBufferType(columnData->buffer_type)););
@@ -3915,12 +3956,9 @@ static void sqlColumnDuration (sqlStmtType sqlStatement, intType column,
           default:
             logError(printf("sqlColumnDuration: Column " FMT_D " has the unknown type %s.\n",
                             column, nameOfBufferType(columnData->buffer_type)););
-            err_info = RANGE_ERROR;
+            raise_error(RANGE_ERROR);
             break;
         } /* switch */
-        if (unlikely(err_info != OKAY_NO_ERROR)) {
-          raise_error(err_info);
-        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("sqlColumnDuration(" FMT_U_MEM ", " FMT_D ") -> P"
@@ -4352,9 +4390,9 @@ static void sqlColumnTime (sqlStmtType sqlStatement, intType column,
             err_info = RANGE_ERROR;
             break;
         } /* switch */
-        if (unlikely(err_info != OKAY_NO_ERROR)) {
-          raise_error(err_info);
-        } /* if */
+      } /* if */
+      if (unlikely(err_info != OKAY_NO_ERROR)) {
+        raise_error(err_info);
       } /* if */
     } /* if */
     logFunction(printf("sqlColumnTime(" FMT_U_MEM ", " FMT_D ", "
@@ -5025,7 +5063,15 @@ databaseType sqlOpenOci (const const_striType host, intType port,
       if (unlikely((dbName8 = stri_to_cstri8(dbName, &err_info)) == NULL)) {
         database = NULL;
       } else {
-        if (unlikely(!setupConnectData(host8, port, dbName8, &connectData))) {
+        if (unlikely(strpbrk(host8, "()") != NULL ||
+                     strpbrk(dbName8, "()") != NULL)) {
+          /* The parameters of CONNECT_STRING_SERVICE_TEMPLATE  */
+          /* and CONNECT_STRING_SID_TEMPLATE are inside         */
+          /* parantheses. By forbidding parentheses in host and */
+          /* dbName connect-string injection is not possible.   */
+          err_info = RANGE_ERROR;
+          database = NULL;
+        } else if (unlikely(!setupConnectData(host8, port, dbName8, &connectData))) {
           err_info = MEMORY_ERROR;
           database = NULL;
         } else {
@@ -5051,7 +5097,7 @@ databaseType sqlOpenOci (const const_striType host, intType port,
                   user8Length         > UB4MAXVAL ||
                   password8Length     > UB4MAXVAL) {
                 /* It is not possible to cast the lengths to sb4 and ub4. */
-                err_info = MEMORY_ERROR;
+                err_info = RANGE_ERROR;
                 database = NULL;
               } else if (OCIEnvCreate(&db.oci_environment, OCI_DEFAULT,
                                       NULL, NULL, NULL, NULL, 0, NULL) != OCI_SUCCESS) {

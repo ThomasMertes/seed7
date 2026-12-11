@@ -1211,12 +1211,15 @@ rtlArrayType arrHead (const const_rtlArrayType arr1, intType stop)
       raise_error(RANGE_ERROR);
       result = NULL;
     } else {
-      if (unlikely(!ALLOC_RTL_ARRAY(result, 0))) {
+      emptyRtlArrayType emptyArray;
+
+      if (unlikely(!ALLOC_EMPTY_RTL_ARRAY(emptyArray))) {
         raise_error(MEMORY_ERROR);
       } else {
-        result->min_position = arr1->min_position;
-        result->max_position = arr1->min_position - 1;
+        emptyArray->min_position = arr1->min_position;
+        emptyArray->max_position = arr1->min_position - 1;
       } /* if */
+      result = (rtlArrayType) emptyArray;
     } /* if */
     logFunction(printf("arrHead --> " FMT_U_MEM " (array[" FMT_D
                                     " .. " FMT_D "])\n",
@@ -1300,12 +1303,15 @@ rtlArrayType arrHeadTemp (rtlArrayType *arr_temp, intType stop)
       raise_error(RANGE_ERROR);
       result = NULL;
     } else {
-      if (unlikely(!ALLOC_RTL_ARRAY(result, 0))) {
+      emptyRtlArrayType emptyArray;
+
+      if (unlikely(!ALLOC_EMPTY_RTL_ARRAY(emptyArray))) {
         raise_error(MEMORY_ERROR);
       } else {
-        result->min_position = arr1->min_position;
-        result->max_position = arr1->min_position - 1;
+        emptyArray->min_position = arr1->min_position;
+        emptyArray->max_position = arr1->min_position - 1;
       } /* if */
+      result = (rtlArrayType) emptyArray;
     } /* if */
     logFunction(printf("arrHeadTemp(" FMT_U_MEM " (array[" FMT_D
                                     " .. " FMT_D "]), " FMT_D
@@ -1919,12 +1925,15 @@ rtlArrayType arrRange (const const_rtlArrayType arr1, intType start, intType sto
       raise_error(RANGE_ERROR);
       result = NULL;
     } else {
-      if (unlikely(!ALLOC_RTL_ARRAY(result, 0))) {
+      emptyRtlArrayType emptyArray;
+
+      if (unlikely(!ALLOC_EMPTY_RTL_ARRAY(emptyArray))) {
         raise_error(MEMORY_ERROR);
       } else {
-        result->min_position = arr1->min_position;
-        result->max_position = arr1->min_position - 1;
+        emptyArray->min_position = arr1->min_position;
+        emptyArray->max_position = arr1->min_position - 1;
       } /* if */
+      result = (rtlArrayType) emptyArray;
     } /* if */
     logFunction(printf("arrRange --> " FMT_U_MEM " (array[" FMT_D
                                      " .. " FMT_D "])\n",
@@ -2037,12 +2046,15 @@ rtlArrayType arrRangeTemp (rtlArrayType *arr_temp, intType start, intType stop)
       raise_error(RANGE_ERROR);
       result = NULL;
     } else {
-      if (unlikely(!ALLOC_RTL_ARRAY(result, 0))) {
+      emptyRtlArrayType emptyArray;
+
+      if (unlikely(!ALLOC_EMPTY_RTL_ARRAY(emptyArray))) {
         raise_error(MEMORY_ERROR);
       } else {
-        result->min_position = arr1->min_position;
-        result->max_position = arr1->min_position - 1;
+        emptyArray->min_position = arr1->min_position;
+        emptyArray->max_position = arr1->min_position - 1;
       } /* if */
+      result = (rtlArrayType) emptyArray;
     } /* if */
     logFunction(printf("arrRangeTemp(" FMT_U_MEM " (array[" FMT_D
                                      " .. " FMT_D "]), " FMT_D
@@ -2423,12 +2435,15 @@ rtlArrayType arrSubarr (const const_rtlArrayType arr1, intType start, intType le
         raise_error(RANGE_ERROR);
         result = NULL;
       } else {
-        if (unlikely(!ALLOC_RTL_ARRAY(result, 0))) {
+        emptyRtlArrayType emptyArray;
+
+        if (unlikely(!ALLOC_EMPTY_RTL_ARRAY(emptyArray))) {
           raise_error(MEMORY_ERROR);
         } else {
-          result->min_position = arr1->min_position;
-          result->max_position = arr1->min_position - 1;
+          emptyArray->min_position = arr1->min_position;
+          emptyArray->max_position = arr1->min_position - 1;
         } /* if */
+        result = (rtlArrayType) emptyArray;
       } /* if */
     } /* if */
     logFunction(printf("arrSubarr --> " FMT_U_MEM " (array[" FMT_D
@@ -2535,12 +2550,15 @@ rtlArrayType arrSubarrTemp (rtlArrayType *arr_temp, intType start, intType lengt
         raise_error(RANGE_ERROR);
         result = NULL;
       } else {
-        if (unlikely(!ALLOC_RTL_ARRAY(result, 0))) {
+        emptyRtlArrayType emptyArray;
+
+        if (unlikely(!ALLOC_EMPTY_RTL_ARRAY(emptyArray))) {
           raise_error(MEMORY_ERROR);
         } else {
-          result->min_position = arr1->min_position;
-          result->max_position = arr1->min_position - 1;
+          emptyArray->min_position = arr1->min_position;
+          emptyArray->max_position = arr1->min_position - 1;
         } /* if */
+        result = (rtlArrayType) emptyArray;
       } /* if */
     } /* if */
     logFunction(printf("arrSubarrTemp(" FMT_U_MEM " (array[" FMT_D
@@ -2665,12 +2683,15 @@ rtlArrayType arrSubarrFixLen (const const_rtlArrayType arr1, intType start, intT
       raise_error(RANGE_ERROR);
       result = NULL;
     } else {
-      if (unlikely(!ALLOC_RTL_ARRAY(result, 0))) {
+      emptyRtlArrayType emptyArray;
+
+      if (unlikely(!ALLOC_EMPTY_RTL_ARRAY(emptyArray))) {
         raise_error(MEMORY_ERROR);
       } else {
-        result->min_position = arr1->min_position;
-        result->max_position = arr1->min_position - 1;
+        emptyArray->min_position = arr1->min_position;
+        emptyArray->max_position = arr1->min_position - 1;
       } /* if */
+      result = (rtlArrayType) emptyArray;
     } /* if */
     logFunction(printf("arrSubarrFixLen -->\n"););
     return result;
@@ -2769,12 +2790,15 @@ rtlArrayType arrSubarrFixLenTemp (rtlArrayType *arr_temp, intType start, intType
       raise_error(RANGE_ERROR);
       result = NULL;
     } else {
-      if (unlikely(!ALLOC_RTL_ARRAY(result, 0))) {
+      emptyRtlArrayType emptyArray;
+
+      if (unlikely(!ALLOC_EMPTY_RTL_ARRAY(emptyArray))) {
         raise_error(MEMORY_ERROR);
       } else {
-        result->min_position = arr1->min_position;
-        result->max_position = arr1->min_position - 1;
+        emptyArray->min_position = arr1->min_position;
+        emptyArray->max_position = arr1->min_position - 1;
       } /* if */
+      result = (rtlArrayType) emptyArray;
     } /* if */
     logFunction(printf("arrSubarrFixLenTemp(" FMT_U_MEM " (array[" FMT_D
                                       " .. " FMT_D "]), " FMT_D
@@ -2896,12 +2920,15 @@ rtlArrayType arrTail (const const_rtlArrayType arr1, intType start)
       raise_error(RANGE_ERROR);
       result = NULL;
     } else {
-      if (unlikely(!ALLOC_RTL_ARRAY(result, 0))) {
+      emptyRtlArrayType emptyArray;
+
+      if (unlikely(!ALLOC_EMPTY_RTL_ARRAY(emptyArray))) {
         raise_error(MEMORY_ERROR);
       } else {
-        result->min_position = arr1->min_position;
-        result->max_position = arr1->min_position - 1;
+        emptyArray->min_position = arr1->min_position;
+        emptyArray->max_position = arr1->min_position - 1;
       } /* if */
+      result = (rtlArrayType) emptyArray;
     } /* if */
     logFunction(printf("arrTail --> " FMT_U_MEM " (array[" FMT_D
                                     " .. " FMT_D "])\n",
@@ -2985,12 +3012,15 @@ rtlArrayType arrTailTemp (rtlArrayType *arr_temp, intType start)
       raise_error(RANGE_ERROR);
       result = NULL;
     } else {
-      if (unlikely(!ALLOC_RTL_ARRAY(result, 0))) {
+      emptyRtlArrayType emptyArray;
+
+      if (unlikely(!ALLOC_EMPTY_RTL_ARRAY(emptyArray))) {
         raise_error(MEMORY_ERROR);
       } else {
-        result->min_position = arr1->min_position;
-        result->max_position = arr1->min_position - 1;
+        emptyArray->min_position = arr1->min_position;
+        emptyArray->max_position = arr1->min_position - 1;
       } /* if */
+      result = (rtlArrayType) emptyArray;
     } /* if */
     logFunction(printf("arrTailTemp(" FMT_U_MEM " (array[" FMT_D
                                     " .. " FMT_D "]), " FMT_D

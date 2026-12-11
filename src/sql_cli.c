@@ -1,7 +1,7 @@
 /********************************************************************/
 /*                                                                  */
 /*  sql_cli.c     Database access functions for ODBC/CLI interface. */
-/*  Copyright (C) 1989 - 2026  Thomas Mertes                        */
+/*  Copyright (C) 2014, 2015, 2017 - 2026  Thomas Mertes            */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -24,7 +24,7 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/sql_cli.c                                       */
-/*  Changes: 2014, 2015, 2017 - 2020, 2022  Thomas Mertes           */
+/*  Changes: 2014, 2015, 2017 - 2026  Thomas Mertes                 */
 /*  Content: Database access functions for ODBC/CLI interface.      */
 /*                                                                  */
 /********************************************************************/
@@ -619,6 +619,59 @@ static cstriType wstri32AsUnquotedCStri (const const_utf32striType wstri)
 
 
 
+static SQLWCHAR *getQuotedSqlWStri (const const_striType stri,
+    memSizeType *length, errInfoType *err_info)
+
+  {
+    intType closingBracePos;
+    memSizeType quotedStriLength;
+    striType quotedStri;
+    memSizeType pos;
+    memSizeType quotedPos;
+    SQLWCHAR *quotedSqlWStri;
+
+  /* getQuotedSqlWStri */
+    if (unlikely(strChPos(stri, (charType) '\0') != 0)) {
+      *err_info = RANGE_ERROR;
+      quotedSqlWStri = NULL;
+    } else if (strChPos(stri, (charType) ';') != 0 ||
+               (stri->size != 0 && (stri->mem[0] == '{' ||
+                                    stri->mem[0] == ' ' ||
+                                    stri->mem[stri->size - 1] == ' '))) {
+      /* Wrapping in braces (quoting) is needed. */
+      quotedStriLength = stri->size + 2;
+      closingBracePos = strChPos(stri, (charType) '}');
+      while (closingBracePos != 0) {
+        quotedStriLength++;
+        closingBracePos = strChIPos(stri, (charType) '}', closingBracePos);
+      } /* while */
+      if (unlikely(!ALLOC_STRI_CHECK_SIZE(quotedStri, quotedStriLength) )) {
+        *err_info = MEMORY_ERROR;
+        quotedSqlWStri = NULL;
+      } else {
+        quotedStri->size = quotedStriLength;
+        quotedStri->mem[0] = '{';
+        quotedPos = 1;
+        for (pos = 0; pos < stri->size; pos++) {
+          if (stri->mem[pos] == '}') {
+            quotedStri->mem[quotedPos] = '}';
+            quotedPos++;
+          } /* if */
+          quotedStri->mem[quotedPos] = stri->mem[pos];
+          quotedPos++;
+        } /* for */
+        quotedStri->mem[quotedPos] = '}';
+        quotedSqlWStri = stri_to_sqlwstri(quotedStri, length, err_info);
+        FREE_STRI(quotedStri);
+      } /* if */
+    } else {
+      quotedSqlWStri = stri_to_sqlwstri(stri, length, err_info);
+    } /* if */
+    return quotedSqlWStri;
+  } /* getQuotedSqlWStri */
+
+
+
 /**
  *  Copy a SQLWCHAR string with length to a null terminated C string.
  *  This function is used to convert (ASCII) date and time values.
@@ -812,6 +865,11 @@ static void freePrefetched (preparedStmtType preparedStmt)
     fetchDataType oldFetchData;
 
   /* freePrefetched */
+    if (preparedStmt->currentFetch != NULL &&
+        preparedStmt->currentFetch != &preparedStmt->fetchRecord) {
+      freeFetch(preparedStmt, preparedStmt->currentFetch);
+      preparedStmt->currentFetch = NULL;
+    } /* if */
     prefetched = preparedStmt->prefetched;
     while (prefetched != NULL) {
       oldFetchData = prefetched;
@@ -844,7 +902,7 @@ static void closePreparedStmt (sqlStmtType sqlStatement)
       FREE_TABLE(preparedStmt->param_array, bindDataRecordCli, preparedStmt->param_array_size);
     } /* if */
     if (preparedStmt->result_descr_array != NULL) {
-      FREE_TABLE(preparedStmt->result_descr_array, resultDataRecordCli, preparedStmt->result_array_size);
+      FREE_TABLE(preparedStmt->result_descr_array, resultDescrRecord, preparedStmt->result_array_size);
     } /* if */
     freePrefetched(preparedStmt);
     freeFetchData(preparedStmt, &preparedStmt->fetchRecord);
@@ -1943,7 +2001,9 @@ static fetchDataType copyFetchData (preparedStmtType preparedStmt, fetchDataType
     fetchDataType fetchData;
 
   /* copyFetchData */
-    logFunction(printf("copyFetchData\n"););
+    logFunction(printf("copyFetchData(" FMT_U_MEM ", " FMT_U_MEM "\n",
+                       (memSizeType) preparedStmt,
+                       (memSizeType) source););
     if (likely(ALLOC_RECORD2(fetchData, fetchDataRecord,
                              count.fetch_data, count.fetch_data_bytes))) {
       memset(fetchData, 0, sizeof(fetchDataRecord));
@@ -1977,6 +2037,8 @@ static fetchDataType copyFetchData (preparedStmtType preparedStmt, fetchDataType
         } /* if */
       } /* if */
     } /* if */
+    logFunction(printf("copyFetchData --> " FMT_U_MEM "\n",
+                       (memSizeType) fetchData););
     return fetchData;
   } /* copyFetchData */
 
@@ -3360,6 +3422,9 @@ static errInfoType doFetch (preparedStmtType preparedStmt, fetchDataType boundFe
     errInfoType err_info = OKAY_NO_ERROR;
 
   /* doFetch */
+    logFunction(printf("doFetch(" FMT_U_MEM ", " FMT_U_MEM ")\n",
+                       (memSizeType) preparedStmt,
+                       (memSizeType) boundFetchData););
     if (preparedStmt->prefetched != NULL) {
       if (preparedStmt->currentFetch != NULL &&
           preparedStmt->currentFetch != boundFetchData) {
@@ -3397,6 +3462,7 @@ static errInfoType doFetch (preparedStmtType preparedStmt, fetchDataType boundFe
         preparedStmt->currentFetch = NULL;
       } /* if */
     } /* if */
+    logFunction(printf("doFetch --> %d\n", err_info););
     return err_info;
   } /* doFetch */
 
@@ -4473,10 +4539,13 @@ static void sqlBindStri (sqlStmtType sqlStatement, intType pos,
                 if (likely(err_info == OKAY_NO_ERROR)) {
                   if (unlikely(length > SQLLEN_MAX / sizeof(SQLWCHAR))) {
                     /* It is not possible to cast length << 1 to SQLLEN. */
+                    logError(printf("sqlBindStri: Not possible to cast " FMT_U_MEM
+                                    " to SQLLEN.\n",
+                                    length););
                     free(param->buffer);
                     param->buffer = NULL;
                     param->buffer_capacity = 0;
-                    err_info = MEMORY_ERROR;
+                    err_info = RANGE_ERROR;
                   } else {
                     param->buffer_length = length * sizeof(SQLWCHAR);
                     param->length = (SQLLEN) (length * sizeof(SQLWCHAR));
@@ -6200,6 +6269,7 @@ static sqlStmtType doPrepare (databaseType database,
                             SQL_HANDLE_STMT, preparedStmt->ppStmt);
               logError(printf("doPrepare: SQLPrepare:\n%s\n",
                               dbError.message););
+              SQLFreeHandle(SQL_HANDLE_STMT, preparedStmt->ppStmt);
               FREE_RECORD2(preparedStmt, preparedStmtRecordCli,
                           count.prepared_stmt, count.prepared_stmt_bytes);
               *err_info = DATABASE_ERROR;
@@ -6230,9 +6300,9 @@ static sqlStmtType doPrepare (databaseType database,
               } /* if */
             } /* if */
           } /* if */
-          UNALLOC_SQLWSTRI(query, statementStri);
+          UNALLOC_SQLWSTRI(query, queryLength);
         } /* if */
-        FREE_STRI(statementStri);
+        FREE_STRI2(statementStri, sqlStatementStri->size * 2);
       } /* if */
     } /* if */
     logFunction(printf("doPrepare --> " FMT_U_MEM "\n",
@@ -6526,6 +6596,69 @@ static errInfoType prepareSqlConnection (SQLHENV *sql_environment,
 
 
 
+static SQLRETURN doSqlConnectW (SQLHDBC sql_connection,
+    const const_striType dbName, const const_striType user,
+    const const_striType password, errInfoType *err_info)
+
+  {
+    SQLWCHAR *dbNameUQ = NULL;
+    memSizeType dbNameUQLength;
+    SQLWCHAR *userUQ = NULL;
+    memSizeType userUQLength;
+    SQLWCHAR *passwordUQ = NULL;
+    memSizeType passwordUQLength;
+    SQLRETURN returnCode;
+
+  /* doSqlConnectW */
+    logFunction(printf("doSqlConnectW(" FMT_U_MEM ", \"%s\", ",
+                       (memSizeType) sql_connection,
+                       striAsUnquotedCStri(dbName));
+                printf("\"%s\", *)\n", striAsUnquotedCStri(user)););
+    dbNameUQ = stri_to_sqlwstri(dbName, &dbNameUQLength, err_info);
+    if (unlikely(dbNameUQ == NULL)) {
+      returnCode = SQL_ERROR;
+    } else {
+      userUQ = stri_to_sqlwstri(user, &userUQLength, err_info);
+      if (unlikely(userUQ == NULL)) {
+        returnCode = SQL_ERROR;
+      } else {
+        passwordUQ = stri_to_sqlwstri(password, &passwordUQLength, err_info);
+        if (unlikely(passwordUQ == NULL)) {
+          returnCode = SQL_ERROR;
+        } else {
+          if (unlikely(dbNameUQLength   > SHRT_MAX ||
+                       userUQLength     > SHRT_MAX ||
+                       passwordUQLength > SHRT_MAX)) {
+            *err_info = RANGE_ERROR;
+            returnCode = SQL_ERROR;
+          } else {
+            logMessage(printf("doSqlConnectW: SQLConnectW(" FMT_U_MEM
+                              ", \"%s\", " FMT_U_MEM,
+                              (memSizeType) sql_connection,
+                              sqlwstriAsUnquotedCStri(dbNameUQ),
+                              dbNameUQLength);
+                       printf(", \"%s\", " FMT_U_MEM ", *, *)\n",
+                              sqlwstriAsUnquotedCStri(userUQ),
+                              userUQLength););
+            returnCode = SQLConnectW(sql_connection,
+                                     dbNameUQ,   (SQLSMALLINT) dbNameUQLength,
+                                     userUQ,     (SQLSMALLINT) userUQLength,
+                                     passwordUQ, (SQLSMALLINT) passwordUQLength);
+            logMessage(printf("doSqlConnectW: SQLConnectW returns " FMT_D16 "\n",
+                            returnCode););
+          } /* if */
+          UNALLOC_SQLWSTRI(passwordUQ, passwordUQLength);
+        } /* if */
+        UNALLOC_SQLWSTRI(userUQ, userUQLength);
+      } /* if */
+      UNALLOC_SQLWSTRI(dbNameUQ, dbNameUQLength);
+    } /* if */
+    logFunction(printf("doSqlConnectW --> %d\n", returnCode););
+    return returnCode;
+  } /* doSqlConnectW */
+
+
+
 static boolType determineIfBackslashEscapes (dbType database)
 
   {
@@ -6545,12 +6678,16 @@ static boolType determineIfBackslashEscapes (dbType database)
         if (likely(err_info == OKAY_NO_ERROR)) {
           if (likely(sqlFetch(preparedStmt))) {
             data = sqlColumnStri(preparedStmt, 1);
-            if (data->size == 1 && data->mem[0] == '\\') {
-              /* A select for two backslashes returns just one backslash. */
-              /* This happens if the database uses backslash as escape char. */
-              backslashEscapes = TRUE;
+            if (likely(data != NULL)) {
+              /* No exception has been raised. */
+              if (data->size == 1 && data->mem[0] == '\\') {
+                /* Selecting two backslashes returns just one */
+                /* backslash. This happens if the database    */
+                /* uses backslash as escape character.        */
+                backslashEscapes = TRUE;
+              } /* if */
+              FREE_STRI(data);
             } /* if */
-            FREE_STRI(data);
           } /* if */
         } /* if */
         freePreparedStmt(preparedStmt);

@@ -6263,7 +6263,7 @@ const proc: testPositiveYearMonthDurationField (in database: testDb, in dbCatego
     end if;
     block
       state.statement := prepare(testDb, "CREATE TABLE " & state.tableName &
-                                 " (" & state.fieldName & " " & durationType(databaseKind) & ")");
+                                 " (" & state.fieldName & " " & yearToMonthType(databaseKind) & ")");
       execute(state.statement);
       state.statement := prepare(testDb, "INSERT INTO " & state.tableName &
                                  " (" & state.fieldName & ") VALUES (?)");
@@ -6329,7 +6329,7 @@ const proc: testNegativeYearMonthDurationField (in database: testDb, in dbCatego
     end if;
     block
       state.statement := prepare(testDb, "CREATE TABLE " & state.tableName &
-                                 " (" & state.fieldName & " " & durationType(databaseKind) & ")");
+                                 " (" & state.fieldName & " " & yearToMonthType(databaseKind) & ")");
       execute(state.statement);
       state.statement := prepare(testDb, "INSERT INTO " & state.tableName &
                                  " (" & state.fieldName & ") VALUES (?)");
@@ -7387,6 +7387,7 @@ const proc: main is func
     IN := openEditLine(KEYBOARD, OUT);
     if length(argv(PROGRAM)) = 0 then
       writeln("usage: chkdb driver [-d databaseKind] [dbName [user [password]]]");
+      writeln("       chkdb odbc -d my MySql:localhost/test");
       writeln("       chkdb all");
     elsif length(argv(PROGRAM)) = 1 and argv(PROGRAM)[1] = "all" then
       for key index range dbConnectDataList do

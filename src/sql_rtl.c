@@ -1,7 +1,7 @@
 /********************************************************************/
 /*                                                                  */
 /*  sql_rtl.c     Database access functions.                        */
-/*  Copyright (C) 1989 - 2020  Thomas Mertes                        */
+/*  Copyright (C) 2014, 2015, 2017 - 2026  Thomas Mertes            */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -24,7 +24,7 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/sql_rtl.c                                       */
-/*  Changes: 2014, 2015, 2017 - 2020  Thomas Mertes                 */
+/*  Changes: 2014, 2015, 2017 - 2026  Thomas Mertes                 */
 /*  Content: Database access functions.                             */
 /*                                                                  */
 /********************************************************************/

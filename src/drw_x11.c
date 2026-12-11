@@ -2,7 +2,7 @@
 /*                                                                  */
 /*  drw_x11.c     Graphic access using the X11 capabilities.        */
 /*  Copyright (C) 1989 - 2007, 2009 - 2017  Thomas Mertes           */
-/*                2019 - 2024  Thomas Mertes                        */
+/*                2019 - 2026  Thomas Mertes                        */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -26,7 +26,7 @@
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/drw_x11.c                                       */
 /*  Changes: 1994, 2000 - 2011, 2013 - 2017  Thomas Mertes          */
-/*           2019 - 2021  Thomas Mertes                             */
+/*           2019 - 2026  Thomas Mertes                             */
 /*  Content: Graphic access using the X11 capabilities.             */
 /*                                                                  */
 /********************************************************************/
@@ -42,6 +42,7 @@
 #include "math.h"
 #include "float.h"
 #include "limits.h"
+#include "unistd.h"
 
 #undef WITH_XSHAPE_EXTENSION
 
@@ -737,14 +738,24 @@ intType drwPointerXpos (const_winType actual_window)
   /* drwPointerXpos */
     logFunction(printf("drwPointerXpos(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    window = to_window(actual_window);
-    if (window == 0) {
-      window = DefaultRootWindow(mydisplay);
+    if (unlikely(actual_window != emptyWindow &&
+                 is_pixmap(actual_window))) {
+      logError(printf("drwPointerXpos(" FMT_U_MEM "): "
+                      "Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+      xPos = 0;
+    } else {
+      window = to_window(actual_window);
+      if (window == 0) {
+        window = DefaultRootWindow(mydisplay);
+      } /* if */
+      XQueryPointer(mydisplay, window, &root, &child,
+                    &root_x, &root_y, &xPos, &yPos, &keys_buttons);
+      logMessage(printf("%lx, %lx, %d, %d, %d, %d, %x\n",
+                        root, child, root_x, root_y,
+                        xPos, yPos, keys_buttons););
     } /* if */
-    XQueryPointer(mydisplay, window, &root, &child,
-                  &root_x, &root_y, &xPos, &yPos, &keys_buttons);
-    /* printf("%lx, %lx, %d, %d, %d, %d, %x\n",
-       root, child, root_x, root_y, xPos, yPos, keys_buttons); */
     logFunction(printf("drwPointerXpos(" FMT_U_MEM ") --> %d\n",
                        (memSizeType) actual_window, xPos););
     return (intType) xPos;
@@ -772,14 +783,24 @@ intType drwPointerYpos (const_winType actual_window)
   /* drwPointerYpos */
     logFunction(printf("drwPointerYpos(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    window = to_window(actual_window);
-    if (window == 0) {
-      window = DefaultRootWindow(mydisplay);
+    if (unlikely(actual_window != emptyWindow &&
+                 is_pixmap(actual_window))) {
+      logError(printf("drwPointerYpos(" FMT_U_MEM "): "
+                      "Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+      yPos = 0;
+    } else {
+      window = to_window(actual_window);
+      if (window == 0) {
+        window = DefaultRootWindow(mydisplay);
+      } /* if */
+      XQueryPointer(mydisplay, window, &root, &child,
+                    &root_x, &root_y, &xPos, &yPos, &keys_buttons);
+      logMessage(printf("%lx, %lx, %d, %d, %d, %d, %x\n",
+                        root, child, root_x, root_y,
+                        xPos, yPos, keys_buttons););
     } /* if */
-    XQueryPointer(mydisplay, window, &root, &child,
-                  &root_x, &root_y, &xPos, &yPos, &keys_buttons);
-    /* printf("%lx, %lx, %d, %d, %d, %d, %x\n",
-       root, child, root_x, root_y, xPos, yPos, keys_buttons); */
     logFunction(printf("drwPointerYpos(" FMT_U_MEM ") --> %d\n",
                        (memSizeType) actual_window, yPos););
     return (intType) yPos;
@@ -1025,6 +1046,83 @@ void drwPFArcPieSlice (const_winType actual_window, intType x, intType y,
 
 
 
+static unsigned long *getFrameExtents (Window window)
+
+  {
+    Atom prop;
+    Atom actual_type;
+    int actual_format;
+    unsigned long nitems, bytes_after;
+    unsigned char *data = NULL;
+    unsigned int retries;
+    unsigned long *extents;
+
+  /* getFrameExtents */
+    logFunction(printf("getFrameExtents(%lu)\n", window);)
+    prop = XInternAtom(mydisplay, "_NET_FRAME_EXTENTS", True);
+    if (unlikely(prop == None)) {
+      raise_error(GRAPHIC_ERROR);
+      extents = NULL;
+    } else {
+      retries = 50;
+      do {
+        if (unlikely(XGetWindowProperty(mydisplay, window, prop,
+                                        0, 4, False, XA_CARDINAL,
+                                        &actual_type, &actual_format,
+                                        &nitems, &bytes_after,
+                                        &data) != 0)) {
+          raise_error(GRAPHIC_ERROR);
+          return NULL;
+        } else if (data == NULL) {
+          usleep(2000); /* 2 ms */
+          retries--;
+        } /* if */
+      } while (data == NULL && retries != 0);
+      if (unlikely(data == NULL)) {
+        raise_error(GRAPHIC_ERROR);
+        extents = NULL;
+      } else if (unlikely(nitems != 4 || actual_format != 32)) {
+        XFree(data);
+        raise_error(GRAPHIC_ERROR);
+        extents = NULL;
+      } else {
+        extents = (unsigned long *) data;
+      } /* if */
+    } /* if */
+    return extents;
+  } /* getFrameExtents */
+
+
+
+static rtlArrayType getBorderFromFrameExtents (Window window)
+
+  {
+    unsigned long *extents;
+    rtlArrayType border;
+
+  /* getBorderFromFrameExtents */
+    logFunction(printf("getFrameExtents(%lu)\n", window);)
+    extents = getFrameExtents(window);
+    if (likely(extents != NULL)) {
+      if (unlikely(!ALLOC_RTL_ARRAY(border, 4))) {
+        XFree(extents);
+        raise_error(MEMORY_ERROR);
+        border = NULL;
+      } else {
+        border->min_position = 1;
+        border->max_position = 4;
+        border->arr[0].value.intValue = (intType) extents[2];
+        border->arr[1].value.intValue = (intType) extents[1];
+        border->arr[2].value.intValue = (intType) extents[3];
+        border->arr[3].value.intValue = (intType) extents[0];
+        XFree(extents);
+      } /* if */
+    } /* if */
+    return border;
+  } /* getBorderFromFrameExtents */
+
+
+
 /**
  *  Determine the border widths of a window in pixels.
  *  These are the widths of the window decorations in the succession
@@ -1035,6 +1133,7 @@ rtlArrayType drwBorder (const_winType actual_window)
 
   {
     Window window;
+    Window parent;
     Window root;
     int x, y;
     unsigned int width, height;
@@ -1048,7 +1147,7 @@ rtlArrayType drwBorder (const_winType actual_window)
     logFunction(printf("drwBorder(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
     window = to_window(actual_window);
-    if (is_pixmap(actual_window)) {
+    if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwBorder(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) actual_window););
       raise_error(RANGE_ERROR);
@@ -1059,33 +1158,37 @@ rtlArrayType drwBorder (const_winType actual_window)
         raise_error(GRAPHIC_ERROR);
         border = NULL;
       } else {
-        window = getWindowParent(window);
-        width = 0;
-        height = 0;
-        leftBorder = 0;
-        topBorder = 0;
-        while (window != root && window != 0) {
-          leftBorder += x;
-          topBorder += y;
-          if (unlikely(XGetGeometry(mydisplay, window, &root,
-                       &x, &y, &width, &height, &border_width, &depth) == 0)) {
-            raise_error(GRAPHIC_ERROR);
-            window = 0;
+        parent = getWindowParent(window);
+        if (parent == root || parent == 0) {
+          border = getBorderFromFrameExtents(window);
+        } else {
+          window = parent;
+          width = 0;
+          height = 0;
+          leftBorder = 0;
+          topBorder = 0;
+          do {
+            leftBorder += x;
+            topBorder += y;
+            if (unlikely(XGetGeometry(mydisplay, window, &root,
+                         &x, &y, &width, &height, &border_width, &depth) == 0)) {
+              raise_error(GRAPHIC_ERROR);
+              return NULL;
+            } else {
+              window = getWindowParent(window);
+            } /* if */
+          } while (window != root && window != 0);
+          if (unlikely(!ALLOC_RTL_ARRAY(border, 4))) {
+            raise_error(MEMORY_ERROR);
             border = NULL;
           } else {
-            window = getWindowParent(window);
+            border->min_position = 1;
+            border->max_position = 4;
+            border->arr[0].value.intValue = (intType) topBorder;
+            border->arr[1].value.intValue = (intType) ((int) (width - innerWidth) - leftBorder);
+            border->arr[2].value.intValue = (intType) ((int) (height - innerHeight) - topBorder);
+            border->arr[3].value.intValue = (intType) leftBorder;
           } /* if */
-        } /* while */
-        if (unlikely(!ALLOC_RTL_ARRAY(border, 4))) {
-          raise_error(MEMORY_ERROR);
-          border = NULL;
-        } else {
-          border->min_position = 1;
-          border->max_position = 4;
-          border->arr[0].value.intValue = (intType) topBorder;
-          border->arr[1].value.intValue = (intType) ((int) (width - innerWidth) - leftBorder);
-          border->arr[2].value.intValue = (intType) ((int) (height - innerHeight) - topBorder);
-          border->arr[3].value.intValue = (intType) leftBorder;
         } /* if */
       } /* if */
     } else if (unlikely(XGetGeometry(mydisplay, window, &root,
@@ -1376,17 +1479,22 @@ winType drwCapture (intType left, intType upper,
     logFunction(printf("drwCapture(" FMT_D ", " FMT_D ", " FMT_D
                        ", " FMT_D ")\n",
                        left, upper, width, height););
-    if (unlikely(!inIntRange(left) || !inIntRange(upper) ||
-                 width < 1 || width > UINT_MAX ||
-                 height < 1 || height > UINT_MAX)) {
+    if (unlikely(XGetGeometry(mydisplay,
+                              DefaultRootWindow(mydisplay), &root,
+                              &x, &y, &screenWidth, &screenHeight,
+                              &border_width, &depth) == 0)) {
+      raise_error(GRAPHIC_ERROR);
+      pixmap = NULL;
+    } else if (unlikely(left < 0 || left > INT_MAX ||
+                        upper < 0 || upper > INT_MAX ||
+                        width < 1 || width > screenWidth ||
+                        left > screenWidth - width ||
+                        height < 1 || height > screenHeight ||
+                        upper > screenHeight - height)) {
       logError(printf("drwCapture(" FMT_D ", " FMT_D ", " FMT_D
                       ", " FMT_D "): Raises RANGE_ERROR\n",
                       left, upper, width, height););
       raise_error(RANGE_ERROR);
-      pixmap = NULL;
-    } else if (unlikely(XGetGeometry(mydisplay, DefaultRootWindow(mydisplay), &root,
-                              &x, &y, &screenWidth, &screenHeight, &border_width, &depth) == 0)) {
-      raise_error(GRAPHIC_ERROR);
       pixmap = NULL;
     } else {
       image = XGetImage(mydisplay, DefaultRootWindow(mydisplay),
@@ -1438,7 +1546,9 @@ intType drwGetPixel (const_winType sourceWindow, intType x, intType y)
   /* drwGetPixel */
     logFunction(printf("drwGetPixel(" FMT_U_MEM ", " FMT_D ", " FMT_D ")\n",
                        (memSizeType) sourceWindow, x, y););
-    if (unlikely(!inIntRange(x) || !inIntRange(y))) {
+    if (unlikely(x < 0 || y < 0 ||
+                 (uintType) x >= to_width(sourceWindow) ||
+                 (uintType) y >= to_height(sourceWindow))) {
       logError(printf("drwGetPixel(" FMT_U_MEM ", " FMT_D ", " FMT_D "): "
                       "Raises RANGE_ERROR\n",
                       (memSizeType) sourceWindow, x, y););
@@ -1580,8 +1690,8 @@ winType drwGetPixmap (const_winType sourceWindow, intType left, intType upper,
       pixmap->width = (unsigned int) width;
       pixmap->height = (unsigned int) height;
       if (left < 0 || upper < 0 ||
-          left + width >= to_width(sourceWindow) ||
-          upper + height >= to_height(sourceWindow)) {
+          left + width > to_width(sourceWindow) ||
+          upper + height > to_height(sourceWindow)) {
         drwClear((winType) pixmap, (intType) myforeground);
       } /* if */
       if (to_backup(sourceWindow) != 0) {
@@ -1666,10 +1776,14 @@ winType drwImage (int32Type *image_data, memSizeType width, memSizeType height,
             (unsigned int) DefaultDepth(mydisplay, myscreen),
             ZPixmap, 0, (char *) image_data,
             (unsigned int) width, (unsigned int) height, 32, 0);
-        if (image == NULL) {
+        if (unlikely(image == NULL)) {
+          raise_error(GRAPHIC_ERROR);
           pixmap = NULL;
         } else {
-          if (ALLOC_RECORD2(pixmap, x11_winRecord, count.win, count.win_bytes)) {
+          if (unlikely(!ALLOC_RECORD2(pixmap, x11_winRecord, count.win, count.win_bytes))) {
+            XFree(image);
+            raise_error(MEMORY_ERROR);
+          } else {
             memset(pixmap, 0, sizeof(x11_winRecord));
             pixmap->usage_count = 1;
             pixmap->window = XCreatePixmap(mydisplay, DefaultRootWindow(mydisplay),
@@ -1684,8 +1798,8 @@ winType drwImage (int32Type *image_data, memSizeType width, memSizeType height,
             pixmap->height = (unsigned int) height;
             XPutImage(mydisplay, pixmap->window, mygc, image, 0, 0, 0, 0,
                 (unsigned int) width, (unsigned int) height);
+            XFree(image);
           } /* if */
-          XFree(image);
         } /* if */
       } /* if */
     } /* if */
@@ -1828,7 +1942,7 @@ winType drwOpen (intType xPos, intType yPos,
     XSizeHints myhint;
     XWMHints mywmhint;
     XSetWindowAttributes attributes;
-    x11_winType result = NULL;
+    x11_winType newWindow = NULL;
 
   /* drwOpen */
     logFunction(printf("drwOpen(" FMT_D ", " FMT_D ", " FMT_D ", " FMT_D
@@ -1856,9 +1970,11 @@ winType drwOpen (intType xPos, intType yPos,
                           striAsUnquotedCStri(windowName)););
           raise_error(MEMORY_ERROR);
         } else {
-          if (ALLOC_RECORD2(result, x11_winRecord, count.win, count.win_bytes)) {
-            memset(result, 0, sizeof(x11_winRecord));
-            result->usage_count = 1;
+          if (unlikely(!ALLOC_RECORD2(newWindow, x11_winRecord, count.win, count.win_bytes))) {
+            raise_error(MEMORY_ERROR);
+          } else {
+            memset(newWindow, 0, sizeof(x11_winRecord));
+            newWindow->usage_count = 1;
 
             myhint.x = (int) xPos;
             myhint.y = (int) yPos;
@@ -1874,53 +1990,53 @@ winType drwOpen (intType xPos, intType yPos,
                               (unsigned int) myhint.width,
                               (unsigned int) myhint.height,
                               myforeground, mybackground););
-            result->window = XCreateSimpleWindow(mydisplay,
+            newWindow->window = XCreateSimpleWindow(mydisplay,
                 DefaultRootWindow(mydisplay),
                 myhint.x, myhint.y,
                 (unsigned int) myhint.width,
                 (unsigned int) myhint.height,
                 5, myforeground, mybackground);
-            enter_window((winType) result, result->window);
+            enter_window((winType) newWindow, newWindow->window);
 
-            result->backup = 0;
-            result->clip_mask = 0;
-            result->is_pixmap = FALSE;
-            result->is_managed = TRUE;
-            result->parentWindow = NULL;
-            result->width = (unsigned int) width;
-            result->height = (unsigned int) height;
+            newWindow->backup = 0;
+            newWindow->clip_mask = 0;
+            newWindow->is_pixmap = FALSE;
+            newWindow->is_managed = TRUE;
+            newWindow->parentWindow = NULL;
+            newWindow->width = (unsigned int) width;
+            newWindow->height = (unsigned int) height;
 
-            XSetStandardProperties(mydisplay, result->window,
+            XSetStandardProperties(mydisplay, newWindow->window,
                 winName8, winName8,
                 None, /* argv, argc, */ NULL, 0, &myhint);
-            XChangeProperty(mydisplay, result->window, net_wm_name,
+            XChangeProperty(mydisplay, newWindow->window, net_wm_name,
                 utf8_string, 8, PropModeReplace, (unsigned char *) winName8,
                 (int) winName8Length);
 
             mywmhint.flags = InputHint;
             mywmhint.input = True;
-            XSetWMHints(mydisplay, result->window, &mywmhint);
+            XSetWMHints(mydisplay, newWindow->window, &mywmhint);
 
-            XSetWMProtocols(mydisplay, result->window, &wm_delete_window, 1);
+            XSetWMProtocols(mydisplay, newWindow->window, &wm_delete_window, 1);
 
-            setupBackup(result);
+            setupBackup(newWindow);
 
             /* Avoid Expose events for the whole window when */
             /* it is resized:                                */
             attributes.bit_gravity = StaticGravity;
-            XChangeWindowAttributes(mydisplay, result->window, CWBitGravity, &attributes);
+            XChangeWindowAttributes(mydisplay, newWindow->window, CWBitGravity, &attributes);
 
             /* Avoid that an exposed area is cleared before  */
             /* the Expose event is delivered:                */
             attributes.background_pixmap = None;
-            XChangeWindowAttributes(mydisplay, result->window, CWBackPixmap, &attributes);
+            XChangeWindowAttributes(mydisplay, newWindow->window, CWBackPixmap, &attributes);
 
-            XSelectInput(mydisplay, result->window,
+            XSelectInput(mydisplay, newWindow->window,
                 ButtonPressMask | ButtonReleaseMask | KeyPressMask | KeyReleaseMask |
                 ExposureMask | FocusChangeMask | StructureNotifyMask);
 
-            XMapRaised(mydisplay, result->window);
-            drwClear((winType) result, (intType) myforeground);
+            XMapRaised(mydisplay, newWindow->window);
+            drwClear((winType) newWindow, (intType) myforeground);
             XFlush(mydisplay);
             XSync(mydisplay, 0);
           } /* if */
@@ -1928,13 +2044,13 @@ winType drwOpen (intType xPos, intType yPos,
         } /* if */
       } /* if */
     } /* if */
-    /* printf("result=%lu\n", (long unsigned) result); */
+    /* printf("newWindow=%lu\n", (long unsigned) newWindow); */
     logFunction(printf("drwOpen --> " FMT_U_MEM
                        " (usage=" FMT_U ", window=%lx)\n",
-                       (memSizeType) result,
-                       result != NULL ? result->usage_count : (uintType) 0,
-                       result != NULL ? (unsigned long) result->window : 0L););
-    return (winType) result;
+                       (memSizeType) newWindow,
+                       newWindow != NULL ? newWindow->usage_count : (uintType) 0,
+                       newWindow != NULL ? (unsigned long) newWindow->window : 0L););
+    return (winType) newWindow;
   } /* drwOpen */
 
 
@@ -1952,9 +2068,10 @@ static void omitWindowDecorationsAndTaskbarEntry (x11_winType aWindow)
     } motifHintType;
     motifHintType motifHints;
     Atom states[1];
+    XSetWindowAttributes attributes;
 
   /* omitWindowDecorationsAndTaskbarEntry */
-    aWindow->is_managed = TRUE;
+    logFunction(printf("omitWindowDecorationsAndTaskbarEntry\n"););
     aWindow->parentWindow = NULL;
 
     mywmhint.flags = InputHint;
@@ -1976,7 +2093,8 @@ static void omitWindowDecorationsAndTaskbarEntry (x11_winType aWindow)
                     XA_ATOM, 32, PropModeReplace,
                     (unsigned char*) &states, 1);
 
-    XMapWindow(mydisplay, aWindow->window);
+    attributes.override_redirect = True;
+    XChangeWindowAttributes(mydisplay, aWindow->window, CWOverrideRedirect, &attributes);
   } /* omitWindowDecorationsAndTaskbarEntry */
 
 
@@ -2005,7 +2123,7 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
     Window parent;
     XSizeHints myhint;
     XSetWindowAttributes attributes;
-    x11_winType result = NULL;
+    x11_winType newWindow = NULL;
 
   /* drwOpenSubWindow */
     logFunction(printf("drwOpenSubWindow(" FMT_U_MEM
@@ -2041,9 +2159,11 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
         logError(printf("drwOpenSubWindow: drawInit() failed to open a display.\n"););
         raise_error(GRAPHIC_ERROR);
       } else {
-        if (ALLOC_RECORD2(result, x11_winRecord, count.win, count.win_bytes)) {
-          memset(result, 0, sizeof(x11_winRecord));
-          result->usage_count = 1;
+        if (unlikely(!ALLOC_RECORD2(newWindow, x11_winRecord, count.win, count.win_bytes))) {
+          raise_error(MEMORY_ERROR);
+        } else {
+          memset(newWindow, 0, sizeof(x11_winRecord));
+          newWindow->usage_count = 1;
 
           myhint.x = (int) xPos;
           myhint.y = (int) yPos;
@@ -2055,63 +2175,63 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
           if (parent == 0) {
             parent = DefaultRootWindow(mydisplay);
           } /* if */
-          result->window = XCreateSimpleWindow(mydisplay, parent,
+          newWindow->window = XCreateSimpleWindow(mydisplay, parent,
               (int) xPos, (int) yPos,
               (unsigned int) width, (unsigned int) height,
               0, myforeground, mybackground);
-          enter_window((winType) result, result->window);
+          enter_window((winType) newWindow, newWindow->window);
 
-          result->backup = 0;
-          result->clip_mask = 0;
-          result->is_pixmap = FALSE;
-          result->is_managed = FALSE;
-          result->width = (unsigned int) width;
-          result->height = (unsigned int) height;
+          newWindow->backup = 0;
+          newWindow->clip_mask = 0;
+          newWindow->is_pixmap = FALSE;
+          newWindow->is_managed = FALSE;
+          newWindow->width = (unsigned int) width;
+          newWindow->height = (unsigned int) height;
 
-          XSetStandardProperties(mydisplay, result->window,
+          XSetStandardProperties(mydisplay, newWindow->window,
               "", "",
               None, /* argv, argc, */ NULL, 0, &myhint);
 
           if (to_window(parent_window) == 0) {
             /* The parent of this window is the empty window (root window). */
-            omitWindowDecorationsAndTaskbarEntry(result);
+            omitWindowDecorationsAndTaskbarEntry(newWindow);
           } else {
-            result->parentWindow = parent_window;
+            newWindow->parentWindow = parent_window;
             if (parent_window->usage_count != 0) {
               parent_window->usage_count++;
             } /* if */
           } /* if */
 
-          setupBackup(result);
+          setupBackup(newWindow);
 
           /* Avoid Expose events for the whole window when */
           /* it is resized:                                */
           attributes.bit_gravity = StaticGravity;
-          XChangeWindowAttributes(mydisplay, result->window, CWBitGravity, &attributes);
+          XChangeWindowAttributes(mydisplay, newWindow->window, CWBitGravity, &attributes);
 
           /* Avoid that an exposed area is cleared before  */
           /* the Expose event is delivered:                */
           attributes.background_pixmap = None;
-          XChangeWindowAttributes(mydisplay, result->window, CWBackPixmap, &attributes);
+          XChangeWindowAttributes(mydisplay, newWindow->window, CWBackPixmap, &attributes);
 
-          XSelectInput(mydisplay, result->window,
+          XSelectInput(mydisplay, newWindow->window,
               ButtonPressMask | ButtonReleaseMask | KeyPressMask | KeyReleaseMask |
               ExposureMask | FocusChangeMask);
 
-          XMapRaised(mydisplay, result->window);
-          drwClear((winType) result, (intType) myforeground);
+          XMapRaised(mydisplay, newWindow->window);
+          drwClear((winType) newWindow, (intType) myforeground);
           /* XFlush(mydisplay);
              XSync(mydisplay, 0); */
         } /* if */
       } /* if */
     } /* if */
-    /* printf("result=%lu\n", (long unsigned) result); */
+    /* printf("newWindow=%lu\n", (long unsigned) newWindow); */
     logFunction(printf("drwOpenSubWindow --> " FMT_U_MEM
                        " (usage=" FMT_U ", window=%lx)\n",
-                       (memSizeType) result,
-                       result != NULL ? result->usage_count : (uintType) 0,
-                       result != NULL ? (unsigned long) result->window : 0L););
-    return (winType) result;
+                       (memSizeType) newWindow,
+                       newWindow != NULL ? newWindow->usage_count : (uintType) 0,
+                       newWindow != NULL ? (unsigned long) newWindow->window : 0L););
+    return (winType) newWindow;
   } /* drwOpenSubWindow */
 
 
@@ -2144,7 +2264,12 @@ void drwSetCursorVisible (winType aWindow, boolType visible)
   { /* drwSetCursorVisible */
     logFunction(printf("drwSetCursorVisible(" FMT_U_MEM ", %d)\n",
                        (memSizeType) aWindow, visible););
-    if (visible) {
+    if (unlikely(is_pixmap(aWindow))) {
+      logError(printf("drwSetCursorVisible(" FMT_U_MEM ", %d): "
+                      "Window is pixmap\n",
+                      (memSizeType) aWindow, visible););
+      raise_error(RANGE_ERROR);
+    } else if (visible) {
       XUndefineCursor(mydisplay, to_window(aWindow));
     } else {
       XDefineCursor(mydisplay, to_window(aWindow), emptyCursor);
@@ -2282,6 +2407,7 @@ bstriType drwGenPointList (const const_rtlArrayType xyArray)
             x = xyArray->arr[0].value.intValue;
             y = xyArray->arr[1].value.intValue;
             if (unlikely(x < SHRT_MIN || x > SHRT_MAX || y < SHRT_MIN || y > SHRT_MAX)) {
+              FREE_BSTRI(result, len * sizeof(XPoint));
               raise_error(RANGE_ERROR);
               return NULL;
             } else {
@@ -2294,6 +2420,7 @@ bstriType drwGenPointList (const const_rtlArrayType xyArray)
               y = xyArray->arr[(pos << 1) + 1].value.intValue -
                   xyArray->arr[(pos << 1) - 1].value.intValue;
               if (unlikely(x < SHRT_MIN || x > SHRT_MAX || y < SHRT_MIN || y > SHRT_MAX)) {
+                FREE_BSTRI(result, len * sizeof(XPoint));
                 raise_error(RANGE_ERROR);
                 return NULL;
               } else {
@@ -2322,8 +2449,8 @@ void drwPolyLine (const_winType actual_window,
     intType x, intType y, bstriType point_list, intType col)
 
   {
-    XPoint *points;
     int numPoints;
+    XPoint *points;
     XPoint startBackup;
 
   /* drwPolyLine */
@@ -2339,17 +2466,19 @@ void drwPolyLine (const_winType actual_window,
                       (memSizeType) point_list, col););
       raise_error(RANGE_ERROR);
     } else {
-      points = (XPoint *) point_list->mem;
       numPoints = (int) (point_list->size / sizeof(XPoint));
-      memcpy(&startBackup, &points[0], sizeof(XPoint));
-      points[0].x += (short int) x;
-      points[0].y += (short int) y;
-      XSetForeground(mydisplay, mygc, (unsigned long) col);
-      XDrawLines(mydisplay, to_window(actual_window), mygc, points, numPoints, CoordModePrevious);
-      if (to_backup(actual_window) != 0) {
-        XDrawLines(mydisplay, to_backup(actual_window), mygc, points, numPoints, CoordModePrevious);
+      if (numPoints != 0) {
+        points = (XPoint *) point_list->mem;
+        memcpy(&startBackup, &points[0], sizeof(XPoint));
+        points[0].x += (short int) x;
+        points[0].y += (short int) y;
+        XSetForeground(mydisplay, mygc, (unsigned long) col);
+        XDrawLines(mydisplay, to_window(actual_window), mygc, points, numPoints, CoordModePrevious);
+        if (to_backup(actual_window) != 0) {
+          XDrawLines(mydisplay, to_backup(actual_window), mygc, points, numPoints, CoordModePrevious);
+        } /* if */
+        memcpy(&points[0], &startBackup, sizeof(XPoint));
       } /* if */
-      memcpy(&points[0], &startBackup, sizeof(XPoint));
     } /* if */
   } /* drwPolyLine */
 
@@ -2359,8 +2488,8 @@ void drwFPolyLine (const_winType actual_window,
     intType x, intType y, bstriType point_list, intType col)
 
   {
-    XPoint *points;
     int numPoints;
+    XPoint *points;
     XPoint startBackup;
 
   /* drwFPolyLine */
@@ -2376,21 +2505,23 @@ void drwFPolyLine (const_winType actual_window,
                       (memSizeType) point_list, col););
       raise_error(RANGE_ERROR);
     } else {
-      points = (XPoint *) point_list->mem;
       numPoints = (int) (point_list->size / sizeof(XPoint));
-      memcpy(&startBackup, &points[0], sizeof(XPoint));
-      points[0].x += (short int) x;
-      points[0].y += (short int) y;
-      XSetForeground(mydisplay, mygc, (unsigned long) col);
-      XDrawLines(mydisplay, to_window(actual_window), mygc, points, numPoints, CoordModePrevious);
-      XFillPolygon(mydisplay, to_window(actual_window), mygc, points, numPoints,
-          Nonconvex, CoordModePrevious);
-      if (to_backup(actual_window) != 0) {
-        XDrawLines(mydisplay, to_backup(actual_window), mygc, points, numPoints, CoordModePrevious);
-        XFillPolygon(mydisplay, to_backup(actual_window), mygc, points, numPoints,
+      if (numPoints != 0) {
+        points = (XPoint *) point_list->mem;
+        memcpy(&startBackup, &points[0], sizeof(XPoint));
+        points[0].x += (short int) x;
+        points[0].y += (short int) y;
+        XSetForeground(mydisplay, mygc, (unsigned long) col);
+        XDrawLines(mydisplay, to_window(actual_window), mygc, points, numPoints, CoordModePrevious);
+        XFillPolygon(mydisplay, to_window(actual_window), mygc, points, numPoints,
             Nonconvex, CoordModePrevious);
+        if (to_backup(actual_window) != 0) {
+          XDrawLines(mydisplay, to_backup(actual_window), mygc, points, numPoints, CoordModePrevious);
+          XFillPolygon(mydisplay, to_backup(actual_window), mygc, points, numPoints,
+              Nonconvex, CoordModePrevious);
+        } /* if */
+        memcpy(&points[0], &startBackup, sizeof(XPoint));
       } /* if */
-      memcpy(&points[0], &startBackup, sizeof(XPoint));
     } /* if */
   } /* drwFPolyLine */
 
@@ -2449,8 +2580,8 @@ void drwPutScaled (const_winType destWindow, intType xDest, intType yDest,
                        (memSizeType) destWindow, xDest, yDest,
                        width, height, (memSizeType) pixmap););
     if (unlikely(!inIntRange(xDest) || !inIntRange(yDest) ||
-                 width < 0 || width > UINT_MAX ||
-                 height < 0 || height > UINT_MAX)) {
+                 width < 1 || width > UINT_MAX ||
+                 height < 1 || height > UINT_MAX)) {
       logError(printf("drwPutScaled(" FMT_U_MEM  ", " FMT_D ", " FMT_D
                       ", " FMT_D ", " FMT_D ", " FMT_U_MEM"): "
                       "Raises RANGE_ERROR\n",
@@ -2929,7 +3060,7 @@ void drwSetPos (const_winType actual_window, intType xPos, intType yPos)
                       "Raises RANGE_ERROR\n",
                       (memSizeType) actual_window, xPos, yPos););
       raise_error(RANGE_ERROR);
-    } else if (is_pixmap(actual_window)) {
+    } else if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwSetPos(" FMT_U_MEM ", " FMT_D ", " FMT_D "): "
                       "Window is pixmap\n",
                       (memSizeType) actual_window, xPos, yPos););
@@ -3030,16 +3161,24 @@ void drwSetWindowName (winType aWindow, const const_striType windowName)
     logFunction(printf("drwSetWindowName(" FMT_U_MEM ", \"%s\")\n",
                        (memSizeType) aWindow,
                        striAsUnquotedCStri(windowName)););
-    winName8 = stri_to_cstri8_buf(windowName, &winName8Length);
-    if (unlikely(winName8 == NULL)) {
-      logError(printf("drwOpen: stri_to_cstri8_buf(\"%s\") failed\n",
-                      striAsUnquotedCStri(windowName)););
-      raise_error(MEMORY_ERROR);
+    if (unlikely(!is_managed(aWindow))) {
+      logError(printf("drwSetWindowName(" FMT_U_MEM "): "
+                      "Window has no decorations\n",
+                      (memSizeType) aWindow););
+      raise_error(RANGE_ERROR);
     } else {
-      XChangeProperty(mydisplay, to_window(aWindow), net_wm_name,
-          utf8_string, 8, PropModeReplace, (unsigned char *) winName8,
-          (int) winName8Length);
-      free_cstri8(winName8, windowName);
+      winName8 = stri_to_cstri8_buf(windowName, &winName8Length);
+      if (unlikely(winName8 == NULL)) {
+        logError(printf("drwSetWindowName: "
+                        "stri_to_cstri8_buf(\"%s\") failed\n",
+                        striAsUnquotedCStri(windowName)););
+        raise_error(MEMORY_ERROR);
+      } else {
+        XChangeProperty(mydisplay, to_window(aWindow), net_wm_name,
+            utf8_string, 8, PropModeReplace, (unsigned char *) winName8,
+            (int) winName8Length);
+        free_cstri8(winName8, windowName);
+      } /* if */
     } /* if */
     logFunction(printf("drwSetWindowName -->\n"););
   } /* drwSetWindowName */
@@ -3100,15 +3239,75 @@ void drwText (const_winType actual_window, intType x, intType y,
 
 
 
+static Window getLowestUnmanagedWindow (Window window)
+
+  {
+    Window root;
+    Window parent;
+    Window *children = NULL;
+    unsigned int numChildren;
+    unsigned int idx;
+    XWindowAttributes attribs;
+    unsigned int screenWidth;
+    unsigned int screenHeight;
+    Window lowestUnmanagedWindow = 0;
+
+  /* getLowestUnmanagedWindow */
+    screenWidth = (unsigned int) DisplayWidth(mydisplay, myscreen);
+    screenHeight = (unsigned int) DisplayHeight(mydisplay, myscreen);
+    if (XQueryTree(mydisplay, DefaultRootWindow(mydisplay), &root, &parent,
+                   &children, &numChildren) != 0 && children != NULL) {
+      for (idx = 0; idx < numChildren && lowestUnmanagedWindow == 0; idx++) {
+        if (children[idx] != window &&
+            XGetWindowAttributes(mydisplay, children[idx], &attribs) != 0 &&
+            attribs.map_state == IsViewable &&
+            attribs.c_class == InputOutput &&
+            attribs.override_redirect == True &&
+            (attribs.x > 0 || attribs.y > 0 ||
+            (unsigned int) attribs.width < screenWidth ||
+            (unsigned int) attribs.height < screenHeight)) {
+          lowestUnmanagedWindow = children[idx];
+        } /* if */
+      } /* for */
+      XFree((char *) children);
+    } /* if */
+    return lowestUnmanagedWindow;
+  } /* getLowestUnmanagedWindow */
+
+
+
 /**
  *  Lower a window to the bottom so that it does not obscure any other window.
  */
 void drwToBottom (const_winType actual_window)
 
-  { /* drwToBottom */
+  {
+    Window window;
+    Window lowestUnmanagedWindow;
+    XWindowChanges changes;
+
+  /* drwToBottom */
     logFunction(printf("drwToBottom(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    XLowerWindow(mydisplay, to_window(actual_window));
+    if (unlikely(is_pixmap(actual_window))) {
+      logError(printf("drwToBottom(" FMT_U_MEM "): Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+    } else {
+      window = to_window(actual_window);
+      if (!is_managed(actual_window) &&
+          to_parentWindow(actual_window) == NULL) {
+        lowestUnmanagedWindow = getLowestUnmanagedWindow(window);
+        if (lowestUnmanagedWindow != 0) {
+          changes.sibling = lowestUnmanagedWindow;
+          changes.stack_mode = Below;
+          XConfigureWindow(mydisplay, window,
+                           CWSibling | CWStackMode, &changes);
+        } /* if */
+      } else {
+        XLowerWindow(mydisplay, window);
+      } /* if */
+    } /* if */
     logFunction(printf("drwToBottom(" FMT_U_MEM ") -->\n",
                        (memSizeType) actual_window););
   } /* drwToBottom */
@@ -3123,7 +3322,13 @@ void drwToTop (const_winType actual_window)
   { /* drwToTop */
     logFunction(printf("drwToTop(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
-    XRaiseWindow(mydisplay, to_window(actual_window));
+    if (unlikely(is_pixmap(actual_window))) {
+      logError(printf("drwToTop(" FMT_U_MEM "): Window is pixmap\n",
+                      (memSizeType) actual_window););
+      raise_error(RANGE_ERROR);
+    } else {
+      XRaiseWindow(mydisplay, to_window(actual_window));
+    } /* if */
     logFunction(printf("drwToTop(" FMT_U_MEM ") -->\n",
                        (memSizeType) actual_window););
   } /* drwToTop */
@@ -3132,7 +3337,7 @@ void drwToTop (const_winType actual_window)
 
 /**
  *  Determine the width of the window drawing area in pixels.
- *  This excludes window declarations left and right. Add left and right
+ *  This excludes window decorations left and right. Add left and right
  *  border widths to get the width inclusive window decorations.
  */
 intType drwWidth (const_winType actual_window)
@@ -3176,33 +3381,51 @@ intType drwXPos (const_winType actual_window)
 
   {
     Window window;
+    Window parent;
     Window root;
     int y;
     unsigned int width, height;
     unsigned int border_width;
     unsigned int depth;
+    unsigned long *extents;
     int xPos;
 
   /* drwXPos */
     logFunction(printf("drwXPos(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
     window = to_window(actual_window);
-    if (is_pixmap(actual_window)) {
+    if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwXPos(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) actual_window););
       raise_error(RANGE_ERROR);
       xPos = 0;
     } else if (is_managed(actual_window)) {
-      do {
-        if (unlikely(XGetGeometry(mydisplay, window, &root, &xPos, &y,
-                     &width, &height, &border_width, &depth) == 0)) {
-          raise_error(GRAPHIC_ERROR);
-          window = 0;
-          xPos = 0;
+      if (unlikely(XGetGeometry(mydisplay, window, &root, &xPos, &y,
+                   &width, &height, &border_width, &depth) == 0)) {
+        raise_error(GRAPHIC_ERROR);
+        xPos = 0;
+      } else {
+        parent = getWindowParent(window);
+        if (parent == root || parent == 0) {
+          extents = getFrameExtents(window);
+          if (likely(extents != NULL)) {
+            xPos -= (int) extents[0]; /* Left border */
+            XFree(extents);
+          } /* if */
         } else {
-          window = getWindowParent(window);
+          window = parent;
+          do {
+            if (unlikely(XGetGeometry(mydisplay, window, &root, &xPos, &y,
+                         &width, &height, &border_width, &depth) == 0)) {
+              raise_error(GRAPHIC_ERROR);
+              window = 0;
+              xPos = 0;
+            } else {
+              window = getWindowParent(window);
+            } /* if */
+          } while (window != root && window != 0);
         } /* if */
-      } while (window != root && window != 0);
+      } /* if */
     } else if (unlikely(XGetGeometry(mydisplay, window, &root, &xPos, &y,
                         &width, &height, &border_width, &depth) == 0)) {
       raise_error(GRAPHIC_ERROR);
@@ -3228,33 +3451,51 @@ intType drwYPos (const_winType actual_window)
 
   {
     Window window;
+    Window parent;
     Window root;
     int x;
     unsigned int width, height;
     unsigned int border_width;
     unsigned int depth;
+    unsigned long *extents;
     int yPos;
 
   /* drwYPos */
     logFunction(printf("drwYPos(" FMT_U_MEM ")\n",
                        (memSizeType) actual_window););
     window = to_window(actual_window);
-    if (is_pixmap(actual_window)) {
+    if (unlikely(is_pixmap(actual_window))) {
       logError(printf("drwYPos(" FMT_U_MEM "): Window is pixmap\n",
                       (memSizeType) actual_window););
       raise_error(RANGE_ERROR);
       yPos = 0;
     } else if (is_managed(actual_window)) {
-      do {
-        if (unlikely(XGetGeometry(mydisplay, window, &root, &x, &yPos,
-                     &width, &height, &border_width, &depth) == 0)) {
-          raise_error(GRAPHIC_ERROR);
-          window = 0;
-          yPos = 0;
+      if (unlikely(XGetGeometry(mydisplay, window, &root, &x, &yPos,
+                   &width, &height, &border_width, &depth) == 0)) {
+        raise_error(GRAPHIC_ERROR);
+        yPos = 0;
+      } else {
+        parent = getWindowParent(window);
+        if (parent == root || parent == 0) {
+          extents = getFrameExtents(window);
+          if (likely(extents != NULL)) {
+            yPos -= (int) extents[2]; /* Top border */
+            XFree(extents);
+          } /* if */
         } else {
-          window = getWindowParent(window);
+          window = parent;
+          do {
+            if (unlikely(XGetGeometry(mydisplay, window, &root, &x, &yPos,
+                         &width, &height, &border_width, &depth) == 0)) {
+              raise_error(GRAPHIC_ERROR);
+              window = 0;
+              yPos = 0;
+            } else {
+              window = getWindowParent(window);
+            } /* if */
+          } while (window != root && window != 0);
         } /* if */
-      } while (window != root && window != 0);
+      } /* if */
     } else if (unlikely(XGetGeometry(mydisplay, window, &root, &x, &yPos,
                         &width, &height, &border_width, &depth) == 0)) {
       raise_error(GRAPHIC_ERROR);

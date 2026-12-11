@@ -289,6 +289,7 @@ void initLibPath (const_striType sourceFileName,
     const const_rtlArrayType seed7_libraries, errInfoType *err_info)
 
   {
+    emptyRtlArrayType emptyLibPath;
     striType path;
     memSizeType position;
     memSizeType dir_path_size;
@@ -299,11 +300,12 @@ void initLibPath (const_striType sourceFileName,
 
   /* initLibPath */
     logFunction(printf("initLibPath\n"););
-    if (!ALLOC_RTL_ARRAY(lib_path, 0)) {
+    if (!ALLOC_EMPTY_RTL_ARRAY(emptyLibPath)) {
       *err_info = MEMORY_ERROR;
     } else {
-      lib_path->min_position = 1;
-      lib_path->max_position = 0;
+      emptyLibPath->min_position = 1;
+      emptyLibPath->max_position = 0;
+      lib_path = (rtlArrayType) emptyLibPath;
 
       /* Add directory of the source file to the lib_path. */
       dir_path_size = 0;
