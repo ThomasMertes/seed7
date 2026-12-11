@@ -3165,12 +3165,25 @@ void drwToBottom (const_winType actual_window)
                       (memSizeType) actual_window););
       raise_error(RANGE_ERROR);
     } else if (is_subwindow(actual_window)) {
-      EM_ASM({
-        let canvas = mapIdToCanvas[$0];
-        let parent = canvas.parentNode;
-        parent.removeChild(canvas);
-        parent.insertBefore(canvas, parent.firstChild.nextSibling);
-      }, to_window(actual_window));
+      if (to_parentWindow(actual_window) == NULL) {
+        EM_ASM({
+          let canvas = mapIdToCanvas[$0];
+          let parent = canvas.parentNode;
+          parent.removeChild(canvas);
+          let firstTopCanvas = parent.firstChild;
+          while (firstTopCanvas !== null && !mapCanvasToId.has(firstTopCanvas)) {
+            firstTopCanvas = firstTopCanvas.nextSibling;
+          }
+          parent.insertBefore(canvas, firstTopCanvas);
+        }, to_window(actual_window));
+      } else {
+        EM_ASM({
+          let canvas = mapIdToCanvas[$0];
+          let parent = canvas.parentNode;
+          parent.removeChild(canvas);
+          parent.insertBefore(canvas, parent.firstChild.nextSibling);
+        }, to_window(actual_window));
+      } /* if */
     } /* if */
     logFunction(printf("drwToBottom(" FMT_U_MEM ") -->\n",
                        (memSizeType) actual_window););
