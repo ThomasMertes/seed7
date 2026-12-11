@@ -471,6 +471,7 @@ static void setupEventPromises (void)
         addEventPromiseForWindowId(windowId);
       } /* if */
     } /* for */
+    logFunction(printf("setupEventPromises -->\n"););
   } /* setupEventPromises */
 
 
@@ -1266,7 +1267,7 @@ EMSCRIPTEN_KEEPALIVE int decodeTouchmoveEvent (int clientX, int clientY)
       pointerX = clientX;
       pointerY = clientY;
     } /* if */
-    logFunction(printf("decodeTouchmoveEvent(%d, %d, %d) --> %d\n",
+    logFunction(printf("decodeTouchmoveEvent(%d, %d) --> %d\n",
                        clientX, clientY, touchInSubWindow););
     return touchInSubWindow;
   } /* decodeTouchmoveEvent */
