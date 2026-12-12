@@ -1276,7 +1276,7 @@ void drwFree (winType old_window)
     } else {
       DeleteDC(to_backup_hdc(old_window));
       DeleteObject(to_backup(old_window));
-      DeleteDC(to_hdc(old_window));
+      ReleaseDC(to_hwnd(old_window), to_hdc(old_window));
       DestroyWindow(to_hwnd(old_window));
       if (to_stdFont(old_window) != NULL) {
         DeleteObject(to_stdFont(old_window));
