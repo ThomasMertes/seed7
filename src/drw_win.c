@@ -2683,7 +2683,7 @@ static HBITMAP createMaskBitmap (HDC pixmapHdc, int width, int height,
     maskBitmap = CreateBitmap(width, height, 1, 1, NULL);
     if (likely(maskBitmap != NULL)) {
       maskHdc = CreateCompatibleDC(0);
-      if (unlikely(maskHdc == NULL) {
+      if (unlikely(maskHdc == NULL)) {
         DeleteObject(maskBitmap);
         maskBitmap = NULL;
       } else {
