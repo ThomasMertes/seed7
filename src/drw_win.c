@@ -161,6 +161,19 @@ int getCloseAction (winType actual_window)
 
 
 
+static void freePenAndBrush (HPEN current_pen, HBRUSH current_brush)
+
+  { /* freePenAndBrush */
+    if (current_pen != NULL) {
+      DeleteObject(current_pen);
+    } /* if */
+    if (current_brush != NULL) {
+      DeleteObject(current_brush);
+    } /* if */
+  } /* freePenAndBrush */
+
+
+
 static void drawRectangle (HDC hdc, intType x1, intType y1,
     intType x2, intType y2, intType col)
 
@@ -174,6 +187,7 @@ static void drawRectangle (HDC hdc, intType x1, intType y1,
     current_pen = CreatePen(PS_SOLID, 1, (COLORREF) col);
     current_brush = CreateSolidBrush((COLORREF) col);
     if (unlikely(current_pen == NULL || current_brush == NULL)) {
+      freePenAndBrush(current_pen, current_brush);
       raise_error(MEMORY_ERROR);
     } else {
       old_pen = (HPEN) SelectObject(hdc, current_pen);
@@ -710,6 +724,7 @@ void drwPFArc (const_winType actual_window, intType x, intType y,
         current_pen = CreatePen(PS_SOLID, 1, (COLORREF) col);
         current_brush = CreateSolidBrush((COLORREF) col);
         if (unlikely(current_pen == NULL || current_brush == NULL)) {
+          freePenAndBrush(current_pen, current_brush);
           raise_error(MEMORY_ERROR);
         } else {
           old_pen = (HPEN) SelectObject(to_hdc(actual_window), current_pen);
@@ -819,6 +834,7 @@ void drwPFArcChord (const_winType actual_window, intType x, intType y,
       current_pen = CreatePen(PS_SOLID, 1, (COLORREF) col);
       current_brush = CreateSolidBrush((COLORREF) col);
       if (unlikely(current_pen == NULL || current_brush == NULL)) {
+        freePenAndBrush(current_pen, current_brush);
         raise_error(MEMORY_ERROR);
       } else {
         old_pen = (HPEN) SelectObject(to_hdc(actual_window), current_pen);
@@ -891,6 +907,7 @@ void drwPFArcPieSlice (const_winType actual_window, intType x, intType y,
       current_pen = CreatePen(PS_SOLID, 1, (COLORREF) col);
       current_brush = CreateSolidBrush((COLORREF) col);
       if (unlikely(current_pen == NULL || current_brush == NULL)) {
+        freePenAndBrush(current_pen, current_brush);
         raise_error(MEMORY_ERROR);
       } else {
         old_pen = (HPEN) SelectObject(to_hdc(actual_window), current_pen);
@@ -1047,6 +1064,7 @@ void drwClear (winType actual_window, intType col)
     current_pen = CreatePen(PS_SOLID, 1, (COLORREF) col);
     current_brush = CreateSolidBrush((COLORREF) col);
     if (unlikely(current_pen == NULL || current_brush == NULL)) {
+      freePenAndBrush(current_pen, current_brush);
       raise_error(MEMORY_ERROR);
     } else {
       old_pen = (HPEN) SelectObject(to_hdc(actual_window), current_pen);
@@ -1148,6 +1166,7 @@ void drwPFCircle (const_winType actual_window,
       current_pen = CreatePen(PS_SOLID, 1, (COLORREF) col);
       current_brush = CreateSolidBrush((COLORREF) col);
       if (unlikely(current_pen == NULL || current_brush == NULL)) {
+        freePenAndBrush(current_pen, current_brush);
         raise_error(MEMORY_ERROR);
       } else {
         old_pen = (HPEN) SelectObject(to_hdc(actual_window), current_pen);
@@ -1200,6 +1219,7 @@ void drwPFEllipse (const_winType actual_window,
       current_pen = CreatePen(PS_SOLID, 1, (COLORREF) col);
       current_brush = CreateSolidBrush((COLORREF) col);
       if (unlikely(current_pen == NULL || current_brush == NULL)) {
+        freePenAndBrush(current_pen, current_brush);
         raise_error(MEMORY_ERROR);
       } else {
         old_pen = (HPEN) SelectObject(to_hdc(actual_window), current_pen);
@@ -2286,6 +2306,7 @@ void drwFPolyLine (const_winType actual_window,
       current_pen = CreatePen(PS_SOLID, 1, (COLORREF) col);
       current_brush = CreateSolidBrush((COLORREF) col);
       if (unlikely(current_pen == NULL || current_brush == NULL)) {
+        freePenAndBrush(current_pen, current_brush);
         raise_error(MEMORY_ERROR);
       } else {
         points = (POINT *) point_list->mem;
@@ -2436,6 +2457,7 @@ void drwPRect (const_winType actual_window,
       current_pen = CreatePen(PS_SOLID, 1, (COLORREF) col);
       current_brush = CreateSolidBrush((COLORREF) col);
       if (unlikely(current_pen == NULL || current_brush == NULL)) {
+        freePenAndBrush(current_pen, current_brush);
         raise_error(MEMORY_ERROR);
       } else {
         old_pen = (HPEN) SelectObject(to_hdc(actual_window), current_pen);
