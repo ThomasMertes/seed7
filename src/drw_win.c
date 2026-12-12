@@ -489,6 +489,9 @@ void drawClose (void)
   { /* drawClose */
     logFunction(printf("drawClose()\n"););
     if (emptyWindow != NULL) {
+      SelectObject(to_hdc(emptyWindow), to_oldBitmap(emptyWindow));
+      DeleteObject(to_hBitmap(emptyWindow));
+      DeleteDC(to_hdc(emptyWindow));
       FREE_RECORD2(emptyWindow, win_winRecord, count.win, count.win_bytes);
       emptyWindow = NULL;
     } /* if */
