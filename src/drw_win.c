@@ -240,6 +240,8 @@ static boolType resize (win_winType resizeWindow, unsigned int width,
     HBITMAP newBackup;
     unsigned int newWidth;
     unsigned int newHeight;
+    HBITMAP oldNewBackup;
+    boolType okay = TRUE;
     boolType returnKeyResize = FALSE;
 
   /* resize */
@@ -247,29 +249,43 @@ static boolType resize (win_winType resizeWindow, unsigned int width,
                        (memSizeType) resizeWindow, width, height););
     if (resizeWindow != NULL && resizeWindow->backup_hdc != 0) {
       if (resizeWindow->width != width || resizeWindow->height != height) {
+        if (resizeWindow->resizeReturnsKey) {
+          returnKeyResize = TRUE;
+        } /* if */
         if (resizeWindow->backupWidth < width ||
             resizeWindow->backupHeight < height) {
           newWidth = resizeWindow->backupWidth > width ? resizeWindow->backupWidth : width;
           newHeight = resizeWindow->backupHeight > height ? resizeWindow->backupHeight : height;
           newBackupHdc = CreateCompatibleDC(resizeWindow->hdc);
           newBackup = CreateCompatibleBitmap(resizeWindow->hdc, (int) newWidth, (int) newHeight);
-          SelectObject(newBackupHdc, newBackup);
-          drawRectangle(newBackupHdc, 0, 0, newWidth - 1, newHeight - 1,
-                        resizeWindow->clear_col);
-          BitBlt(newBackupHdc, 0, 0,
-                 (int) resizeWindow->backupWidth, (int) resizeWindow->backupHeight,
-                 resizeWindow->backup_hdc, 0, 0, SRCCOPY);
-          DeleteObject(resizeWindow->backup);
-          DeleteDC(resizeWindow->backup_hdc);
-          resizeWindow->backup = newBackup;
-          resizeWindow->backup_hdc = newBackupHdc;
-          resizeWindow->backupWidth = newWidth;
-          resizeWindow->backupHeight = newHeight;
+          if (unlikely(newBackupHdc == NULL || newBackup == NULL)) {
+            if (newBackup != NULL) {
+              DeleteObject(newBackup);
+            } /* if */
+            if (newBackupHdc != NULL) {
+              DeleteDC(newBackupHdc);
+            } /* if */
+            okay = FALSE;
+	    returnKeyResize = FALSE;
+          } else {
+            oldNewBackup = (HBITMAP) SelectObject(newBackupHdc, newBackup);
+            drawRectangle(newBackupHdc, 0, 0, newWidth - 1, newHeight - 1,
+                          resizeWindow->clear_col);
+            BitBlt(newBackupHdc, 0, 0,
+                   (int) resizeWindow->backupWidth, (int) resizeWindow->backupHeight,
+                   resizeWindow->backup_hdc, 0, 0, SRCCOPY);
+            SelectObject(resizeWindow->backup_hdc, oldNewBackup);
+            DeleteObject(resizeWindow->backup);
+            DeleteDC(resizeWindow->backup_hdc);
+            resizeWindow->backup = newBackup;
+            resizeWindow->backup_hdc = newBackupHdc;
+            resizeWindow->backupWidth = newWidth;
+            resizeWindow->backupHeight = newHeight;
+          } /* if */
         } /* if */
-        resizeWindow->width = width;
-        resizeWindow->height = height;
-        if (resizeWindow->resizeReturnsKey) {
-          returnKeyResize = TRUE;
+        if (okay) {
+          resizeWindow->width = width;
+          resizeWindow->height = height;
         } /* if */
       } /* if */
     } /* if */
