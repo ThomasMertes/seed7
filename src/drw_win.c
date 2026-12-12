@@ -240,7 +240,6 @@ static boolType resize (win_winType resizeWindow, unsigned int width,
     HBITMAP newBackup;
     unsigned int newWidth;
     unsigned int newHeight;
-    HBITMAP oldNewBackup;
     boolType okay = TRUE;
     boolType returnKeyResize = FALSE;
 
@@ -268,7 +267,7 @@ static boolType resize (win_winType resizeWindow, unsigned int width,
             okay = FALSE;
             returnKeyResize = FALSE;
           } else {
-            oldNewBackup = (HBITMAP) SelectObject(newBackupHdc, newBackup);
+            SelectObject(newBackupHdc, newBackup);
             drawRectangle(newBackupHdc, 0, 0, newWidth - 1, newHeight - 1,
                           resizeWindow->clear_col);
             BitBlt(newBackupHdc, 0, 0,
@@ -277,9 +276,8 @@ static boolType resize (win_winType resizeWindow, unsigned int width,
             if (resizeWindow->stdFont != NULL) {
               SelectObject(newBackupHdc, resizeWindow->stdFont);
             } /* if */
-            SelectObject(resizeWindow->backup_hdc, oldNewBackup);
-            DeleteObject(resizeWindow->backup);
             DeleteDC(resizeWindow->backup_hdc);
+            DeleteObject(resizeWindow->backup);
             resizeWindow->backup = newBackup;
             resizeWindow->backup_hdc = newBackupHdc;
             resizeWindow->backupWidth = newWidth;
