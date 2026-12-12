@@ -2685,8 +2685,8 @@ static HBITMAP createMaskBitmap (HDC pixmapHdc, int width, int height,
     maskBitmap = CreateBitmap(width, height, 1, 1, NULL);
     if (likely(maskBitmap != NULL)) {
       maskHdc = CreateCompatibleDC(0);
-      if (unlikey(maskHdc == NULL) {
-        deleteObject(maskBitmap);
+      if (unlikely(maskHdc == NULL) {
+        DeleteObject(maskBitmap);
         maskBitmap = NULL;
       } else {
         oldMaskBitmap = (HBITMAP) SelectObject(maskHdc, maskBitmap);
@@ -2737,6 +2737,7 @@ void drwSetTransparentColor (winType pixmap, intType col)
         to_var_transparentPixel(pixmap) = (UINT) col;
         to_var_maskBitmap(pixmap) = maskBitmap;
       } /* if */
+    } /* if */
   } /* drwSetTransparentColor */
 
 
