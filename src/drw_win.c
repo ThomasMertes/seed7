@@ -274,6 +274,9 @@ static boolType resize (win_winType resizeWindow, unsigned int width,
             BitBlt(newBackupHdc, 0, 0,
                    (int) resizeWindow->backupWidth, (int) resizeWindow->backupHeight,
                    resizeWindow->backup_hdc, 0, 0, SRCCOPY);
+            if (resizeWindow->stdFont != NULL) {
+              SelectObject(newBackupHdc, resizeWindow->stdFont);
+            } /* if */
             SelectObject(resizeWindow->backup_hdc, oldNewBackup);
             DeleteObject(resizeWindow->backup);
             DeleteDC(resizeWindow->backup_hdc);
