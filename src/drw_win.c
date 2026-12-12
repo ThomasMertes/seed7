@@ -266,7 +266,7 @@ static boolType resize (win_winType resizeWindow, unsigned int width,
               DeleteDC(newBackupHdc);
             } /* if */
             okay = FALSE;
-	    returnKeyResize = FALSE;
+            returnKeyResize = FALSE;
           } else {
             oldNewBackup = (HBITMAP) SelectObject(newBackupHdc, newBackup);
             drawRectangle(newBackupHdc, 0, 0, newWidth - 1, newHeight - 1,
@@ -1289,6 +1289,9 @@ void drwFree (winType old_window)
                        old_window != NULL ?
                            old_window->usage_count : (uintType) 0););
     if (is_pixmap(old_window)) {
+      if (to_maskBitmap(old_window) != NULL) {
+        DeleteObject(to_maskBitmap(old_window));
+      } /* if */
       SelectObject(to_hdc(old_window), to_oldBitmap(old_window));
       DeleteObject(to_hBitmap(old_window));
       DeleteDC(to_hdc(old_window));
@@ -2673,25 +2676,34 @@ static HBITMAP createMaskBitmap (HDC pixmapHdc, int width, int height,
 
   {
     HDC maskHdc;
+    HBITMAP oldMaskBitmap;
     COLORREF oldBackgroundColor;
     HBITMAP maskBitmap;
 
   /* createMaskBitmap */
     /* Create monochrome (1 bit) maskBitmap. */
     maskBitmap = CreateBitmap(width, height, 1, 1, NULL);
-    maskHdc = CreateCompatibleDC(0);
-    SelectObject(maskHdc, maskBitmap);
-    oldBackgroundColor = SetBkColor(pixmapHdc, transparentColor);
-    /* Copy the bits from pixmapHdc to the B+W mask. */
-    /* Everything with the background colour ends up */
-    /* white and everything else ends up black.      */
-    BitBlt(maskHdc, 0, 0, width, height, pixmapHdc, 0, 0, SRCCOPY);
-    /* Take the new mask and use it to turn the      */
-    /* transparent colour in the pixmapHdc image to  */
-    /* black so the transparency effect works right. */
-    BitBlt(pixmapHdc, 0, 0, width, height, maskHdc, 0, 0, SRCINVERT);
-    DeleteDC(maskHdc);
-    SetBkColor(pixmapHdc, oldBackgroundColor);
+    if (likely(maskBitmap != NULL)) {
+      maskHdc = CreateCompatibleDC(0);
+      if (unlikey(maskHdc == NULL) {
+        deleteObject(maskBitmap);
+        maskBitmap = NULL;
+      } else {
+        oldMaskBitmap = (HBITMAP) SelectObject(maskHdc, maskBitmap);
+        oldBackgroundColor = SetBkColor(pixmapHdc, transparentColor);
+        /* Copy the bits from pixmapHdc to the B+W mask. */
+        /* Everything with the background colour ends up */
+        /* white and everything else ends up black.      */
+        BitBlt(maskHdc, 0, 0, width, height, pixmapHdc, 0, 0, SRCCOPY);
+        /* Take the new mask and use it to turn the      */
+        /* transparent colour in the pixmapHdc image to  */
+        /* black so the transparency effect works right. */
+        BitBlt(pixmapHdc, 0, 0, width, height, maskHdc, 0, 0, SRCINVERT);
+        SetBkColor(pixmapHdc, oldBackgroundColor);
+        SelectObject(maskHdc, oldMaskBitmap);
+        DeleteDC(maskHdc);
+      } /* if */
+    } /* if */
     return maskBitmap;
   } /* createMaskBitmap */
 
@@ -2699,13 +2711,32 @@ static HBITMAP createMaskBitmap (HDC pixmapHdc, int width, int height,
 
 void drwSetTransparentColor (winType pixmap, intType col)
 
-  { /* drwSetTransparentColor */
+  {
+    HBITMAP maskBitmap;
+
+  /* drwSetTransparentColor */
     logFunction(printf("drwSetTransparentColor(" FMT_U_MEM ", " F_X(08) ")\n",
                        (memSizeType) pixmap, col););
-    to_var_hasTransparentPixel(pixmap) = TRUE;
-    to_var_transparentPixel(pixmap) = (UINT) col;
-    to_var_maskBitmap(pixmap) = createMaskBitmap(to_hdc(pixmap),
-        (int) to_width(pixmap), (int) to_height(pixmap), (COLORREF) col);
+    if (unlikely(!is_pixmap(pixmap))) {
+      logError(printf("drwSetTransparentColor(" FMT_U_MEM ", " F_X(08) "): "
+                      "Window is not a pixmap\n",
+                      (memSizeType) pixmap, col););
+      raise_error(RANGE_ERROR);
+    } else {
+      if (to_maskBitmap(pixmap) != NULL) {
+        DeleteObject(to_maskBitmap(pixmap));
+        to_var_maskBitmap(pixmap) = NULL;
+        to_var_hasTransparentPixel(pixmap) = FALSE;
+      } /* if */
+      maskBitmap = createMaskBitmap(to_hdc(pixmap),
+          (int) to_width(pixmap), (int) to_height(pixmap), (COLORREF) col);
+      if (unlikely(maskBitmap == NULL)) {
+        raise_error(GRAPHIC_ERROR);
+      } else {
+        to_var_hasTransparentPixel(pixmap) = TRUE;
+        to_var_transparentPixel(pixmap) = (UINT) col;
+        to_var_maskBitmap(pixmap) = maskBitmap;
+      } /* if */
   } /* drwSetTransparentColor */
 
 
