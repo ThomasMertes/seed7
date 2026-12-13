@@ -2701,7 +2701,10 @@ void drwSetPos (const_winType actual_window, intType xPos, intType yPos)
 
 void drwSetSize (winType actual_window, intType width, intType height)
 
-  { /* drwSetSize */
+  {
+    RECT windowRect;
+
+  /* drwSetSize */
     logFunction(printf("drwSetSize(" FMT_U_MEM ", " FMT_D ", " FMT_D ")\n",
                        (memSizeType) actual_window, width, height););
     if (unlikely(width < 1 || width > INT_MAX ||
@@ -2710,9 +2713,35 @@ void drwSetSize (winType actual_window, intType width, intType height)
                       "Illegal window dimensions\n",
                       width, height););
       raise_error(RANGE_ERROR);
+    } else if (unlikely(is_pixmap(actual_window))) {
+      logError(printf("drwSetSize(" FMT_U_MEM ", " FMT_D ", " FMT_D "): "
+                      "Window is pixmap\n",
+                      (memSizeType) actual_window, width, height););
+      raise_error(RANGE_ERROR);
+    } else if (is_managed(actual_window)) {
+      windowRect.left = 0;
+      windowRect.top = 0;
+      windowRect.right = (long) width;
+      windowRect.bottom = (long) height;
+      if (unlikely(AdjustWindowRect(&windowRect,
+                       (DWORD) GetWindowLong(to_hwnd(actual_window), GWL_STYLE),
+                       FALSE) == 0 ||
+                   windowRect.right < 0 ||
+                   windowRect.right - INT_MAX > windowRect.left ||
+                   windowRect.bottom < 0 ||
+                   windowRect.bottom - INT_MAX > windowRect.top)) {
+        raise_error(RANGE_ERROR);
+      } else {
+        SetWindowPos(to_hwnd(actual_window), 0, 0, 0,
+            (int) (windowRect.right - windowRect.left),
+            (int) (windowRect.bottom - windowRect.top),
+            SWP_NOZORDER | SWP_NOMOVE);
+        to_var_width(actual_window) = (unsigned int) width;
+        to_var_height(actual_window) = (unsigned int) height;
+      } /* if */
     } else {
       SetWindowPos(to_hwnd(actual_window), 0, 0, 0, (int) width, (int) height,
-          /* SWP_NOSENDCHANGING | */ SWP_NOZORDER | SWP_NOMOVE);
+          SWP_NOZORDER | SWP_NOMOVE);
       to_var_width(actual_window) = (unsigned int) width;
       to_var_height(actual_window) = (unsigned int) height;
     } /* if */
