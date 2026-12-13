@@ -1451,7 +1451,7 @@ bstriType drwGetPixelData (const_winType sourceWindow)
   /* drwGetPixelData */
     logFunction(printf("drwGetPixelData(" FMT_U_MEM ")\n", (memSizeType) sourceWindow););
     if (unlikely(to_width(sourceWindow) >
-                 MAX_BSTRI_LEN / sizeof(uint32Type) / to_height(sourceWindow)))
+                 MAX_BSTRI_LEN / sizeof(uint32Type) / to_height(sourceWindow))) {
       raise_error(MEMORY_ERROR);
       result = NULL;
     } else {
