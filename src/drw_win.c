@@ -2798,51 +2798,54 @@ void drwText (const_winType actual_window, intType x, intType y,
     const const_striType stri, intType col, intType bkcol)
 
   {
-    wchar_t *stri_buffer;
-    wchar_t *wstri;
-    const strElemType *strelem;
-    memSizeType len;
+    utf16striType wstri;
+    memSizeType wstriLength;
+    errInfoType err_info = OKAY_NO_ERROR;
 
   /* drwText */
     logFunction(printf("drwText(" FMT_U_MEM ", " FMT_D ", " FMT_D
                        ", \"%s\", " F_X(08) ", " F_X(08) ")\n",
                        (memSizeType) actual_window, x, y,
                        striAsUnquotedCStri(stri), col, bkcol););
-    if (unlikely(!inIntRange(x) || !inIntRange(y) ||
-                 stri->size >= (unsigned int) INT_MAX)) {
+    if (unlikely(!inIntRange(x) || !inIntRange(y))) {
       logError(printf("drwText(" FMT_U_MEM ", " FMT_D ", " FMT_D
                       ", \"%s\", " F_X(08) ", " F_X(08) "): "
                       "Raises RANGE_ERROR\n",
                       (memSizeType) actual_window, x, y,
                       striAsUnquotedCStri(stri), col, bkcol););
       raise_error(RANGE_ERROR);
-    } else if (unlikely(stri->size > MAX_UTF16_LEN ||
-                        !ALLOC_UTF16(stri_buffer, stri->size))) {
-      raise_error(MEMORY_ERROR);
     } else {
-      wstri = stri_buffer;
-      strelem = stri->mem;
-      len = stri->size;
-      for (; len > 0; wstri++, strelem++, len--) {
-        if (unlikely(*strelem >= 65536)) {
-          UNALLOC_UTF16(stri_buffer, stri->size);
-          raise_error(RANGE_ERROR);
-          return;
+      wstri = stri_to_wstri16(stri, &wstriLength, &err_info);
+      if (unlikely(wstri == NULL)) {
+        logError(printf("drwText(" FMT_U_MEM ", " FMT_D ", " FMT_D
+                        ", \"%s\", " F_X(08) ", " F_X(08) "): "
+                        "Conversion to wide string failed.\n",
+                        (memSizeType) actual_window, x, y,
+                        striAsUnquotedCStri(stri), col, bkcol););
+        raise_error(err_info);
+      } else if (unlikely(wstriLength > INT_MAX)) {
+        logError(printf("drwText(" FMT_U_MEM ", " FMT_D ", " FMT_D
+                        ", \"%s\", " F_X(08) ", " F_X(08) "): "
+                        "String too long.\n",
+                        (memSizeType) actual_window, x, y,
+                        striAsUnquotedCStri(stri), col, bkcol););
+        UNALLOC_UTF16(wstri, SURROGATE_PAIR_FACTOR * stri->size);
+        raise_error(RANGE_ERROR);
+      } else {
+        SetTextColor(to_hdc(actual_window), (COLORREF) col);
+        SetBkColor(to_hdc(actual_window), (COLORREF) bkcol);
+        SetTextAlign(to_hdc(actual_window), TA_BASELINE | TA_LEFT);
+        TextOutW(to_hdc(actual_window), (int) x, (int) y,
+                 (wchar_t *) wstri, (int) wstriLength);
+        if (to_backup_hdc(actual_window) != 0) {
+          SetTextColor(to_backup_hdc(actual_window), (COLORREF) col);
+          SetBkColor(to_backup_hdc(actual_window), (COLORREF) bkcol);
+          SetTextAlign(to_backup_hdc(actual_window), TA_BASELINE | TA_LEFT);
+          TextOutW(to_backup_hdc(actual_window), (int) x, (int) y,
+                   (wchar_t *) wstri, (int) wstriLength);
         } /* if */
-        *wstri = (wchar_t) *strelem;
-      } /* for */
-
-      SetTextColor(to_hdc(actual_window), (COLORREF) col);
-      SetBkColor(to_hdc(actual_window), (COLORREF) bkcol);
-      SetTextAlign(to_hdc(actual_window), TA_BASELINE | TA_LEFT);
-      TextOutW(to_hdc(actual_window), (int) x, (int) y, stri_buffer, (int) stri->size);
-      if (to_backup_hdc(actual_window) != 0) {
-        SetTextColor(to_backup_hdc(actual_window), (COLORREF) col);
-        SetBkColor(to_backup_hdc(actual_window), (COLORREF) bkcol);
-        SetTextAlign(to_backup_hdc(actual_window), TA_BASELINE | TA_LEFT);
-        TextOutW(to_backup_hdc(actual_window), (int) x, (int) y, stri_buffer, (int) stri->size);
+        UNALLOC_UTF16(wstri, SURROGATE_PAIR_FACTOR * stri->size);
       } /* if */
-      UNALLOC_UTF16(stri_buffer, stri->size);
     } /* if */
   } /* drwText */
 
