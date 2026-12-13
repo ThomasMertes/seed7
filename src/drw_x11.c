@@ -317,7 +317,6 @@ boolType resize (winType resizeWindow, unsigned int width, unsigned int height)
     Pixmap newBackup;
     unsigned int newWidth;
     unsigned int newHeight;
-    boolType okay = TRUE;
     boolType sendResizeNotification = FALSE;
 
   /* resize */
@@ -335,25 +334,19 @@ boolType resize (winType resizeWindow, unsigned int width, unsigned int height)
           newBackup = XCreatePixmap(mydisplay, x11Window->window,
               newWidth, newHeight,
               (unsigned int) DefaultDepth(mydisplay, myscreen));
-          if (unlikely(newBackup == 0)) {
-            okay = FALSE;
-            sendResizeNotification = FALSE;
-          } else {
-            XSetForeground(mydisplay, mygc, (unsigned long) x11Window->clear_col);
-            XFillRectangle(mydisplay, newBackup, mygc, 0, 0, newWidth, newHeight);
-            XCopyArea(mydisplay, x11Window->backup, newBackup, mygc,
-                      0, 0, x11Window->backupWidth, x11Window->backupHeight, 0, 0);
-            XFreePixmap(mydisplay, x11Window->backup);
-            x11Window->backup = newBackup;
-            x11Window->backupWidth = newWidth;
-            x11Window->backupHeight = newHeight;
-          } /* if */
+          /* XCreatePixmap() never returns 0. */
+          XSetForeground(mydisplay, mygc, (unsigned long) x11Window->clear_col);
+          XFillRectangle(mydisplay, newBackup, mygc, 0, 0, newWidth, newHeight);
+          XCopyArea(mydisplay, x11Window->backup, newBackup, mygc,
+                    0, 0, x11Window->backupWidth, x11Window->backupHeight, 0, 0);
+          XFreePixmap(mydisplay, x11Window->backup);
+          x11Window->backup = newBackup;
+          x11Window->backupWidth = newWidth;
+          x11Window->backupHeight = newHeight;
         } /* if */
-        if (okay) {
-          logMessage(printf("resize: change size to %u, %u.\n", width, height););
-          x11Window->width = width;
-          x11Window->height = height;
-        } /* if */
+        logMessage(printf("resize: change size to %u, %u.\n", width, height););
+        x11Window->width = width;
+        x11Window->height = height;
       } /* if */
     } /* if */
     logFunction(printf("resize --> %d\n", sendResizeNotification););
