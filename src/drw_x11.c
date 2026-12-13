@@ -1424,6 +1424,9 @@ void drwFree (winType old_window)
                        old_window != NULL ?
                            (unsigned long) to_window(old_window) : 0L););
     if (is_pixmap(old_window)) {
+      if (to_clip_mask(old_window) != 0) {
+        XFreePixmap(mydisplay, to_clip_mask(old_window));
+      } /* if */
       if (to_window(old_window) != 0) {
         XFreePixmap(mydisplay, to_window(old_window));
       } else {
