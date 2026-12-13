@@ -2736,14 +2736,10 @@ void drwSetSize (winType actual_window, intType width, intType height)
             (int) (windowRect.right - windowRect.left),
             (int) (windowRect.bottom - windowRect.top),
             SWP_NOZORDER | SWP_NOMOVE);
-        to_var_width(actual_window) = (unsigned int) width;
-        to_var_height(actual_window) = (unsigned int) height;
       } /* if */
     } else {
       SetWindowPos(to_hwnd(actual_window), 0, 0, 0, (int) width, (int) height,
           SWP_NOZORDER | SWP_NOMOVE);
-      to_var_width(actual_window) = (unsigned int) width;
-      to_var_height(actual_window) = (unsigned int) height;
     } /* if */
   } /* drwSetSize */
 
