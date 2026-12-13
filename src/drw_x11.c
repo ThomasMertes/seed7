@@ -317,6 +317,7 @@ boolType resize (winType resizeWindow, unsigned int width, unsigned int height)
     Pixmap newBackup;
     unsigned int newWidth;
     unsigned int newHeight;
+    boolType okay = TRUE;
     boolType sendResizeNotification = FALSE;
 
   /* resize */
@@ -324,25 +325,36 @@ boolType resize (winType resizeWindow, unsigned int width, unsigned int height)
                        (memSizeType) resizeWindow, width, height););
     x11Window = (x11_winType) resizeWindow;
     if (x11Window != NULL && x11Window->backup != 0) {
-      if (x11Window->backupWidth < width || x11Window->backupHeight < height) {
-        newWidth = x11Window->backupWidth > width ? x11Window->backupWidth : width;
-        newHeight = x11Window->backupHeight > height ? x11Window->backupHeight : height;
-        newBackup = XCreatePixmap(mydisplay, x11Window->window,
-            newWidth, newHeight,
-            (unsigned int) DefaultDepth(mydisplay, myscreen));
-        XSetForeground(mydisplay, mygc, (unsigned long) x11Window->clear_col);
-        XFillRectangle(mydisplay, newBackup, mygc, 0, 0, newWidth, newHeight);
-        XCopyArea(mydisplay, x11Window->backup, newBackup, mygc,
-                  0, 0, x11Window->backupWidth, x11Window->backupHeight, 0, 0);
-        XFreePixmap(mydisplay, x11Window->backup);
-        x11Window->backup = newBackup;
-        x11Window->backupWidth = newWidth;
-        x11Window->backupHeight = newHeight;
+      if (x11Window->width != width || x11Window->height != height) {
+        if (x11Window->resizeReturnsKey) {
+          sendResizeNotification = TRUE;
+        } /* if */
+        if (x11Window->backupWidth < width || x11Window->backupHeight < height) {
+          newWidth = x11Window->backupWidth > width ? x11Window->backupWidth : width;
+          newHeight = x11Window->backupHeight > height ? x11Window->backupHeight : height;
+          newBackup = XCreatePixmap(mydisplay, x11Window->window,
+              newWidth, newHeight,
+              (unsigned int) DefaultDepth(mydisplay, myscreen));
+          if (unlikely(newBackup == 0)) {
+            okay = FALSE;
+            sendResizeNotification = FALSE;
+          } else {
+            XSetForeground(mydisplay, mygc, (unsigned long) x11Window->clear_col);
+            XFillRectangle(mydisplay, newBackup, mygc, 0, 0, newWidth, newHeight);
+            XCopyArea(mydisplay, x11Window->backup, newBackup, mygc,
+                      0, 0, x11Window->backupWidth, x11Window->backupHeight, 0, 0);
+            XFreePixmap(mydisplay, x11Window->backup);
+            x11Window->backup = newBackup;
+            x11Window->backupWidth = newWidth;
+            x11Window->backupHeight = newHeight;
+          } /* if */
+        } /* if */
+        if (okay) {
+          logMessage(printf("resize: change size to %u, %u.\n", width, height););
+          x11Window->width = width;
+          x11Window->height = height;
+        } /* if */
       } /* if */
-      sendResizeNotification = x11Window->resizeReturnsKey &&
-          (x11Window->width != width || x11Window->height != height);
-      x11Window->width = width;
-      x11Window->height = height;
     } /* if */
     logFunction(printf("resize --> %d\n", sendResizeNotification););
     return sendResizeNotification;
@@ -3100,8 +3112,6 @@ void drwSetSize (winType actual_window, intType width, intType height)
     } else {
       XResizeWindow(mydisplay, to_window(actual_window),
                     (unsigned int) width, (unsigned int) height);
-      to_var_width(actual_window) = (unsigned int) width;
-      to_var_height(actual_window) = (unsigned int) height;
     } /* if */
   } /* drwSetSize */
 
