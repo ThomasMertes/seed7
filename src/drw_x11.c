@@ -2506,7 +2506,8 @@ void drwFPolyLine (const_winType actual_window,
                        (memSizeType) actual_window, x, y,
                        (memSizeType) point_list, col););
     numPoints = point_list->size / sizeof(XPoint);
-    if (unlikely(!inShortRange(x) || !inShortRange(y))) {
+    if (unlikely(!inShortRange(x) || !inShortRange(y) ||
+                 numPoints > INT_MAX)) {
       logError(printf("drwFPolyLine(" FMT_U_MEM ", " FMT_D ", " FMT_D
                       ", " FMT_U_MEM ", " F_X(08) "): "
                       "Raises RANGE_ERROR\n",
