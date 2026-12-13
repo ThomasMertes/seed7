@@ -1378,6 +1378,15 @@ winType drwCapture (intType left, intType upper,
         if (horizRes == desktopHorizRes && vertRes == desktopVertRes) {
           BitBlt(pixmap->hdc, 0, 0, (int) width, (int) height,
                  screenDC, (int) left, (int) upper, SRCCOPY);
+          ReleaseDC(NULL, screenDC);
+        } else if (unlikely(horizRes == 0 || vertRes == 0)) {
+          ReleaseDC(NULL, screenDC);
+          SelectObject(pixmap->hdc, pixmap->oldBitmap);
+          DeleteObject(pixmap->hBitmap);
+          DeleteDC(pixmap->hdc);
+          FREE_RECORD2(pixmap, win_winRecord, count.win, count.win_bytes);
+          raise_error(GRAPHIC_ERROR);
+          pixmap = NULL;
         } else {
           SetStretchBltMode(pixmap->hdc, COLORONCOLOR);
           StretchBlt(pixmap->hdc, 0, 0, (int) width, (int) height, screenDC,
@@ -1385,8 +1394,8 @@ winType drwCapture (intType left, intType upper,
                      (int) (upper * desktopVertRes / vertRes),
                      (int) (width * desktopHorizRes / horizRes),
                      (int) (height * desktopVertRes / vertRes), SRCCOPY);
+          ReleaseDC(NULL, screenDC);
         } /* if */
-        ReleaseDC(NULL, screenDC);
       } /* if */
     } /* if */
     logFunction(printf("drwCapture --> " FMT_U_MEM " (usage=" FMT_U ")\n",
@@ -1433,7 +1442,8 @@ bstriType drwGetPixelData (const_winType sourceWindow)
 
   /* drwGetPixelData */
     logFunction(printf("drwGetPixelData(" FMT_U_MEM ")\n", (memSizeType) sourceWindow););
-    result_size = to_width(sourceWindow) * to_height(sourceWindow) * sizeof(uint32Type);
+    result_size = (memSizeType) to_width(sourceWindow) *
+                  (memSizeType) to_height(sourceWindow) * sizeof(uint32Type);
     if (unlikely(!ALLOC_BSTRI_SIZE_OK(result, result_size))) {
       raise_error(MEMORY_ERROR);
     } else {
