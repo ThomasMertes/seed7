@@ -2992,7 +2992,7 @@ intType drwYPos (const_winType actual_window)
       parent = GetParent(to_hwnd(actual_window));
       if (unlikely(parent == NULL)) {
         raise_error(GRAPHIC_ERROR);
-        xPos = 0;
+        yPos = 0;
       } else {
         point.x = rect.left;
         point.y = rect.top;
