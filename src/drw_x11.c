@@ -3115,10 +3115,12 @@ void drwSetTransparentColor (winType pixmap, intType col)
                        (memSizeType) pixmap, col);
                 printf("pixmap=" FMT_U_MEM "\n",
                        pixmap != NULL ? to_window(pixmap) : (memSizeType) 0););
-    /* A pixmap value of NULL or a pixmap with a window of 0 */
-    /* is used to describe an empty pixmap. In this case     */
-    /* nothing should be done.                               */
-    if (pixmap != NULL && to_window(pixmap) != 0) {
+    if (unlikely(!is_pixmap(pixmap))) {
+      logError(printf("drwSetTransparentColor(" FMT_U_MEM ", " F_X(08) "): "
+                      "Window is not a pixmap\n",
+                      (memSizeType) pixmap, col););
+      raise_error(RANGE_ERROR);
+    } else {
       if (to_clip_mask(pixmap) == 0) {
         to_var_clip_mask(pixmap) = XCreatePixmap(mydisplay,
             to_window(pixmap), to_width(pixmap), to_height(pixmap), 1);
