@@ -360,36 +360,44 @@ LRESULT CALLBACK WndProc (HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                 rect.right - rect.left,
                 rect.bottom - rect.top); */
           } /* if */
-          /* printf("window width=%ld, height=%ld\n",
-              paint_window->width, paint_window->height); */
-          if (rect.right >= 0 && (unsigned int) rect.right >= paint_window->width) {
-            if (rect.left < 0 || (unsigned int) rect.left < paint_window->width) {
-              rect2.left = (LONG) paint_window->width;
-            } else {
-              rect2.left = rect.left;
+          if (rect.right > rect.left && rect.bottom > rect.top) {
+            /* Win32 RECT is exclusive on right and bottom. */
+            rect.right--;
+            rect.bottom--;
+            /* printf("window width=%ld, height=%ld\n",
+                paint_window->width, paint_window->height); */
+            if (paint_window->height != 0 &&
+                rect.right >= 0 && (unsigned int) rect.right >= paint_window->width) {
+              if (rect.left < 0 || (unsigned int) rect.left < paint_window->width) {
+                rect2.left = (LONG) paint_window->width;
+              } else {
+                rect2.left = rect.left;
+              } /* if */
+              if (rect.bottom >= 0 && (unsigned int) rect.bottom >= paint_window->height) {
+                rect2.bottom = (LONG) paint_window->height - 1;
+              } else {
+                rect2.bottom = rect.bottom;
+              } /* if */
+              if (rect.top <= rect2.bottom) {
+                /* printf("drawRectangle left=%ld, top=%ld, right=%ld, bottom=%ld\n",
+                    rect2.left, rect.top, rect.right, rect2.bottom); */
+                drawRectangle(paint_window->hdc, rect2.left, rect.top, rect.right, rect2.bottom,
+                    to_clear_col(paint_window));
+                    /* GetBkColor(paint_window->hWnd)); */
+              } /* if */
             } /* if */
             if (rect.bottom >= 0 && (unsigned int) rect.bottom >= paint_window->height) {
-              rect2.bottom = (LONG) paint_window->height - 1;
-            } else {
-              rect2.bottom = rect.bottom;
+              if (rect.top < 0 || (unsigned int) rect.top < paint_window->height) {
+                rect2.top = (LONG) paint_window->height;
+              } else {
+                rect2.top = rect.top;
+              } /* if */
+              /* printf("drawRectangle left=%ld, top=%ld, right=%ld, bottom=%ld\n",
+                  rect.left, rect2.top, rect.right, rect.bottom); */
+              drawRectangle(paint_window->hdc, rect.left, rect2.top, rect.right, rect.bottom,
+                  to_clear_col(paint_window));
+                  /* GetBkColor(paint_window->hWnd)); */
             } /* if */
-            /* printf("drawRectangle left=%ld, top=%ld, right=%ld, bottom=%ld\n",
-                rect2.left, rect.top, rect.right, rect2.bottom); */
-            drawRectangle(paint_window->hdc, rect2.left, rect.top, rect.right, rect2.bottom,
-                to_clear_col(paint_window));
-                /* GetBkColor(paint_window->hWnd)); */
-          } /* if */
-          if (rect.bottom >= 0 && (unsigned int) rect.bottom >= paint_window->height) {
-            if (rect.top < 0 || (unsigned int) rect.top < paint_window->height) {
-              rect2.top = (LONG) paint_window->height;
-            } else {
-              rect2.top = rect.top;
-            } /* if */
-            /* printf("drawRectangle left=%ld, top=%ld, right=%ld, bottom=%ld\n",
-                rect.left, rect2.top, rect.right, rect.bottom); */
-            drawRectangle(paint_window->hdc, rect.left, rect2.top, rect.right, rect.bottom,
-                to_clear_col(paint_window));
-                /* GetBkColor(paint_window->hWnd)); */
           } /* if */
         } else {
           logMessage(printf("paint_window=" FMT_U_MEM ", backup_hdc=" FMT_U_MEM "\n",
