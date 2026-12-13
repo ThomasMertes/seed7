@@ -1993,22 +1993,17 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
         } else {
           memset(newWindow, 0, sizeof(win_winRecord));
           newWindow->usage_count = 1;
-          if (to_width(parent_window) == 0 && to_height(parent_window) == 0) {
+          if (parent_window == emptyWindow) {
             /* The parent of this window is the empty window (root window). */
             newWindow->hWnd = CreateWindowExW(WS_EX_NOACTIVATE, windowClassW, L"",
                 WS_POPUP,
                 (int) xPos, (int) yPos, (int) width, (int) height,
                 (HWND) NULL, (HMENU) NULL, NULL, NULL);
-            newWindow->parentWindow = NULL;
           } else {
             newWindow->hWnd = CreateWindowW(windowClassW, L"",
                 WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS,
                 (int) xPos, (int) yPos, (int) width, (int) height,
                 to_hwnd(parent_window), (HMENU) NULL, NULL, NULL);
-            newWindow->parentWindow = parent_window;
-            if (parent_window->usage_count != 0) {
-              parent_window->usage_count++;
-            } /* if */
           } /* if */
           /* printf("hWnd=%lu\n", newWindow->hWnd); */
           if (unlikely(newWindow->hWnd == NULL)) {
@@ -2054,6 +2049,14 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
               newWindow->transparentPixel = 0;
               newWindow->is_pixmap = FALSE;
               newWindow->is_managed = FALSE;
+              if (parent_window == emptyWindow) {
+                newWindow->parentWindow = NULL;
+              } else {
+                newWindow->parentWindow = parent_window;
+                if (parent_window->usage_count != 0) {
+                  parent_window->usage_count++;
+                } /* if */
+              } /* if */
               newWindow->width = (unsigned int) width;
               newWindow->height = (unsigned int) height;
               newWindow->backupWidth = (unsigned int) width;
