@@ -2926,6 +2926,7 @@ intType drwXPos (const_winType actual_window)
 
   {
     RECT rect;
+    HWND parent;
     POINT point;
     intType xPos;
 
@@ -2941,10 +2942,16 @@ intType drwXPos (const_winType actual_window)
       raise_error(GRAPHIC_ERROR);
       xPos = 0;
     } else {
-      point.x = rect.left;
-      point.y = rect.top;
-      ScreenToClient(GetParent(to_hwnd(actual_window)), &point);
-      xPos = point.x;
+      parent = GetParent(to_hwnd(actual_window));
+      if (unlikely(parent == NULL)) {
+        raise_error(GRAPHIC_ERROR);
+        xPos = 0;
+      } else {
+        point.x = rect.left;
+        point.y = rect.top;
+        ScreenToClient(parent, &point);
+        xPos = point.x;
+      } /* if */
     } /* if */
     logFunction(printf("drwXPos(" FMT_U_MEM ") --> " FMT_D "\n",
                        (memSizeType) actual_window, xPos););
@@ -2966,6 +2973,7 @@ intType drwYPos (const_winType actual_window)
 
   {
     RECT rect;
+    HWND parent;
     POINT point;
     intType yPos;
 
@@ -2981,10 +2989,16 @@ intType drwYPos (const_winType actual_window)
       raise_error(GRAPHIC_ERROR);
       yPos = 0;
     } else {
-      point.x = rect.left;
-      point.y = rect.top;
-      ScreenToClient(GetParent(to_hwnd(actual_window)), &point);
-      yPos = point.y;
+      parent = GetParent(to_hwnd(actual_window));
+      if (unlikely(parent == NULL)) {
+        raise_error(GRAPHIC_ERROR);
+        xPos = 0;
+      } else {
+        point.x = rect.left;
+        point.y = rect.top;
+        ScreenToClient(parent, &point);
+        yPos = point.y;
+      } /* if */
     } /* if */
     logFunction(printf("drwYPos(" FMT_U_MEM ") --> " FMT_D "\n",
                        (memSizeType) actual_window, yPos););
