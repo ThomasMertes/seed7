@@ -2456,7 +2456,7 @@ void drwPolyLine (const_winType actual_window,
     intType x, intType y, bstriType point_list, intType col)
 
   {
-    int numPoints;
+    memSizeType numPoints;
     XPoint *points;
     XPoint startBackup;
 
@@ -2465,27 +2465,28 @@ void drwPolyLine (const_winType actual_window,
                        ", " FMT_U_MEM ", " F_X(08) ")\n",
                        (memSizeType) actual_window, x, y,
                        (memSizeType) point_list, col););
-    if (unlikely(!inShortRange(x) || !inShortRange(y))) {
+    numPoints = point_list->size / sizeof(XPoint);
+    if (unlikely(!inShortRange(x) || !inShortRange(y) ||
+                 numPoints > INT_MAX)) {
       logError(printf("drwPolyLine(" FMT_U_MEM ", " FMT_D ", " FMT_D
                       ", " FMT_U_MEM ", " F_X(08) "): "
                       "Raises RANGE_ERROR\n",
                       (memSizeType) actual_window, x, y,
                       (memSizeType) point_list, col););
       raise_error(RANGE_ERROR);
-    } else {
-      numPoints = (int) (point_list->size / sizeof(XPoint));
-      if (numPoints != 0) {
-        points = (XPoint *) point_list->mem;
-        memcpy(&startBackup, &points[0], sizeof(XPoint));
-        points[0].x += (short int) x;
-        points[0].y += (short int) y;
-        XSetForeground(mydisplay, mygc, (unsigned long) col);
-        XDrawLines(mydisplay, to_window(actual_window), mygc, points, numPoints, CoordModePrevious);
-        if (to_backup(actual_window) != 0) {
-          XDrawLines(mydisplay, to_backup(actual_window), mygc, points, numPoints, CoordModePrevious);
-        } /* if */
-        memcpy(&points[0], &startBackup, sizeof(XPoint));
+    } else if (numPoints != 0) {
+      points = (XPoint *) point_list->mem;
+      memcpy(&startBackup, &points[0], sizeof(XPoint));
+      points[0].x += (short int) x;
+      points[0].y += (short int) y;
+      XSetForeground(mydisplay, mygc, (unsigned long) col);
+      XDrawLines(mydisplay, to_window(actual_window), mygc, points,
+                 (int) numPoints, CoordModePrevious);
+      if (to_backup(actual_window) != 0) {
+        XDrawLines(mydisplay, to_backup(actual_window), mygc, points,
+                   (int) numPoints, CoordModePrevious);
       } /* if */
+      memcpy(&points[0], &startBackup, sizeof(XPoint));
     } /* if */
   } /* drwPolyLine */
 
@@ -2495,7 +2496,7 @@ void drwFPolyLine (const_winType actual_window,
     intType x, intType y, bstriType point_list, intType col)
 
   {
-    int numPoints;
+    memSizeType numPoints;
     XPoint *points;
     XPoint startBackup;
 
@@ -2504,6 +2505,7 @@ void drwFPolyLine (const_winType actual_window,
                        ", " FMT_U_MEM ", " F_X(08) ")\n",
                        (memSizeType) actual_window, x, y,
                        (memSizeType) point_list, col););
+    numPoints = point_list->size / sizeof(XPoint);
     if (unlikely(!inShortRange(x) || !inShortRange(y))) {
       logError(printf("drwFPolyLine(" FMT_U_MEM ", " FMT_D ", " FMT_D
                       ", " FMT_U_MEM ", " F_X(08) "): "
@@ -2511,24 +2513,23 @@ void drwFPolyLine (const_winType actual_window,
                       (memSizeType) actual_window, x, y,
                       (memSizeType) point_list, col););
       raise_error(RANGE_ERROR);
-    } else {
-      numPoints = (int) (point_list->size / sizeof(XPoint));
-      if (numPoints != 0) {
-        points = (XPoint *) point_list->mem;
-        memcpy(&startBackup, &points[0], sizeof(XPoint));
-        points[0].x += (short int) x;
-        points[0].y += (short int) y;
-        XSetForeground(mydisplay, mygc, (unsigned long) col);
-        XDrawLines(mydisplay, to_window(actual_window), mygc, points, numPoints, CoordModePrevious);
-        XFillPolygon(mydisplay, to_window(actual_window), mygc, points, numPoints,
-            Nonconvex, CoordModePrevious);
-        if (to_backup(actual_window) != 0) {
-          XDrawLines(mydisplay, to_backup(actual_window), mygc, points, numPoints, CoordModePrevious);
-          XFillPolygon(mydisplay, to_backup(actual_window), mygc, points, numPoints,
-              Nonconvex, CoordModePrevious);
-        } /* if */
-        memcpy(&points[0], &startBackup, sizeof(XPoint));
+    } else if (numPoints != 0) {
+      points = (XPoint *) point_list->mem;
+      memcpy(&startBackup, &points[0], sizeof(XPoint));
+      points[0].x += (short int) x;
+      points[0].y += (short int) y;
+      XSetForeground(mydisplay, mygc, (unsigned long) col);
+      XDrawLines(mydisplay, to_window(actual_window), mygc, points,
+                 (int) numPoints, CoordModePrevious);
+      XFillPolygon(mydisplay, to_window(actual_window), mygc, points,
+                   (int) numPoints, Nonconvex, CoordModePrevious);
+      if (to_backup(actual_window) != 0) {
+        XDrawLines(mydisplay, to_backup(actual_window), mygc, points,
+                   (int) numPoints, CoordModePrevious);
+        XFillPolygon(mydisplay, to_backup(actual_window), mygc, points,
+                     (int) numPoints, Nonconvex, CoordModePrevious);
       } /* if */
+      memcpy(&points[0], &startBackup, sizeof(XPoint));
     } /* if */
   } /* drwFPolyLine */
 
