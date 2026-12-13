@@ -3090,6 +3090,11 @@ void drwSetSize (winType actual_window, intType width, intType height)
                       "Illegal window dimensions\n",
                       width, height););
       raise_error(RANGE_ERROR);
+    } else if (unlikely(is_pixmap(actual_window))) {
+      logError(printf("drwSetSize(" FMT_U_MEM ", " FMT_D ", " FMT_D "): "
+                      "Window is pixmap\n",
+                      (memSizeType) actual_window, width, height););
+      raise_error(RANGE_ERROR);
     } else {
       XResizeWindow(mydisplay, to_window(actual_window),
                     (unsigned int) width, (unsigned int) height);
