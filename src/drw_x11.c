@@ -1103,7 +1103,7 @@ static rtlArrayType getBorderFromFrameExtents (Window window)
   /* getBorderFromFrameExtents */
     logFunction(printf("getBorderFromFrameExtents(%lu)\n", window);)
     extents = getFrameExtents(window);
-    if (likely(extents == NULL)) {
+    if (unlikely(extents == NULL)) {
       /* GRAPHIC_ERROR has been raised. */
       border = NULL;
     } else {
