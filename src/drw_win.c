@@ -1450,19 +1450,25 @@ bstriType drwGetPixelData (const_winType sourceWindow)
 
   /* drwGetPixelData */
     logFunction(printf("drwGetPixelData(" FMT_U_MEM ")\n", (memSizeType) sourceWindow););
-    result_size = (memSizeType) to_width(sourceWindow) *
-                  (memSizeType) to_height(sourceWindow) * sizeof(uint32Type);
-    if (unlikely(!ALLOC_BSTRI_SIZE_OK(result, result_size))) {
+    if (unlikely(to_width(sourceWindow) >
+                 MAX_BSTRI_LEN / sizeof(uint32Type) / to_height(sourceWindow)))
       raise_error(MEMORY_ERROR);
+      result = NULL;
     } else {
-      result->size = result_size;
-      image_data = (uint32Type *) result->mem;
-      for (yPos = 0; yPos < to_height(sourceWindow); yPos++) {
-        for (xPos = 0; xPos < to_width(sourceWindow); xPos++) {
-          image_data[yPos * to_width(sourceWindow) + xPos] =
-              (uint32Type) GetPixel(to_hdc(sourceWindow), (int) xPos, (int) yPos);
+      result_size = (memSizeType) to_width(sourceWindow) *
+                    (memSizeType) to_height(sourceWindow) * sizeof(uint32Type);
+      if (unlikely(!ALLOC_BSTRI_SIZE_OK(result, result_size))) {
+        raise_error(MEMORY_ERROR);
+      } else {
+        result->size = result_size;
+        image_data = (uint32Type *) result->mem;
+        for (yPos = 0; yPos < to_height(sourceWindow); yPos++) {
+          for (xPos = 0; xPos < to_width(sourceWindow); xPos++) {
+            image_data[yPos * to_width(sourceWindow) + xPos] =
+                (uint32Type) GetPixel(to_hdc(sourceWindow), (int) xPos, (int) yPos);
+          } /* for */
         } /* for */
-      } /* for */
+      } /* if */
     } /* if */
     return result;
   } /* drwGetPixelData */
