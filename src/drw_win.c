@@ -84,6 +84,7 @@ typedef struct {
     HBITMAP maskBitmap;
     boolType is_pixmap;
     boolType is_managed;
+    winType parentWindow;
     unsigned int width;  /* Always <= INT_MAX: Cast to int is safe. */
     unsigned int height; /* Always <= INT_MAX: Cast to int is safe. */
     unsigned int backupWidth;  /* Always <= INT_MAX: Cast to int is safe. */
@@ -106,6 +107,7 @@ typedef const win_winRecord *const_win_winType;
 #define to_stdFont(win)              (((const_win_winType) (win))->stdFont)
 #define is_pixmap(win)               (((const_win_winType) (win))->is_pixmap)
 #define is_managed(win)              (((const_win_winType) (win))->is_managed)
+#define to_parentWindow(win)         (((const_win_winType) (win))->parentWindow)
 #define to_hasTransparentPixel(win)  (((const_win_winType) (win))->hasTransparentPixel)
 #define to_transparentPixel(win)     (((const_win_winType) (win))->transparentPixel)
 #define to_maskBitmap(win)           (((const_win_winType) (win))->maskBitmap)
@@ -496,6 +498,7 @@ static winType generateEmptyWindow (void)
       newWindow->transparentPixel = 0;
       newWindow->is_pixmap = TRUE;
       newWindow->is_managed = FALSE;
+      newWindow->parentWindow = NULL;
       newWindow->width = 0;
       newWindow->height = 0;
     } /* if */
@@ -1311,6 +1314,15 @@ void drwFree (winType old_window)
       } /* if */
       remove_window(to_hwnd(old_window));
     } /* if */
+    if (to_parentWindow(old_window) != NULL &&
+        to_parentWindow(old_window)->usage_count != 0) {
+      to_parentWindow(old_window)->usage_count--;
+      if (to_parentWindow(old_window)->usage_count == 0) {
+        logMessage(printf("FREE " FMT_U_MEM "\n",
+                          (memSizeType) to_parentWindow(old_window)););
+        drwFree(to_parentWindow(old_window));
+      } /* if */
+    } /* if */
     FREE_RECORD2(old_window, win_winRecord, count.win, count.win_bytes);
     logFunction(printf("drwFree -->\n"););
   } /* drwFree */
@@ -1377,6 +1389,7 @@ winType drwCapture (intType left, intType upper,
         pixmap->transparentPixel = 0;
         pixmap->is_pixmap = TRUE;
         pixmap->is_managed = FALSE;
+        pixmap->parentWindow = NULL;
         pixmap->width = (unsigned int) width;
         pixmap->height = (unsigned int) height;
         horizRes = GetDeviceCaps(screenDC, HORZRES);
@@ -1529,6 +1542,7 @@ winType drwGetPixmap (const_winType sourceWindow, intType left, intType upper,
         pixmap->transparentPixel = 0;
         pixmap->is_pixmap = TRUE;
         pixmap->is_managed = FALSE;
+        pixmap->parentWindow = NULL;
         pixmap->width = (unsigned int) width;
         pixmap->height = (unsigned int) height;
         if (to_backup_hdc(sourceWindow) != 0) {
@@ -1632,6 +1646,7 @@ winType drwImage (int32Type *image_data, memSizeType width, memSizeType height,
           pixmap->transparentPixel = 0;
           pixmap->is_pixmap = TRUE;
           pixmap->is_managed = FALSE;
+          pixmap->parentWindow = NULL;
           pixmap->width = (unsigned int) width;
           pixmap->height = (unsigned int) height;
         } /* if */
@@ -1740,6 +1755,7 @@ winType drwNewPixmap (intType width, intType height)
           pixmap->transparentPixel = 0;
           pixmap->is_pixmap = TRUE;
           pixmap->is_managed = FALSE;
+          pixmap->parentWindow = NULL;
           pixmap->width = (unsigned int) width;
           pixmap->height = (unsigned int) height;
         } /* if */
@@ -1889,6 +1905,7 @@ winType drwOpen (intType xPos, intType yPos,
                 newWindow->transparentPixel = 0;
                 newWindow->is_pixmap = FALSE;
                 newWindow->is_managed = TRUE;
+                newWindow->parentWindow = NULL;
                 newWindow->width = (unsigned int) width;
                 newWindow->height = (unsigned int) height;
                 newWindow->backupWidth = (unsigned int) width;
@@ -1977,15 +1994,21 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
           memset(newWindow, 0, sizeof(win_winRecord));
           newWindow->usage_count = 1;
           if (to_width(parent_window) == 0 && to_height(parent_window) == 0) {
+            /* The parent of this window is the empty window (root window). */
             newWindow->hWnd = CreateWindowExW(WS_EX_NOACTIVATE, windowClassW, L"",
                 WS_POPUP,
                 (int) xPos, (int) yPos, (int) width, (int) height,
                 (HWND) NULL, (HMENU) NULL, NULL, NULL);
+            newWindow->parentWindow = NULL;
           } else {
             newWindow->hWnd = CreateWindowW(windowClassW, L"",
                 WS_CHILD | WS_CLIPCHILDREN | WS_CLIPSIBLINGS,
                 (int) xPos, (int) yPos, (int) width, (int) height,
                 to_hwnd(parent_window), (HMENU) NULL, NULL, NULL);
+            newWindow->parentWindow = parent_window;
+            if (parent_window->usage_count != 0) {
+              parent_window->usage_count++;
+            } /* if */
           } /* if */
           /* printf("hWnd=%lu\n", newWindow->hWnd); */
           if (unlikely(newWindow->hWnd == NULL)) {
