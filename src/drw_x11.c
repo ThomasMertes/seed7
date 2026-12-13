@@ -1607,23 +1607,27 @@ bstriType drwGetPixelData (const_winType sourceWindow)
     } else {
       width = to_width(sourceWindow);
       height = to_height(sourceWindow);
-      if (to_backup(sourceWindow) != 0) {
-        image = XGetImage(mydisplay, to_backup(sourceWindow),
-                          0, 0, width, height, (unsigned long) -1, ZPixmap);
-      } else if (to_window(sourceWindow) != 0) {
-        image = XGetImage(mydisplay, to_window(sourceWindow),
-                          0, 0, width, height, (unsigned long) -1, ZPixmap);
-      } else {
-        image = NULL;
-      } /* if */
-      if (unlikely(image == NULL)) {
-        logError(printf("drwGetPixelData(" FMT_U_MEM "): XGetImage failed\n",
-                        (memSizeType) sourceWindow););
-        raise_error(GRAPHIC_ERROR);
+      if (unlikely(height != 0 &&
+                   width > MAX_BSTRI_LEN / sizeof(int32Type) / height)) {
+        raise_error(MEMORY_ERROR);
         result = NULL;
       } else {
         result_size = (memSizeType) width * (memSizeType) height * sizeof(int32Type);
-        if (unlikely(!ALLOC_BSTRI_SIZE_OK(result, result_size))) {
+        if (to_backup(sourceWindow) != 0) {
+          image = XGetImage(mydisplay, to_backup(sourceWindow),
+                            0, 0, width, height, (unsigned long) -1, ZPixmap);
+        } else if (to_window(sourceWindow) != 0) {
+          image = XGetImage(mydisplay, to_window(sourceWindow),
+                            0, 0, width, height, (unsigned long) -1, ZPixmap);
+        } else {
+          image = NULL;
+        } /* if */
+        if (unlikely(image == NULL)) {
+          logError(printf("drwGetPixelData(" FMT_U_MEM "): XGetImage failed\n",
+                          (memSizeType) sourceWindow););
+          raise_error(GRAPHIC_ERROR);
+          result = NULL;
+        } else if (unlikely(!ALLOC_BSTRI_SIZE_OK(result, result_size))) {
           XDestroyImage(image);
           raise_error(MEMORY_ERROR);
         } else {
