@@ -1103,11 +1103,13 @@ static rtlArrayType getBorderFromFrameExtents (Window window)
   /* getBorderFromFrameExtents */
     logFunction(printf("getFrameExtents(%lu)\n", window);)
     extents = getFrameExtents(window);
-    if (likely(extents != NULL)) {
+    if (likely(extents == NULL)) {
+      /* GRAPHIC_ERROR has been raised. */
+      border = NULL;
+    } else {
       if (unlikely(!ALLOC_RTL_ARRAY(border, 4))) {
         XFree(extents);
         raise_error(MEMORY_ERROR);
-        border = NULL;
       } else {
         border->min_position = 1;
         border->max_position = 4;
