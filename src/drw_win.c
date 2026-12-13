@@ -1545,6 +1545,11 @@ winType drwGetPixmap (const_winType sourceWindow, intType left, intType upper,
         pixmap->parentWindow = NULL;
         pixmap->width = (unsigned int) width;
         pixmap->height = (unsigned int) height;
+        if (left < 0 || upper < 0 ||
+            left + width > to_width(sourceWindow) ||
+            upper + height > to_height(sourceWindow)) {
+          drwClear((winType) pixmap, to_clear_col(sourceWindow));
+        } /* if */
         if (to_backup_hdc(sourceWindow) != 0) {
           BitBlt(pixmap->hdc, 0, 0, (int) width, (int) height,
               to_backup_hdc(sourceWindow), (int) left, (int) upper, SRCCOPY);
