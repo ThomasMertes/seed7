@@ -1621,11 +1621,9 @@ bstriType drwGetPixelData (const_winType sourceWindow)
         if (to_backup(sourceWindow) != 0) {
           image = XGetImage(mydisplay, to_backup(sourceWindow),
                             0, 0, width, height, (unsigned long) -1, ZPixmap);
-        } else if (to_window(sourceWindow) != 0) {
+        } else {
           image = XGetImage(mydisplay, to_window(sourceWindow),
                             0, 0, width, height, (unsigned long) -1, ZPixmap);
-        } else {
-          image = NULL;
         } /* if */
         if (unlikely(image == NULL)) {
           logError(printf("drwGetPixelData(" FMT_U_MEM "): XGetImage failed\n",
