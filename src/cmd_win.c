@@ -1395,12 +1395,12 @@ static striType getNameFromSid (PSID sid, errInfoType *err_info)
     if (unlikely(!setupWellKnownSids())) {
       *err_info = MEMORY_ERROR;
       name = NULL;
-    } else if (memcmp(sid, administratorSid, sizeof(SID)) == 0) {
+    } else if (EqualSid(sid, administratorSid)) {
       name = cstri_to_stri("root");
       if (unlikely(name == NULL)) {
         *err_info = MEMORY_ERROR;
       } /* if */
-    } else if (memcmp(sid, worldSid, sizeof(SID)) == 0) {
+    } else if (EqualSid(sid, worldSid)) {
       name = cstri_to_stri("world");
       if (unlikely(name == NULL)) {
         *err_info = MEMORY_ERROR;
@@ -2335,7 +2335,7 @@ striType cmdUser (void)
           user = NULL;
         } else {
           if (GetTokenInformation(hToken, TokenUser, ptu, dwSize, &dwSize) == 0) {
-            logError(printf("cmdUser: GetNamedSecurityInfoW() failed:\n"
+            logError(printf("cmdUser: GetTokenInformation() failed:\n"
                             "lastError=" FMT_U32 "\n",
                             (uint32Type) GetLastError()););
             LocalFree((HLOCAL) ptu);
