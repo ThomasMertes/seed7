@@ -2607,37 +2607,44 @@ void drwPutScaled (const_winType destWindow, intType xDest, intType yDest,
       /* is used to describe an empty pixmap. In this case     */
       /* nothing should be done.                               */
 #ifdef HAS_XRENDER_EXTENSION
-      double xScale = (double) to_width(pixmap) / (double) width;
-      double yScale = (double) to_height(pixmap) / (double) height;
-      XTransform transform = {{
-          { XDoubleToFixed(1.0), XDoubleToFixed(0.0), XDoubleToFixed(0.0) },
-          { XDoubleToFixed(0.0), XDoubleToFixed(1.0), XDoubleToFixed(0.0) },
-          { XDoubleToFixed(0.0), XDoubleToFixed(0.0), XDoubleToFixed(1.0) }
-        }};
-      XRenderPictureAttributes pictureAttributes;
-      /* The assignments below are done, because the Watcom C compiler */
-      /* cannot handle variables in the initialization of transform.   */
-      transform.matrix[0][0] = XDoubleToFixed(xScale);
-      transform.matrix[1][1] = XDoubleToFixed(yScale);
-      memset(&pictureAttributes, 0, sizeof(pictureAttributes));
-      picture = XRenderCreatePicture(mydisplay, to_window(pixmap),
-                                     XRenderFindVisualFormat(mydisplay, default_visual),
-                                     CPSubwindowMode, &pictureAttributes);
-      dest = XRenderCreatePicture(mydisplay, to_backup(destWindow) != 0 ?
-                                  to_backup(destWindow) : to_window(destWindow),
-                                  XRenderFindVisualFormat(mydisplay, default_visual),
-                                  CPSubwindowMode, &pictureAttributes);
-      XRenderSetPictureTransform(mydisplay, picture, &transform);
-      XRenderComposite(mydisplay, PictOpOver, picture, 0, dest,
-                       0, 0, /* source (x, y) */ 0, 0, /* mask (x, y) */
-                       (int) xDest, (int) yDest,
-                       (unsigned int) width, (unsigned int) height);
-      XRenderFreePicture(mydisplay, picture);
-      XRenderFreePicture(mydisplay, dest);
-      if (to_backup(destWindow) != 0) {
-        XCopyArea(mydisplay, to_backup(destWindow), to_window(destWindow),
-                  mygc, (int) xDest, (int) yDest, (unsigned int) width,
-                  (unsigned int) height, (int) xDest, (int) yDest);
+      XRenderPictFormat *pictureFormat;
+      pictureFormat = XRenderFindVisualFormat(mydisplay, default_visual);
+      if (unlikely(pictureFormat == NULL)) {
+        raise_error(GRAPHIC_ERROR);
+      } else {
+        double xScale = (double) to_width(pixmap) / (double) width;
+        double yScale = (double) to_height(pixmap) / (double) height;
+        XTransform transform = {{
+            { XDoubleToFixed(1.0), XDoubleToFixed(0.0), XDoubleToFixed(0.0) },
+            { XDoubleToFixed(0.0), XDoubleToFixed(1.0), XDoubleToFixed(0.0) },
+            { XDoubleToFixed(0.0), XDoubleToFixed(0.0), XDoubleToFixed(1.0) }
+          }};
+        XRenderPictureAttributes pictureAttributes;
+        /* The assignments below are done, because the Watcom C compiler */
+        /* cannot handle variables in the initialization of transform.   */
+        transform.matrix[0][0] = XDoubleToFixed(xScale);
+        transform.matrix[1][1] = XDoubleToFixed(yScale);
+        memset(&pictureAttributes, 0, sizeof(pictureAttributes));
+        picture = XRenderCreatePicture(mydisplay, to_window(pixmap),
+                                       pictureFormat, CPSubwindowMode,
+                                       &pictureAttributes);
+        dest = XRenderCreatePicture(mydisplay, to_backup(destWindow) != 0 ?
+                                        to_backup(destWindow) :
+                                        to_window(destWindow),
+                                    pictureFormat, CPSubwindowMode,
+                                    &pictureAttributes);
+        XRenderSetPictureTransform(mydisplay, picture, &transform);
+        XRenderComposite(mydisplay, PictOpOver, picture, 0, dest,
+                         0, 0, /* source (x, y) */ 0, 0, /* mask (x, y) */
+                         (int) xDest, (int) yDest,
+                         (unsigned int) width, (unsigned int) height);
+        XRenderFreePicture(mydisplay, picture);
+        XRenderFreePicture(mydisplay, dest);
+        if (to_backup(destWindow) != 0) {
+          XCopyArea(mydisplay, to_backup(destWindow), to_window(destWindow),
+                    mygc, (int) xDest, (int) yDest, (unsigned int) width,
+                    (unsigned int) height, (int) xDest, (int) yDest);
+        } /* if */
       } /* if */
 #endif
     } /* if */
