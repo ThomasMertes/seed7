@@ -2376,8 +2376,14 @@ striType createCommandLine (const const_striType command,
             if (likely(osPath != NULL)) {
               stdinPath = escapeParameter(osPath, err_info);
               if (likely(stdinPath != NULL)) {
-                commandLineSize += STRLEN(REDIRECT_FILEDES_0) + 2 +
+                if (unlikely(stdinPath->size >
+                             MAX_STRI_LEN - commandLineSize -
+                             STRLEN(REDIRECT_FILEDES_0) - 2)) {
+                  *err_info = MEMORY_ERROR;
+                } else {
+                  commandLineSize += STRLEN(REDIRECT_FILEDES_0) + 2 +
                                      stdinPath->size;
+                } /* if */
               } /* if */
               FREE_STRI(osPath);
             } /* if */
@@ -2387,8 +2393,14 @@ striType createCommandLine (const const_striType command,
             if (likely(osPath != NULL)) {
               stdoutPath = escapeParameter(osPath, err_info);
               if (likely(stdoutPath != NULL)) {
-                commandLineSize += STRLEN(REDIRECT_FILEDES_1) + 2 +
+                if (unlikely(stdoutPath->size >
+                             MAX_STRI_LEN - commandLineSize -
+                             STRLEN(REDIRECT_FILEDES_1) - 2)) {
+                  *err_info = MEMORY_ERROR;
+                } else {
+                  commandLineSize += STRLEN(REDIRECT_FILEDES_1) + 2 +
                                      stdoutPath->size;
+                } /* if */
               } /* if */
               FREE_STRI(osPath);
             } /* if */
@@ -2398,8 +2410,14 @@ striType createCommandLine (const const_striType command,
             if (likely(osPath != NULL)) {
               stderrPath = escapeParameter(osPath, err_info);
               if (likely(stderrPath != NULL)) {
-                commandLineSize += STRLEN(REDIRECT_FILEDES_2) + 2 +
+                if (unlikely(stderrPath->size >
+                             MAX_STRI_LEN - commandLineSize -
+                             STRLEN(REDIRECT_FILEDES_2) - 2)) {
+                  *err_info = MEMORY_ERROR;
+                } else {
+                  commandLineSize += STRLEN(REDIRECT_FILEDES_2) + 2 +
                                      stderrPath->size;
+                } /* if */
               } /* if */
               FREE_STRI(osPath);
             } /* if */
