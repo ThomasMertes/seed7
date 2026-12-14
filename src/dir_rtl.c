@@ -94,7 +94,8 @@ volumeListType *openVolumeList (void)
       volumeList->currentDrive = 0;
     } /* if */
     logFunction(printf("openVolumeList --> {0x" F_X32(04) ", %d}\n",
-                       volumeList->driveBitmask, volumeList->currentDrive););
+                       volumeList != NULL ? volumeList->driveBitmask : 0,
+                       volumeList != NULL ? volumeList->currentDrive : 0););
     return volumeList;
   } /* openVolumeList */
 #endif
@@ -109,6 +110,7 @@ static striType readVolumeName (volumeListType *volumeList)
     int stat_result;
     os_DIR *directory;
     char buffer[2];
+    errInfoType err_info = OKAY_NO_ERROR;
     striType volumeName;
 
   /* readVolumeName */
@@ -140,11 +142,16 @@ static striType readVolumeName (volumeListType *volumeList)
             buffer[0] = (char) ((int) 'a' + volumeList->currentDrive);
             buffer[1] = '\0';
             volumeName = cstri_to_stri(buffer);
+            if (unlikely(volumeName == NULL)) {
+              err_info = MEMORY_ERROR;
+            } /* if */
           } /* if */
         } /* if */
         volumeList->currentDrive++;
       } /* if */
-    } while (volumeName == NULL && volumeList->currentDrive < 26);
+    } while (volumeName == NULL &&
+             volumeList->currentDrive < 26 &&
+             err_info == OKAY_NO_ERROR);
     logFunction(printf("readVolumeName({0x" F_X32(04) ", %d}) --> \"%s\"\n",
                        volumeList->driveBitmask, volumeList->currentDrive,
                        striAsUnquotedCStri(volumeName)););
@@ -215,6 +222,9 @@ dirType dirOpen (const const_striType path)
 #if MAP_ABSOLUTE_PATH_TO_DRIVE_LETTERS
       if (path_info == PATH_IS_EMULATED_ROOT) {
         directory = (dirType) openVolumeList();
+        if (unlikely(directory == NULL)) {
+          raise_error(MEMORY_ERROR);
+        } /* if */
       } else
 #endif
       {
@@ -264,6 +274,9 @@ striType dirRead (dirType directory)
 #if MAP_ABSOLUTE_PATH_TO_DRIVE_LETTERS
     if (IS_VOLUME_LIST(directory)) {
       fileName = readVolumeName((volumeListType *) directory);
+      if (unlikely(fileName == NULL)) {
+        raise_error(MEMORY_ERROR);
+      } /* if */
     } else
 #endif
     {
