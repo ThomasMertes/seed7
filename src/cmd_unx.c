@@ -1010,7 +1010,6 @@ striType cmdGetOwnerOfSymlink (const const_striType filePath)
         err_info = FILE_ERROR;
         owner = NULL;
       } else {
-        os_stri_free(os_path);
         owner = getUserFromUid(stat_buf.st_uid, &err_info);
       } /* if */
       os_stri_free(os_path);
