@@ -200,7 +200,7 @@ static const uint8Type radixDigitsInBigdigit[] = {
 
 #endif
 
-#define MOST_SIGNIFICANT_BYTE_IN_DIGIT (BIGDIGIT_SIZE >> 3) - 1
+#define MOST_SIGNIFICANT_BYTE_IN_DIGIT ((BIGDIGIT_SIZE >> 3) - 1)
 
 
 bigIntType *conversionDivisorCache[] = {
@@ -274,9 +274,9 @@ static unsigned int flist_allowed[BIG_FREELIST_ARRAY_SIZE] = {
     0, 100, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,
     20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20};
 
-#define POP_BIG_OK(len)    (len) < BIG_FREELIST_ARRAY_SIZE && flist[len] != NULL
-#define PUSH_BIG_OK(var)   (var)->capacity < BIG_FREELIST_ARRAY_SIZE && \
-                           flist_allowed[(var)->capacity] > 0
+#define POP_BIG_OK(len)    ((len) < BIG_FREELIST_ARRAY_SIZE && flist[len] != NULL)
+#define PUSH_BIG_OK(var)   ((var)->capacity < BIG_FREELIST_ARRAY_SIZE && \
+                            flist_allowed[(var)->capacity] > 0)
 
 #define POP_BIG(var,len)   (var = (bigIntType) flist[len], flist[len] = flist[len]->next, \
                            flist_allowed[len]++, TRUE)
@@ -296,8 +296,8 @@ static unsigned int flist_allowed[BIG_FREELIST_ARRAY_SIZE] = {
 static freeListElemType flist = NULL;
 static unsigned int flist_allowed = 100;
 
-#define POP_BIG_OK(len)    (len) == 1 && flist != NULL
-#define PUSH_BIG_OK(len)   (len) == 1 && flist_allowed > 0
+#define POP_BIG_OK(len)    ((len) == 1 && flist != NULL)
+#define PUSH_BIG_OK(len)   ((len) == 1 && flist_allowed > 0)
 
 #define POP_BIG(var)       (var = (bigIntType) flist, flist = flist->next, flist_allowed++, TRUE)
 #define PUSH_BIG(var)      {((freeListElemType) var)->next = flist; \
