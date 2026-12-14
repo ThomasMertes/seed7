@@ -102,7 +102,7 @@ volumeListType *openVolumeList (void)
 
 
 
-static striType readVolumeName (volumeListType *volumeList)
+static striType readVolumeName (volumeListType *volumeList, errInfoType *err_info)
 
   {
     os_charType os_path[PREFIX_LEN + 4];
@@ -110,7 +110,6 @@ static striType readVolumeName (volumeListType *volumeList)
     int stat_result;
     os_DIR *directory;
     char buffer[2];
-    errInfoType err_info = OKAY_NO_ERROR;
     striType volumeName;
 
   /* readVolumeName */
@@ -143,7 +142,7 @@ static striType readVolumeName (volumeListType *volumeList)
             buffer[1] = '\0';
             volumeName = cstri_to_stri(buffer);
             if (unlikely(volumeName == NULL)) {
-              err_info = MEMORY_ERROR;
+              *err_info = MEMORY_ERROR;
             } /* if */
           } /* if */
         } /* if */
@@ -151,7 +150,7 @@ static striType readVolumeName (volumeListType *volumeList)
       } /* if */
     } while (volumeName == NULL &&
              volumeList->currentDrive < 26 &&
-             err_info == OKAY_NO_ERROR);
+             *err_info == OKAY_NO_ERROR);
     logFunction(printf("readVolumeName({0x" F_X32(04) ", %d}) --> \"%s\"\n",
                        volumeList->driveBitmask, volumeList->currentDrive,
                        striAsUnquotedCStri(volumeName)););
@@ -267,15 +266,18 @@ striType dirRead (dirType directory)
 
   {
     os_dirent_struct *dirEntry;
+#if MAP_ABSOLUTE_PATH_TO_DRIVE_LETTERS
+    errInfoType err_info = OKAY_NO_ERROR;
+#endif
     striType fileName;
 
   /* dirRead */
     logFunction(printf("dirRead(" FMT_U_MEM ")\n", (memSizeType) directory););
 #if MAP_ABSOLUTE_PATH_TO_DRIVE_LETTERS
     if (IS_VOLUME_LIST(directory)) {
-      fileName = readVolumeName((volumeListType *) directory);
-      if (unlikely(fileName == NULL)) {
-        raise_error(MEMORY_ERROR);
+      fileName = readVolumeName((volumeListType *) directory, &err_info);
+      if (unlikely(err_info != OKAY_NO_ERROR)) {
+        raise_error(err_info);
       } /* if */
     } else
 #endif
