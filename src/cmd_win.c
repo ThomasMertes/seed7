@@ -2350,6 +2350,7 @@ striType cmdUser (void)
           } /* if */
         } /* if */
       } /* if */
+      CloseHandle(hToken);
     } /* if */
     return user;
   } /* cmdUser */
