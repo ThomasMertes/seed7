@@ -2838,21 +2838,24 @@ intType drwRgbColor (intType redLight, intType greenLight, intType blueLight)
         new_num_pixels = num_pixels + pixel_incr;
         new_pixels = (unsigned long *) realloc(pixels, new_num_pixels * sizeof(unsigned long));
         if (new_pixels == NULL) {
-          printf("malloc pixels %u failed for (%lu, %lu, %lu)\n",
-              new_num_pixels, (unsigned long) redLight, (unsigned long) greenLight, (unsigned long) blueLight);
+          logError(printf("malloc pixels %u failed for (%lu, %lu, %lu)\n",
+                          new_num_pixels, (unsigned long) redLight,
+                          (unsigned long) greenLight,
+                          (unsigned long) blueLight););
+          pixel_incr /= 2;
         } else {
-          memset(&new_pixels[num_pixels], 0, pixel_incr * sizeof(unsigned long));
-          if (XAllocColorCells(mydisplay, cmap, 0, NULL, 0, &new_pixels[num_pixels], pixel_incr) == 0) {
-            /*            printf("XAllocColorCells(... &new_pixels[%d], %d) not okay\n",
-                          num_pixels, pixel_incr); */
+          pixels = new_pixels;
+          memset(&pixels[num_pixels], 0, pixel_incr * sizeof(unsigned long));
+          if (XAllocColorCells(mydisplay, cmap, 0, NULL, 0, &pixels[num_pixels], pixel_incr) == 0) {
+            logError(printf("XAllocColorCells(... &pixels[%d], %d) not okay\n",
+                            num_pixels, pixel_incr););
             pixel_incr /= 2;
           } else {
-            pixels = new_pixels;
             num_pixels = new_num_pixels;
           } /* if */
         } /* if */
       } while (new_pixels != NULL && act_pixel >= num_pixels && pixel_incr >= 1);
-      printf("num_pixels: %u\n", num_pixels);
+      logMessage(printf("num_pixels: %u\n", num_pixels););
     } /* if */
     if (act_pixel < num_pixels) {
       col.pixel = pixels[act_pixel];
