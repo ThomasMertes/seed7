@@ -200,6 +200,8 @@ static const uint8Type radixDigitsInBigdigit[] = {
 
 #endif
 
+#define MOST_SIGNIFICANT_BYTE_IN_DIGIT (BIGDIGIT_SIZE >> 3) - 1
+
 
 bigIntType *conversionDivisorCache[] = {
     /*  0 */ NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
@@ -254,7 +256,7 @@ const size_t sizeof_bigIntRecord = sizeof(bigIntRecord);
                                  CNT(CNT1_BIG(len, SIZ_RTLBIG(len))) TRUE:FALSE)
 #define HEAP_FREE_BIG(var,len)   (CNT(CNT2_BIG(len, SIZ_RTLBIG(len))) \
                                  FREE_HEAP(var, SIZ_RTLBIG(len)))
-#define HEAP_REALLOC_BIG(v1,v2,len) if((v1=REALLOC_HEAP(v2, bigIntType, SIZ_RTLBIG(len)))!=NULL) { \
+#define HEAP_REALLOC_BIG(v1,v2,len) if((v1=REALLOC_HEAP(v2, bigIntType, SIZ_RTLBIG(len)))!=NULL) \
                                       {COUNT3_BIG((v1)->size,len);}
 #endif
 
@@ -7465,14 +7467,15 @@ bstriType bigToBStriBe (const const_bigIntType big1, const boolType isSigned)
     result_size = big1->size * (BIGDIGIT_SIZE >> 3);
     pos = big1->size - 1;
     digit = big1->bigdigits[pos];
-    byteNum = (BIGDIGIT_SIZE >> 3) - 1;
+    byteNum = MOST_SIGNIFICANT_BYTE_IN_DIGIT;
     if (isSigned) {
       if (IS_NEGATIVE(digit)) {
         while (byteNum > 0 && (digit >> byteNum * CHAR_BIT & 0xFF) == UBYTE_MAX) {
           result_size--;
           byteNum--;
         } /* while */
-        if (byteNum < 3 && (digit >> byteNum * CHAR_BIT & 0xFF) <= BYTE_MAX) {
+        if (byteNum < MOST_SIGNIFICANT_BYTE_IN_DIGIT &&
+            (digit >> byteNum * CHAR_BIT & 0xFF) <= BYTE_MAX) {
           result_size++;
           byteNum++;
         } /* if */
@@ -7481,7 +7484,8 @@ bstriType bigToBStriBe (const const_bigIntType big1, const boolType isSigned)
           result_size--;
           byteNum--;
         } /* while */
-        if (byteNum < 3 && (digit >> byteNum * CHAR_BIT & 0xFF) > BYTE_MAX) {
+        if (byteNum < MOST_SIGNIFICANT_BYTE_IN_DIGIT &&
+            (digit >> byteNum * CHAR_BIT & 0xFF) > BYTE_MAX) {
           result_size++;
           byteNum++;
         } /* if */
@@ -7560,14 +7564,15 @@ bstriType bigToBStriLe (const const_bigIntType big1, const boolType isSigned)
     result_size = big1->size * (BIGDIGIT_SIZE >> 3);
     pos = big1->size - 1;
     digit = big1->bigdigits[pos];
-    byteNum = (BIGDIGIT_SIZE >> 3) - 1;
+    byteNum = MOST_SIGNIFICANT_BYTE_IN_DIGIT;
     if (isSigned) {
       if (IS_NEGATIVE(digit)) {
         while (byteNum > 0 && (digit >> byteNum * CHAR_BIT & 0xFF) == UBYTE_MAX) {
           result_size--;
           byteNum--;
         } /* while */
-        if (byteNum < 3 && (digit >> byteNum * CHAR_BIT & 0xFF) <= BYTE_MAX) {
+        if (byteNum < MOST_SIGNIFICANT_BYTE_IN_DIGIT &&
+            (digit >> byteNum * CHAR_BIT & 0xFF) <= BYTE_MAX) {
           result_size++;
           byteNum++;
         } /* if */
@@ -7576,7 +7581,8 @@ bstriType bigToBStriLe (const const_bigIntType big1, const boolType isSigned)
           result_size--;
           byteNum--;
         } /* while */
-        if (byteNum < 3 && (digit >> byteNum * CHAR_BIT & 0xFF) > BYTE_MAX) {
+        if (byteNum < MOST_SIGNIFICANT_BYTE_IN_DIGIT &&
+            (digit >> byteNum * CHAR_BIT & 0xFF) > BYTE_MAX) {
           result_size++;
           byteNum++;
         } /* if */
