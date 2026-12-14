@@ -2364,7 +2364,8 @@ striType createCommandLine (const const_striType command,
                             err_info);
             parameterArray[pos] = escapedParameter;
             if (likely(escapedParameter != NULL)) {
-              if (unlikely(escapedParameter->size >
+              if (unlikely(commandLineSize > MAX_STRI_LEN - 1 ||
+                           escapedParameter->size >
                            MAX_STRI_LEN - commandLineSize - 1)) {
                 *err_info = MEMORY_ERROR;
               } else {
@@ -2377,7 +2378,9 @@ striType createCommandLine (const const_striType command,
             if (likely(osPath != NULL)) {
               stdinPath = escapeParameter(osPath, err_info);
               if (likely(stdinPath != NULL)) {
-                if (unlikely(stdinPath->size >
+                if (unlikely(commandLineSize > MAX_STRI_LEN -
+                             STRLEN(REDIRECT_FILEDES_0) - 2 ||
+                             stdinPath->size >
                              MAX_STRI_LEN - commandLineSize -
                              STRLEN(REDIRECT_FILEDES_0) - 2)) {
                   *err_info = MEMORY_ERROR;
@@ -2394,7 +2397,9 @@ striType createCommandLine (const const_striType command,
             if (likely(osPath != NULL)) {
               stdoutPath = escapeParameter(osPath, err_info);
               if (likely(stdoutPath != NULL)) {
-                if (unlikely(stdoutPath->size >
+                if (unlikely(commandLineSize > MAX_STRI_LEN -
+                             STRLEN(REDIRECT_FILEDES_1) - 2 ||
+                             stdoutPath->size >
                              MAX_STRI_LEN - commandLineSize -
                              STRLEN(REDIRECT_FILEDES_1) - 2)) {
                   *err_info = MEMORY_ERROR;
@@ -2411,7 +2416,9 @@ striType createCommandLine (const const_striType command,
             if (likely(osPath != NULL)) {
               stderrPath = escapeParameter(osPath, err_info);
               if (likely(stderrPath != NULL)) {
-                if (unlikely(stderrPath->size >
+                if (unlikely(commandLineSize > MAX_STRI_LEN -
+                             STRLEN(REDIRECT_FILEDES_2) - 2 ||
+                             stderrPath->size >
                              MAX_STRI_LEN - commandLineSize -
                              STRLEN(REDIRECT_FILEDES_2) - 2)) {
                   *err_info = MEMORY_ERROR;
