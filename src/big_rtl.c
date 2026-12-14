@@ -5196,6 +5196,7 @@ bigIntType bigLowerBits (const const_bigIntType big1, const intType bits)
         } else {
           result->size = 1;
           result->bigdigits[0] = (bigDigitType) 0;
+          result = normalize(result);
         } /* if */
       } /* if */
     } else {
@@ -5244,9 +5245,9 @@ bigIntType bigLowerBits (const const_bigIntType big1, const intType bits)
         } /* if */
         memcpy(result->bigdigits, big1->bigdigits,
                (size_t) idx * sizeof(bigDigitType));
+        result = normalize(result);
       } /* if */
     } /* if */
-    result = normalize(result);
     logFunction(printf("bigLowerBits --> %s (size=" FMT_U_MEM ")\n",
                        bigHexCStri(result), result->size););
     return result;
@@ -5294,6 +5295,7 @@ bigIntType bigLowerBitsTemp (const bigIntType big1, const intType bits)
         } else {
           result->size = 1;
           result->bigdigits[0] = (bigDigitType) 0;
+          result = normalize(result);
         } /* if */
       } /* if */
     } else {
@@ -5345,9 +5347,9 @@ bigIntType bigLowerBitsTemp (const bigIntType big1, const intType bits)
           /* printf("mask = " F_X_DIG(08) "\n", digit_mask); */
           result->bigdigits[idx] = result->bigdigits[idx] & digit_mask;
         } /* if */
+        result = normalize(result);
       } /* if */
     } /* if */
-    result = normalize(result);
     logFunction(printf("bigLowerBitsTemp --> %s (size=" FMT_U_MEM ")\n",
                        bigHexCStri(result), result->size););
     return result;
