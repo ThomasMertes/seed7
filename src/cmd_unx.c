@@ -183,15 +183,17 @@ striType getExecutablePath (const const_striType arg_0)
           FREE_STRI(cwd);
         } /* if */
       } /* if */
-      if (unlikely(executablePath == NULL)) {
-        raise_error(MEMORY_ERROR);
-#if HAS_SYMBOLIC_LINKS
-      } else {
-        executablePath = followLink(executablePath, &err_info);
+      if (likely(err_info == OKAY_NO_ERROR)) {
         if (unlikely(executablePath == NULL)) {
-          raise_error(err_info);
-        } /* if */
+          raise_error(MEMORY_ERROR);
+#if HAS_SYMBOLIC_LINKS
+        } else {
+          executablePath = followLink(executablePath, &err_info);
+          if (unlikely(executablePath == NULL)) {
+            raise_error(err_info);
+          } /* if */
 #endif
+        } /* if */
       } /* if */
 #if HAS_SYMBOLIC_LINKS
     } /* if */
