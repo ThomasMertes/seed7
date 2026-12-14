@@ -217,7 +217,7 @@ WDIR *wopendir (const wchar_t *dirName)
                       "winFollowSymlink(\"%ls\", ...) failed.\n",
                       dirName););
       directory = NULL;
-      errno = ENOENT;
+      /* In case of error winFollowSymlink() sets errno. */
     } else {
       directory = wOpenDir(destination);
       if (destination != dirName) {
