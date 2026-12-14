@@ -1081,12 +1081,19 @@ static bigIntType getConversionDivisor (unsigned int base, unsigned int exponent
           divisorCache[0] = bigFromUInt32(base);
           size = 1;
         } /* if */
-        for (pos = size; pos <= exponent; ++pos) {
+        for (pos = size;
+             pos <= exponent && divisorCache[pos - 1] != NULL;
+             ++pos) {
           divisorCache[pos] = bigSquare(divisorCache[pos - 1]);
         } /* for */
-        conversionDivisorCache[base] = divisorCache;
-        conversionDivisorCacheSize[base] = exponent + 1;
-        divisor = divisorCache[exponent];
+        if (unlikely(divisorCache[pos - 1] == NULL)) {
+          raise_error(MEMORY_ERROR);
+          divisor = NULL;
+        } else {
+          conversionDivisorCache[base] = divisorCache;
+          conversionDivisorCacheSize[base] = exponent + 1;
+          divisor = divisorCache[exponent];
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("getConversionDivisor --> %s\n", bigHexCStri(divisor)););
@@ -6050,8 +6057,10 @@ void bigMultAssign (bigIntType *const big_variable, const_bigIntType factor)
       bigMultAssign1(big_variable, factor->bigdigits[0]);
     } else {
       product = bigMult(*big_variable, factor);
-      FREE_BIG(*big_variable);
-      *big_variable = product;
+      if (likely(product != NULL)) {
+        FREE_BIG(*big_variable);
+        *big_variable = product;
+      } /* if */
     } /* if */
     logFunction(printf("bigMultAssign --> %s\n", bigHexCStri(*big_variable)););
   } /* bigMultAssign */
