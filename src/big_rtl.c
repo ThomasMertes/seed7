@@ -6595,40 +6595,43 @@ bigIntType bigRand (const const_bigIntType low,
       randomNumber = NULL;
     } else {
       scale_limit = bigSbtr(high, low);
-      if (low->size > scale_limit->size) {
-        randomNumber_size = low->size + 1;
-      } else {
-        randomNumber_size = scale_limit->size + 1;
-      } /* if */
-      if (unlikely(!ALLOC_BIG(randomNumber, randomNumber_size))) {
-        raise_error(MEMORY_ERROR);
-        randomNumber = NULL;
-      } else {
-        memset(&randomNumber->bigdigits[scale_limit->size], 0,
-               (size_t) (randomNumber_size - scale_limit->size) * sizeof(bigDigitType));
-        randomNumber->size = scale_limit->size;
-        usedBits = digitMostSignificantBit(scale_limit->bigdigits[scale_limit->size - 1]) + 1;
-        if (usedBits == 0) {
-          mask = 0;
+      if (likely(scale_limit != NULL)) {
+        if (low->size > scale_limit->size) {
+          randomNumber_size = low->size + 1;
         } else {
-          mask = ((bigDigitType) BIGDIGIT_MASK) >> (BIGDIGIT_SIZE - (memSizeType) (usedBits));
+          randomNumber_size = scale_limit->size + 1;
         } /* if */
-        do {
-          pos = 0;
+        if (unlikely(!ALLOC_BIG(randomNumber, randomNumber_size))) {
+          FREE_BIG(scale_limit);
+          raise_error(MEMORY_ERROR);
+          randomNumber = NULL;
+        } else {
+          memset(&randomNumber->bigdigits[scale_limit->size], 0,
+                 (size_t) (randomNumber_size - scale_limit->size) * sizeof(bigDigitType));
+          randomNumber->size = scale_limit->size;
+          usedBits = digitMostSignificantBit(scale_limit->bigdigits[scale_limit->size - 1]) + 1;
+          if (usedBits == 0) {
+            mask = 0;
+          } else {
+            mask = ((bigDigitType) BIGDIGIT_MASK) >> (BIGDIGIT_SIZE - (memSizeType) (usedBits));
+          } /* if */
           do {
-            if (random_number == 0) {
-              random_number = uintRand();
-            } /* if */
-            randomNumber->bigdigits[pos] = (bigDigitType) (random_number & BIGDIGIT_MASK);
-            random_number >>= BIGDIGIT_SIZE;
-            pos++;
-          } while (pos < scale_limit->size);
-          randomNumber->bigdigits[pos - 1] &= mask;
-        } while (bigCmp(randomNumber, scale_limit) > 0);
-        randomNumber->size = randomNumber_size;
-        bigAddTo(randomNumber, low);
-        randomNumber = normalize(randomNumber);
-        FREE_BIG(scale_limit);
+            pos = 0;
+            do {
+              if (random_number == 0) {
+                random_number = uintRand();
+              } /* if */
+              randomNumber->bigdigits[pos] = (bigDigitType) (random_number & BIGDIGIT_MASK);
+              random_number >>= BIGDIGIT_SIZE;
+              pos++;
+            } while (pos < scale_limit->size);
+            randomNumber->bigdigits[pos - 1] &= mask;
+          } while (bigCmp(randomNumber, scale_limit) > 0);
+          FREE_BIG(scale_limit);
+          randomNumber->size = randomNumber_size;
+          bigAddTo(randomNumber, low);
+          randomNumber = normalize(randomNumber);
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("bigRand --> %s\n", bigHexCStri(randomNumber)););
