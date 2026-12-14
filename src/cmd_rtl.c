@@ -598,6 +598,7 @@ static void copy_dir (const const_os_striType from_name,
     size_t new_size;
     os_striType resized_path;
     boolType init_path = TRUE;
+    errInfoType cleanup_err;
 
   /* copy_dir */
     logFunction(printf("copy_dir(\"" FMT_S_OS "\", \"" FMT_S_OS "\")\n",
@@ -672,7 +673,7 @@ static void copy_dir (const const_os_striType from_name,
                      current_entry->d_name[2] == '\0')));
         } /* while */
         if (unlikely(*err_info != OKAY_NO_ERROR)) {
-          remove_dir(to_name, err_info);
+          remove_dir(to_name, &cleanup_err);
         } /* if */
         if (from_path != NULL) {
           FREE_OS_STRI(from_path);
@@ -4933,7 +4934,7 @@ void cmdSetFileMode (const const_striType filePath, const const_setType mode)
  *  @exception RANGE_ERROR 'filePath' does not use the standard path
  *             representation or it cannot be converted to the system
  *             path type.
- *  @exception RANGE_ERROR 'aTime' is invalid or cannot be
+ *  @exception RANGE_ERROR 'mTime' is invalid or cannot be
  *             converted to the system file time.
  *  @exception FILE_ERROR The file described with 'filePath' does not
  *             exist, or a system function returns an error.
