@@ -1088,7 +1088,7 @@ static bigIntType getConversionDivisor (unsigned int base, unsigned int exponent
         } /* for */
         if (unlikely(divisorCache[pos - 1] == NULL)) {
           conversionDivisorCache[base] = divisorCache;
-          conversionDivisorCacheSize[base] = pos;
+          conversionDivisorCacheSize[base] = pos - 1;
           raise_error(MEMORY_ERROR);
           divisor = NULL;
         } else {
