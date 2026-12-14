@@ -2310,6 +2310,7 @@ striType createCommandLine (const const_striType command,
     memSizeType pos;
     striType escapedParameter;
     memSizeType commandLineSize;
+    striType commandOsPath;
     striType osPath;
     striType stdinPath = NULL;
     striType stdoutPath = NULL;
@@ -2328,17 +2329,16 @@ striType createCommandLine (const const_striType command,
                 printf(", \"%s\", %d)\n",
                        striAsUnquotedCStri(redirectStderr),
                        *err_info););
-    osPath = toOsPath(command, err_info);
-    if (unlikely(osPath == NULL)) {
+    commandOsPath = toOsPath(command, err_info);
+    if (unlikely(commandOsPath == NULL)) {
       logError(printf("createCommandLine: toOsPath(\"%s\", %d) failed.\n",
                       striAsUnquotedCStri(command), *err_info););
       commandLine = NULL;
     } else {
-      escapedCommand = escapeCommand(osPath, err_info);
-      FREE_STRI(osPath);
+      escapedCommand = escapeCommand(commandOsPath, err_info);
       if (unlikely(escapedCommand == NULL)) {
         logError(printf("createCommandLine: escapeCommand(\"%s\", %d) failed.\n",
-                        striAsUnquotedCStri(osPath), *err_info););
+                        striAsUnquotedCStri(commandOsPath), *err_info););
         commandLine = NULL;
       } else if (unlikely(numberOfParameters >
                           MAX_MEMSIZETYPE / sizeof(striType))) {
@@ -2491,6 +2491,7 @@ striType createCommandLine (const const_striType command,
       if (escapedCommand != NULL) {
         FREE_STRI(escapedCommand);
       } /* if */
+      FREE_STRI(commandOsPath);
     } /* if */
     logFunction(printf("createCommandLine -> \"%s\" (err_info=%d)\n",
                        striAsUnquotedCStri(commandLine),
