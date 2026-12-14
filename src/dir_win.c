@@ -79,11 +79,15 @@ static WDIR *wOpenDir (const wchar_t *dirName)
   /* wOpenDir */
     logFunction(printf("wOpenDir(\"%ls\")\n", dirName););
     nameLen = wcslen(dirName);
-    if (nameLen == 0) {
+    if (unlikely(nameLen == 0)) {
       logError(printf("wOpenDir(\"%ls\"): Name empty.\n", dirName););
       directory = NULL;
       errno = ENOENT;
-    } else if (wcspbrk(&dirName[USE_EXTENDED_LENGTH_PATH * PREFIX_LEN], L"?*") != NULL) {
+    } else if (unlikely(nameLen > MAX_MEMSIZETYPE / sizeof(wchar_t) - 3)) {
+      directory = NULL;
+      errno = ENOMEM;
+    } else if (unlikely(wcspbrk(&dirName[USE_EXTENDED_LENGTH_PATH * PREFIX_LEN],
+                                L"?*") != NULL)) {
       logError(printf("wOpenDir(\"%ls\"): Wildcards in path.\n", dirName););
       directory = NULL;
       errno = ENOENT;
@@ -315,11 +319,15 @@ DIR *opendir (const char *dirName)
   /* opendir */
     logFunction(printf("opendir(\"%s\")\n", dirName););
     nameLen = strlen(dirName);
-    if (nameLen == 0) {
+    if (unlikely(nameLen == 0)) {
       logError(printf("opendir(\"%s\"): Name empty.\n", dirName););
       directory = NULL;
       errno = ENOENT;
-    } else if (strpbrk(&dirName[USE_EXTENDED_LENGTH_PATH * PREFIX_LEN], "?*") != NULL) {
+    } else if (unlikely(nameLen > MAX_MEMSIZETYPE - 3)) {
+      directory = NULL;
+      errno = ENOMEM;
+    } else if (unlikely(strpbrk(&dirName[USE_EXTENDED_LENGTH_PATH * PREFIX_LEN],
+                                "?*") != NULL)) {
       logError(printf("opendir(\"%s\"): Wildcards in path.\n", dirName););
       directory = NULL;
       errno = ENOENT;
@@ -493,7 +501,8 @@ volumeListType *openVolumeList (void)
       volumeList->currentDrive = 0;
     } /* if */
     logFunction(printf("openVolumeList --> {0x" F_X32(04) ", %d}\n",
-                       volumeList->driveBitmask, volumeList->currentDrive););
+                       volumeList != NULL ? volumeList->driveBitmask : 0,
+                       volumeList != NULL ? volumeList->currentDrive : 0););
     return volumeList;
   } /* openVolumeList */
 #endif
