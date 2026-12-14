@@ -531,7 +531,7 @@ static uintType uintGcd (uintType number1, uintType number2)
     uintType temp;
 
   /* uintGcd */
-    logFunction(printf("uintGcd(" FMT_D ", " FMT_D ")\n",
+    logFunction(printf("uintGcd(" FMT_U ", " FMT_U ")\n",
                        number1, number2););
     if (number2 < number1) {
       temp = number1;
@@ -1424,7 +1424,7 @@ uintType uintBinomNoChk (uintType n_number, intType k_number)
     uintType binomialCoefficient;
 
   /* uintBinomNoChk */
-    logFunction(printf("uintBinomNoChk(" FMT_D ", " FMT_U ")\n",
+    logFunction(printf("uintBinomNoChk(" FMT_U ", " FMT_D ")\n",
                        n_number, k_number););
     if (k_number > (intType) (n_number >> 1)) {
       k_number = (intType) n_number - k_number;
