@@ -639,7 +639,7 @@ static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
       if (os_group[0] >= '0' && os_group[0] <= '9') {
         gidNum = strtoul(os_group, &endptr, 10);
         if (gidNum != ULONG_MAX && endptr[0] == '\0' &&
-            (long) (gid_t) gidNum == gidNum) {
+            (gid_t) gidNum == gidNum && (gid_t) gidNum != (gid_t) -1) {
           gid = (gid_t) gidNum;
         } else {
           *err_info = RANGE_ERROR;
@@ -773,7 +773,7 @@ static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
       if (os_user[0] >= '0' && os_user[0] <= '9') {
         uidNum = strtoul(os_user, &endptr, 10);
         if (uidNum != ULONG_MAX && endptr[0] == '\0' &&
-            (long) (uid_t) uidNum == uidNum) {
+            (uid_t) uidNum == uidNum && (uid_t) uidNum != (uid_t) -1) {
           uid = (uid_t) uidNum;
         } else {
           *err_info = RANGE_ERROR;
