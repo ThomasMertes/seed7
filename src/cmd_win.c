@@ -1392,7 +1392,13 @@ static striType getNameFromSid (PSID sid, errInfoType *err_info)
     striType name;
 
   /* getNameFromSid */
-    if (unlikely(!setupWellKnownSids())) {
+    if (unlikely(sid == NULL || !IsValidSid(sid))) {
+      logError(printf("getNameFromSid: "
+                      "Called with invalid sid " FMT_U_MEM ".\n",
+                      (memSizeType) sid););
+      *err_info = FILE_ERROR;
+      name = NULL;
+    } else if (unlikely(!setupWellKnownSids())) {
       *err_info = MEMORY_ERROR;
       name = NULL;
     } else if (EqualSid(sid, administratorSid)) {
