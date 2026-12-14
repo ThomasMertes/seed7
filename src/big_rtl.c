@@ -2926,7 +2926,8 @@ static bigIntType uBigMultK (const_bigIntType factor1, const_bigIntType factor2,
         product = normalize(product);
       } /* if */
     } /* if */
-    logFunction(printf("uBigMultK -> size= " FMT_U_MEM "\n", product->size););
+    logFunction(printf("uBigMultK -> size= " FMT_U_MEM "\n",
+                       product != NULL ? product->size : 0););
     return product;
   } /* uBigMultK */
 
@@ -2965,7 +2966,8 @@ static bigIntType uBigSquareK (const_bigIntType big1)
         square = normalize(square);
       } /* if */
     } /* if */
-    logFunction(printf("uBigSquareK -> size= " FMT_U_MEM "\n", square->size););
+    logFunction(printf("uBigSquareK -> size= " FMT_U_MEM "\n",
+                       square != NULL ? square->size : 0););
     return square;
   } /* uBigSquareK */
 
@@ -5078,8 +5080,10 @@ bigIntType bigLog10 (const const_bigIntType big1)
             {
               bigIntType numDigits = bigFromUInt32(
                   largeDecimalBlockCount * QUINARY_DIGITS_IN_BIGDIGIT);
-              bigAddAssign(&logarithm, numDigits);
-              bigDestr(numDigits);
+              if (likely(numDigits != NULL)) {
+                bigAddAssign(&logarithm, numDigits);
+                bigDestr(numDigits);
+              } /* if */
             }
 #else
             bigAddAssignSignedDigit(&logarithm,
@@ -5249,7 +5253,8 @@ bigIntType bigLowerBits (const const_bigIntType big1, const intType bits)
       } /* if */
     } /* if */
     logFunction(printf("bigLowerBits --> %s (size=" FMT_U_MEM ")\n",
-                       bigHexCStri(result), result->size););
+                       bigHexCStri(result),
+                       result != NULL ? result->size : 0););
     return result;
   } /* bigLowerBits */
 
@@ -5351,7 +5356,8 @@ bigIntType bigLowerBitsTemp (const bigIntType big1, const intType bits)
       } /* if */
     } /* if */
     logFunction(printf("bigLowerBitsTemp --> %s (size=" FMT_U_MEM ")\n",
-                       bigHexCStri(result), result->size););
+                       bigHexCStri(result),
+                       result != NULL ? result->size : 0););
     return result;
   } /* bigLowerBitsTemp */
 
