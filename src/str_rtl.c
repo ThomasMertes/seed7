@@ -3184,7 +3184,7 @@ striType strHeadTemp (const striType stri, const intType stop)
 #endif
       head->size = headSize;
     } /* if */
-    logFunction(printf("strHead --> \"%s\"\n",
+    logFunction(printf("strHeadTemp --> \"%s\"\n",
                        striAsUnquotedCStri(head)););
     return head;
   } /* strHeadTemp */
@@ -5325,7 +5325,6 @@ striType strTrim (const const_striType stri)
     logFunction(printf("strTrim(\"%s\")",
                        striAsUnquotedCStri(stri));
                 fflush(stdout););
-    striSize = stri->size;
     striSize = stri->size;
     if (striSize >= 1) {
       while (start < striSize && stri->mem[start] <= ' ') {
