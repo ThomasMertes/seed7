@@ -1666,7 +1666,7 @@ static os_striType getOsCwd (const os_striType buffer, memSizeType buffer_size,
       } /* if */
     } /* if */
 #ifdef OS_GETCWD_RETURNS_SLASH
-    {
+    if (os_cwd != NULL) {
       os_charType *ch;
 
       for (ch = os_cwd; *ch != 0; ch++) {
