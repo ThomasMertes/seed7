@@ -353,6 +353,9 @@ void closeBig (void)
       for (pos = 0; pos < conversionDivisorCacheSize[base]; pos++) {
         bigDestr(conversionDivisorCache[base][pos]);
       } /* for */
+      free(conversionDivisorCache[base]);
+      conversionDivisorCache[base] = NULL;
+      conversionDivisorCacheSize[base] = 0;
     } /* for */
   } /* closeBig */
 
