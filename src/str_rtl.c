@@ -4243,7 +4243,7 @@ intType strRChIPos (const const_striType mainStri, const charType searched,
     if (likely(fromIndex >= 1)) {
       if (unlikely((uintType) fromIndex > mainStri->size)) {
         logError(printf("strRChIPos(\"%s\", '\\" FMT_U32 ";', " FMT_D "): "
-                        "fromIndex <= 0.\n",
+                        "fromIndex > length(stri).\n",
                         striAsUnquotedCStri(mainStri), searched, fromIndex););
         raise_error(RANGE_ERROR);
       } else {
@@ -4579,7 +4579,7 @@ intType strRIPos (const const_striType mainStri, const const_striType searched,
       if (unlikely((uintType) fromIndex > mainStri->size)) {
         logError(printf("strRIPos(\"%s\", ",
                         striAsUnquotedCStri(mainStri));
-                 printf("\"%s\", " FMT_D "): fromIndex <= 0.\n",
+                 printf("\"%s\", " FMT_D "): fromIndex > length(stri).\n",
                         striAsUnquotedCStri(searched), fromIndex););
         raise_error(RANGE_ERROR);
       } else {
