@@ -730,6 +730,8 @@ static striType getUserFromUid (uid_t uid, errInfoType *err_info)
     int getpwuid_result;
     struct passwd pwd;
     char buffer[2048];
+    char *largeBuffer = NULL;
+    memSizeType bufferSize;
 #endif
     struct passwd *pwdResult;
 #endif
@@ -748,7 +750,30 @@ static striType getUserFromUid (uid_t uid, errInfoType *err_info)
 #if HAS_GETPWUID_R
     getpwuid_result = getpwuid_r(uid, &pwd, buffer,
                                  sizeof(buffer), &pwdResult);
-    if (unlikely(getpwuid_result != 0)) {
+    if (getpwuid_result == ERANGE) {
+      bufferSize = 2 * sizeof(buffer);
+      do {
+        largeBuffer = malloc(bufferSize);
+        if (unlikely(largeBuffer == NULL)) {
+          *err_info = MEMORY_ERROR;
+        } else {
+          getpwuid_result = getpwuid_r(uid, &pwd, largeBuffer,
+                                       bufferSize, &pwdResult);
+          if (getpwuid_result == ERANGE) {
+            free(largeBuffer);
+            largeBuffer = NULL;
+            if (unlikely(bufferSize > MAX_MEMSIZETYPE / 2)) {
+              *err_info = MEMORY_ERROR;
+            } else {
+              bufferSize *= 2;
+            } /* if */
+          } /* if */
+        } /* if */
+      } while (getpwuid_result == ERANGE &&
+               *err_info == OKAY_NO_ERROR);
+    } /* if */
+    if (unlikely(*err_info == OKAY_NO_ERROR &&
+                 getpwuid_result != 0)) {
       logError(printf("getUserFromUid: getpwuid_r(" FMT_UID ", ...) failed:\n"
                       "errno=%d\nerror: %s\n",
                       uid, getpwuid_result, strerror(getpwuid_result)););
@@ -772,6 +797,11 @@ static striType getUserFromUid (uid_t uid, errInfoType *err_info)
 #endif
       } /* if */
     }
+#if HAS_GETPWUID_R
+    if (largeBuffer != NULL) {
+      free(largeBuffer);
+    } /* if */
+#endif
 #if CACHE_UID_TO_NAME
     }
 #endif
@@ -797,6 +827,8 @@ static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
     int getpwnam_result;
     struct passwd pwd;
     char buffer[2048];
+    char *largeBuffer = NULL;
+    memSizeType bufferSize;
 #endif
     struct passwd *pwdResult;
 #endif
@@ -818,7 +850,30 @@ static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
 #if HAS_GETPWNAM_R
       getpwnam_result = getpwnam_r(os_user, &pwd, buffer,
                                    sizeof(buffer), &pwdResult);
-      if (unlikely(getpwnam_result != 0)) {
+      if (getpwnam_result == ERANGE) {
+        bufferSize = 2 * sizeof(buffer);
+        do {
+          largeBuffer = malloc(bufferSize);
+          if (unlikely(largeBuffer == NULL)) {
+            *err_info = MEMORY_ERROR;
+          } else {
+            getpwnam_result = getpwnam_r(os_user, &pwd, largeBuffer,
+                                         bufferSize, &pwdResult);
+            if (getpwnam_result == ERANGE) {
+              free(largeBuffer);
+              largeBuffer = NULL;
+              if (unlikely(bufferSize > MAX_MEMSIZETYPE / 2)) {
+                *err_info = MEMORY_ERROR;
+              } else {
+                bufferSize *= 2;
+              } /* if */
+            } /* if */
+          } /* if */
+        } while (getpwnam_result == ERANGE &&
+                 *err_info == OKAY_NO_ERROR);
+      } /* if */
+      if (unlikely(*err_info == OKAY_NO_ERROR &&
+                   getpwnam_result != 0)) {
         logError(printf("getUidFromUser: getpwnam_r(\"%s\", ...) failed:\n"
                         "errno=%d\nerror: %s\n",
                         os_user, getpwnam_result, strerror(getpwnam_result)););
@@ -845,6 +900,11 @@ static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
         *err_info = RANGE_ERROR;
         uid = (uid_t) -1;
       } /* if */
+#if HAS_GETGRNAM_R
+      if (largeBuffer != NULL) {
+        free(largeBuffer);
+      } /* if */
+#endif
       os_stri_free(os_user);
     } /* if */
     logFunction(printf("getUidFromUser --> %s" FMT_UID " (err_info=%d)\n",
