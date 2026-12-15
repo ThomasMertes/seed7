@@ -374,6 +374,9 @@ const string: chkdecl_output is "\n\
   \Parameters work correctly.\n\
   \Recursive local variables work correctly.\n";
 
+const string: chksct_output is "\n\
+  \Copies of derived structs work correctly.\n";
+
 const string: chkscan_output is "\n\
   \The function getDigits works correctly.\n\
   \The function getHexDigits works correctly.\n\
@@ -833,6 +836,7 @@ const proc: main is func
     check("chkenum", chkenum_output);
     check("chktime", chktime_output);
     check("chkdecl", chkdecl_output);
+    check("chksct",  chksct_output);
     check("chkscan", chkscan_output);
     check("chkjson", chkjson_output);
     check("chktoml", chktoml_output);

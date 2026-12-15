@@ -1,0 +1,95 @@
+
+(********************************************************************)
+(*                                                                  *)
+(*  chksct.sd7    Check struct values.                              *)
+(*  Copyright (C) 2026  Thomas Mertes                                *)
+(*                                                                  *)
+(*  This program is free software; you can redistribute it and/or   *)
+(*  modify it under the terms of the GNU General Public License as  *)
+(*  published by the Free Software Foundation; either version 2 of  *)
+(*  the License, or (at your option) any later version.             *)
+(*                                                                  *)
+(*  This program is distributed in the hope that it will be useful, *)
+(*  but WITHOUT ANY WARRANTY; without even the implied warranty of  *)
+(*  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the   *)
+(*  GNU General Public License for more details.                    *)
+(*                                                                  *)
+(*  You should have received a copy of the GNU General Public       *)
+(*  License along with this program; if not, write to the           *)
+(*  Free Software Foundation, Inc., 51 Franklin Street,             *)
+(*  Fifth Floor, Boston, MA  02110-1301, USA.                       *)
+(*                                                                  *)
+(********************************************************************)
+
+
+$ include "seed7_05.s7i";
+
+
+const type: shape is new interface;
+
+const func string: kind (in shape: aShape) is DYNAMIC;
+
+const type: plainShape is new struct
+  end struct;
+
+type_implements_interface(plainShape, shape);
+
+const type: namedShape is sub plainShape struct
+    var integer: id is 0;
+  end struct;
+
+type_implements_interface(namedShape, shape);
+
+const func string: kind (in namedShape: aShape) is
+  return "named " <& aShape.id;
+
+const type: labeledShape is sub namedShape struct
+    var string: label is "";
+  end struct;
+
+type_implements_interface(labeledShape, shape);
+
+const func string: kind (in labeledShape: aShape) is
+  return "labeled " <& aShape.id <& " " <& aShape.label;
+
+
+const func string: copyIntoInterfaceArray (in namedShape: aShape) is func
+  result
+    var string: kindOfCopy is "";
+  local
+    var array shape: shapes is 0 times plainShape.value;
+  begin
+    shapes &:= aShape;
+    kindOfCopy := kind(shapes[1]);
+  end func;
+
+
+const proc: chkDerivedCopy is func
+  local
+    var labeledShape: aShape is labeledShape.value;
+    var string: kindOfCopy is "";
+    var boolean: okay is TRUE;
+  begin
+    aShape.id := 5;
+    aShape.label := "root";
+    kindOfCopy := copyIntoInterfaceArray(aShape);
+    if kindOfCopy <> "labeled 5 root" then
+      writeln("Copy of a derived struct: " <& literal(kindOfCopy) <&
+              ", expected: \"labeled 5 root\"");
+      okay := FALSE;
+    end if;
+
+    if okay then
+      writeln("Copies of derived structs work correctly.");
+    else
+      writeln(" ***** Copies of derived structs do not work correctly.");
+      writeln;
+    end if;
+  end func;
+
+
+const proc: main is func
+  begin
+    writeln;
+    chkDerivedCopy;
+  end func;
