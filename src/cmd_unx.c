@@ -517,10 +517,12 @@ void freeNameCache (void)
 #if CACHE_GID_TO_NAME
     hshDestr(groupCache, (destrFuncType) &valueDestr,
              (destrFuncType) &destrNameCacheEntry);
+    groupCache = NULL;
 #endif
 #if CACHE_UID_TO_NAME
     hshDestr(userCache, (destrFuncType) &valueDestr,
              (destrFuncType) &destrNameCacheEntry);
+    userCache = NULL;
 #endif
   } /* freeNameCache */
 
@@ -534,6 +536,8 @@ static striType getGroupFromGid (gid_t gid, errInfoType *err_info)
     int getgrgid_result;
     struct group grp;
     char buffer[2048];
+    char *largeBuffer = NULL;
+    memSizeType bufferSize;
 #endif
     struct group *grpResult;
 #endif
@@ -552,7 +556,30 @@ static striType getGroupFromGid (gid_t gid, errInfoType *err_info)
 #if HAS_GETGRGID_R
     getgrgid_result = getgrgid_r(gid, &grp, buffer,
                                  sizeof(buffer), &grpResult);
-    if (unlikely(getgrgid_result != 0)) {
+    if (getgrgid_result == ERANGE) {
+      bufferSize = 2 * sizeof(buffer);
+      do {
+        largeBuffer = malloc(bufferSize);
+        if (unlikely(largeBuffer == NULL)) {
+          *err_info = MEMORY_ERROR;
+        } else {
+          getgrgid_result = getgrgid_r(gid, &grp, largeBuffer,
+                                       bufferSize, &grpResult);
+          if (getgrgid_result == ERANGE) {
+            free(largeBuffer);
+            largeBuffer = NULL;
+            if (unlikely(bufferSize > MAX_MEMSIZETYPE / 2)) {
+              *err_info = MEMORY_ERROR;
+            } else {
+              bufferSize *= 2;
+            } /* if */
+          } /* if */
+        } /* if */
+      } while (getgrgid_result == ERANGE &&
+               *err_info == OKAY_NO_ERROR);
+    } /* if */
+    if (unlikely(*err_info == OKAY_NO_ERROR &&
+                 getgrgid_result != 0)) {
       logError(printf("getGroupFromGid: getgrgid_r(" FMT_GID ", ...) failed:\n"
                       "errno=%d\nerror: %s\n",
                       gid, getgrgid_result, strerror(getgrgid_result)););
@@ -575,6 +602,11 @@ static striType getGroupFromGid (gid_t gid, errInfoType *err_info)
         groupCache = addNameToCache(groupCache, (genericType) gid, group);
 #endif
       } /* if */
+#if HAS_GETGRGID_R
+      if (largeBuffer != NULL) {
+        free(largeBuffer);
+      } /* if */
+#endif
     }
 #if CACHE_GID_TO_NAME
     }
