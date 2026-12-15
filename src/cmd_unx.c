@@ -900,7 +900,7 @@ static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
         *err_info = RANGE_ERROR;
         uid = (uid_t) -1;
       } /* if */
-#if HAS_GETGRNAM_R
+#if HAS_GETPWNAM_R
       if (largeBuffer != NULL) {
         free(largeBuffer);
       } /* if */
