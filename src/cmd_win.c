@@ -416,7 +416,11 @@ os_striType *getEnvironment (void)
       } while (length != 0);
       logMessage(printf("numElems: " FMT_U_MEM "\n", numElems););
       env = (os_striType *) malloc(numElems * sizeof(os_striType));
-      if (env != NULL) {
+      if (unlikely(env == NULL)) {
+        if (FreeEnvironmentStringsW(envBuffer) == 0) {
+          logError(printf("getEnvironment: FreeEnvironmentStrings() failed.\n"););
+        } /* if */
+      } else {
         currPos = envBuffer;
         do {
           env[currIdx] = currPos;
@@ -429,10 +433,10 @@ os_striType *getEnvironment (void)
                      printf("env[" FMT_U_MEM "]: \"" FMT_S_OS "\"\n",
                             currIdx, env[currIdx]);
                    });
-      } /* if */
-      if (env == NULL || env[0] == NULL) {
-        if (FreeEnvironmentStringsW(envBuffer) == 0) {
-          logError(printf("getEnvironment: FreeEnvironmentStrings() failed.\n"););
+        if (env[0] == NULL) {
+          if (FreeEnvironmentStringsW(envBuffer) == 0) {
+            logError(printf("getEnvironment: FreeEnvironmentStrings() failed.\n"););
+          } /* if */
         } /* if */
       } /* if */
     } /* if */
