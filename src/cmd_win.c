@@ -475,7 +475,7 @@ os_striType wgetenv (const const_os_striType name)
     } else {
       if (ALLOC_UTF16(value, value_size - 1)) {
         if (GetEnvironmentVariableW(name, value, value_size) != value_size - 1) {
-          FREE_OS_STRI(value);
+          UNALLOC_UTF16(value, value_size - 1);
           value = NULL;
         } /* if */
       } /* if */
