@@ -369,17 +369,18 @@ striType getExecutablePath (const const_striType arg_0)
             err_info = FILE_ERROR;
           } else if (pathLength < pathBufferLength) {
             executablePath = cp_from_os_path(pathBuffer, &err_info);
-	  } else {
+          } else {
             pathBufferLength *= 2;
-            if (unlikely(pathBufferLength > MAX_OS_STRI_LEN)) {
+            if (unlikely(pathBufferLength > MAX_OS_STRI_LEN ||
+                         pathBufferLength > UINT32TYPE_MAX)) {
               err_info = MEMORY_ERROR;
             } /* if */
           } /* if */
           FREE_OS_STRI(pathBuffer);
         } /* if */
       } while (executablePath == NULL && err_info == OKAY_NO_ERROR);
-      if (unlikey(err_info != OKAY_NO_ERROR)) {
-	raise_error(err_info);
+      if (unlikely(err_info != OKAY_NO_ERROR)) {
+        raise_error(err_info);
       } /* if */
     } /* if */
     logFunction(printf("getExecutablePath --> \"%s\"\n",
