@@ -343,7 +343,7 @@ striType getExecutablePath (const const_striType arg_0)
     os_charType buffer[PATH_MAX];
     memSizeType pathLength;
     os_striType pathBuffer;
-    memSizeType pathBufferLength;
+    memSizeType pathBufferSize;
     errInfoType err_info = OKAY_NO_ERROR;
     striType executablePath;
 
@@ -359,20 +359,20 @@ striType getExecutablePath (const const_striType arg_0)
       } /* if */
     } else {
       executablePath = NULL;
-      pathBufferLength = 2 * PATH_MAX;
+      pathBufferSize = 2 * PATH_MAX;
       do {
-        if (unlikely(!ALLOC_OS_STRI(pathBuffer, pathBufferLength))) {
+        if (unlikely(!ALLOC_OS_STRI(pathBuffer, pathBufferSize))) {
           err_info = MEMORY_ERROR;
         } else {
-          pathLength = GetModuleFileNameW(NULL, pathBuffer, pathBufferLength);
+          pathLength = GetModuleFileNameW(NULL, pathBuffer, pathBufferSize);
           if (unlikely(pathLength == 0)) {
             err_info = FILE_ERROR;
-          } else if (pathLength < pathBufferLength) {
+          } else if (pathLength < pathBufferSize) {
             executablePath = cp_from_os_path(pathBuffer, &err_info);
           } else {
-            pathBufferLength *= 2;
-            if (unlikely(pathBufferLength > MAX_OS_STRI_LEN ||
-                         pathBufferLength > UINT32TYPE_MAX)) {
+            pathBufferSize *= 2;
+            if (unlikely(pathBufferSize > MAX_OS_STRI_LEN ||
+                         pathBufferSize > UINT32TYPE_MAX)) {
               err_info = MEMORY_ERROR;
             } /* if */
           } /* if */
