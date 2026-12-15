@@ -1459,6 +1459,9 @@ static striType getNameFromSid (PSID sid, errInfoType *err_info)
         if (AcctName != NULL) {
           GlobalFree(AcctName);
         } /* if */
+        if (DomainName != NULL) {
+          GlobalFree(DomainName);
+        } /* if */
         *err_info = MEMORY_ERROR;
         name = NULL;
       } else {
@@ -1500,7 +1503,7 @@ static PSID getSidFromName (const const_striType name, errInfoType *err_info)
     if (likely(accountName != NULL)) {
       if (unlikely(!setupWellKnownSids())) {
         *err_info = MEMORY_ERROR;
-      } else if (memcmp(accountName, L"root\0", 5 * sizeof(os_charType)) == 0) {
+      } else if (os_stri_strcmp(accountName, L"root") == 0) {
         numberOfBytesForSid = GetLengthSid(administratorSid);
         sid = (PSID) malloc(numberOfBytesForSid);
         if (unlikely(sid == NULL)) {
@@ -1508,7 +1511,7 @@ static PSID getSidFromName (const const_striType name, errInfoType *err_info)
         } else {
           memcpy(sid, administratorSid, numberOfBytesForSid);
         } /* if */
-      } else if (memcmp(accountName, L"world\0", 6 * sizeof(os_charType)) == 0) {
+      } else if (os_stri_strcmp(accountName, L"world") == 0) {
         numberOfBytesForSid = GetLengthSid(worldSid);
         sid = (PSID) malloc(numberOfBytesForSid);
         if (unlikely(sid == NULL)) {
