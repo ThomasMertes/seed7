@@ -1159,7 +1159,7 @@ void cmdSetMTimeOfSymlink (const const_striType filePath,
 
   {
     os_striType os_path;
-    int path_info;
+    int path_info = PATH_IS_NORMAL;
     errInfoType err_info = OKAY_NO_ERROR;
     os_stat_struct stat_buf;
     timeStampType modificationTime;
@@ -1355,6 +1355,7 @@ striType cmdUser (void)
     if (unlikely(user == NULL)) {
       raise_error(err_info);
     } /* if */
-    logFunction(printf("cmdUser() --> \"%s\"", striAsUnquotedCStri(user)););
+    logFunction(printf("cmdUser() --> \"%s\"\n",
+                       striAsUnquotedCStri(user)););
     return user;
   } /* cmdUser */

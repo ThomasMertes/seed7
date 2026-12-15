@@ -2400,5 +2400,7 @@ striType cmdUser (void)
       } /* if */
       CloseHandle(hToken);
     } /* if */
+    logFunction(printf("cmdUser() --> \"%s\"\n",
+                       striAsUnquotedCStri(user)););
     return user;
   } /* cmdUser */
