@@ -553,9 +553,9 @@ static striType getGroupFromGid (gid_t gid, errInfoType *err_info)
     getgrgid_result = getgrgid_r(gid, &grp, buffer,
                                  sizeof(buffer), &grpResult);
     if (unlikely(getgrgid_result != 0)) {
-      logError(printf("getGroupFromGid: getgrgid_r(" FMT_U32 ", ...) failed:\n"
+      logError(printf("getGroupFromGid: getgrgid_r(" FMT_GID ", ...) failed:\n"
                       "errno=%d\nerror: %s\n",
-                      gid, errno, strerror(errno)););
+                      gid, getgrgid_result, strerror(getgrgid_result)););
       *err_info = FILE_ERROR;
       group = NULL;
     } else
@@ -625,7 +625,7 @@ static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
       if (unlikely(getgrnam_result != 0)) {
         logError(printf("getGidFromGroup: getgrnam_r(\"%s\", ...) failed:\n"
                         "errno=%d\nerror: %s\n",
-                        os_group, errno, strerror(errno)););
+                        os_group, getgrnam_result, strerror(getgrnam_result)););
         *err_info = FILE_ERROR;
         gid = (gid_t) -1;
       } else
@@ -687,9 +687,9 @@ static striType getUserFromUid (uid_t uid, errInfoType *err_info)
     getpwuid_result = getpwuid_r(uid, &pwd, buffer,
                                  sizeof(buffer), &pwdResult);
     if (unlikely(getpwuid_result != 0)) {
-      logError(printf("getUserFromUid: getpwuid_r(" FMT_U32 ", ...) failed:\n"
+      logError(printf("getUserFromUid: getpwuid_r(" FMT_UID ", ...) failed:\n"
                       "errno=%d\nerror: %s\n",
-                      uid, errno, strerror(errno)););
+                      uid, getpwuid_result, strerror(getpwuid_result)););
       *err_info = FILE_ERROR;
       user = NULL;
     } else
@@ -759,7 +759,7 @@ static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
       if (unlikely(getpwnam_result != 0)) {
         logError(printf("getUidFromUser: getpwnam_r(\"%s\", ...) failed:\n"
                         "errno=%d\nerror: %s\n",
-                        os_user, errno, strerror(errno)););
+                        os_user, getpwnam_result, strerror(getpwnam_result)););
         *err_info = FILE_ERROR;
         uid = (uid_t) -1;
       } else
