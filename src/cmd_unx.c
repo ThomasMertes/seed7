@@ -602,12 +602,12 @@ static striType getGroupFromGid (gid_t gid, errInfoType *err_info)
         groupCache = addNameToCache(groupCache, (genericType) gid, group);
 #endif
       } /* if */
-#if HAS_GETGRGID_R
-      if (largeBuffer != NULL) {
-        free(largeBuffer);
-      } /* if */
-#endif
     }
+#if HAS_GETGRGID_R
+    if (largeBuffer != NULL) {
+      free(largeBuffer);
+    } /* if */
+#endif
 #if CACHE_GID_TO_NAME
     }
 #endif
@@ -633,6 +633,8 @@ static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
     int getgrnam_result;
     struct group grp;
     char buffer[2048];
+    char *largeBuffer = NULL;
+    memSizeType bufferSize;
 #endif
     struct group *grpResult;
 #endif
@@ -654,7 +656,30 @@ static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
 #if HAS_GETGRNAM_R
       getgrnam_result = getgrnam_r(os_group, &grp, buffer,
                                    sizeof(buffer), &grpResult);
-      if (unlikely(getgrnam_result != 0)) {
+      if (getgrnam_result == ERANGE) {
+        bufferSize = 2 * sizeof(buffer);
+        do {
+          largeBuffer = malloc(bufferSize);
+          if (unlikely(largeBuffer == NULL)) {
+            *err_info = MEMORY_ERROR;
+          } else {
+            getgrnam_result = getgrnam_r(os_group, &grp, largeBuffer,
+                                         bufferSize, &grpResult);
+            if (getgrnam_result == ERANGE) {
+              free(largeBuffer);
+              largeBuffer = NULL;
+              if (unlikely(bufferSize > MAX_MEMSIZETYPE / 2)) {
+                *err_info = MEMORY_ERROR;
+              } else {
+                bufferSize *= 2;
+              } /* if */
+            } /* if */
+          } /* if */
+        } while (getgrnam_result == ERANGE &&
+                 *err_info == OKAY_NO_ERROR);
+      } /* if */
+      if (unlikely(*err_info == OKAY_NO_ERROR &&
+                   getgrnam_result != 0)) {
         logError(printf("getGidFromGroup: getgrnam_r(\"%s\", ...) failed:\n"
                         "errno=%d\nerror: %s\n",
                         os_group, getgrnam_result, strerror(getgrnam_result)););
@@ -681,6 +706,11 @@ static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
         *err_info = RANGE_ERROR;
         gid = (gid_t) -1;
       } /* if */
+#if HAS_GETGRNAM_R
+      if (largeBuffer != NULL) {
+        free(largeBuffer);
+      } /* if */
+#endif
       os_stri_free(os_group);
     } /* if */
     logFunction(printf("getGidFromGroup --> %s" FMT_GID " (err_info=%d)\n",
