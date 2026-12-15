@@ -2320,13 +2320,16 @@ striType cmdUser (void)
     striType user;
 
   /* cmdUser */
-    if (unlikely(OpenThreadToken(GetCurrentThread(), TOKEN_QUERY, FALSE, &hToken) == 0 &&
-                 OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &hToken) == 0)) {
+    if (unlikely(OpenThreadToken(GetCurrentThread(), TOKEN_QUERY,
+                                 FALSE, &hToken) == 0 &&
+                 OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY,
+                                  &hToken) == 0)) {
       logError(printf("cmdUser: OpenThreadToken() and OpenProcessToken() failed."););
       raise_error(FILE_ERROR);
       user = NULL;
     } else {
-      if (unlikely(GetTokenInformation(hToken, TokenUser, NULL, 0, &dwSize) != 0 ||
+      if (unlikely(GetTokenInformation(hToken, TokenUser, NULL,
+                                       0, &dwSize) != 0 ||
                    ERROR_INSUFFICIENT_BUFFER != GetLastError())) {
         logError(printf("cmdUser: GetTokenInformation() "
                         "should fail with ERROR_INSUFFICIENT_BUFFER.\n"
@@ -2340,7 +2343,8 @@ striType cmdUser (void)
           raise_error(MEMORY_ERROR);
           user = NULL;
         } else {
-          if (GetTokenInformation(hToken, TokenUser, ptu, dwSize, &dwSize) == 0) {
+          if (unlikely(GetTokenInformation(hToken, TokenUser, ptu,
+                                           dwSize, &dwSize) == 0)) {
             logError(printf("cmdUser: GetTokenInformation() failed:\n"
                             "lastError=" FMT_U32 "\n",
                             (uint32Type) GetLastError()););
