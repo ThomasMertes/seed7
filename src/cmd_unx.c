@@ -661,10 +661,10 @@ void freeNameCache (void)
 
 
 
+#if HAS_GETGRGID_R || HAS_GETGRGID
 static striType getGroupFromGid (gid_t gid, errInfoType *err_info)
 
   {
-#if HAS_GETGRGID_R || HAS_GETGRGID
 #if HAS_GETGRGID_R
     int getgrgid_result;
     struct group grp;
@@ -673,7 +673,6 @@ static striType getGroupFromGid (gid_t gid, errInfoType *err_info)
     memSizeType bufferSize;
 #endif
     struct group *grpResult;
-#endif
     striType group;
 
   /* getGroupFromGid */
@@ -681,7 +680,6 @@ static striType getGroupFromGid (gid_t gid, errInfoType *err_info)
                        gid == (gid_t) -1 ? "-" : "",
                        gid == (gid_t) -1 ? (gid_t) 1 : gid,
                        *err_info););
-#if HAS_GETGRGID_R || HAS_GETGRGID
 #if CACHE_GID_TO_NAME
     group = getCachedNameFromId(groupCache, (genericType) gid);
     if (group == NULL) {
@@ -742,12 +740,6 @@ static striType getGroupFromGid (gid_t gid, errInfoType *err_info)
       } /* if */
 #endif
 #if CACHE_GID_TO_NAME
-    }
-#endif
-#else
-    group = intStr((intType) gid);
-    if (unlikely(group == NULL)) {
-      *err_info = MEMORY_ERROR;
     } /* if */
 #endif
     logFunction(printf("getGroupFromGid --> \"%s\" (err_info=%d)\n",
@@ -755,13 +747,38 @@ static striType getGroupFromGid (gid_t gid, errInfoType *err_info)
     return group;
   } /* getGroupFromGid */
 
+#else
 
 
+
+static striType getGroupFromGid (gid_t gid, errInfoType *err_info)
+
+  {
+    striType group;
+
+  /* getGroupFromGid */
+    logFunction(printf("getGroupFromGid(%s" FMT_GID ", %d)\n",
+                       gid == (gid_t) -1 ? "-" : "",
+                       gid == (gid_t) -1 ? (gid_t) 1 : gid,
+                       *err_info););
+    group = intStr((intType) gid);
+    if (unlikely(group == NULL)) {
+      *err_info = MEMORY_ERROR;
+    } /* if */
+    logFunction(printf("getGroupFromGid --> \"%s\" (err_info=%d)\n",
+                       striAsUnquotedCStri(group), *err_info););
+    return group;
+  } /* getGroupFromGid */
+
+#endif
+
+
+
+#if HAS_GETGRNAM_R || HAS_GETGRNAM
 static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
 
   {
     os_striType os_group;
-#if HAS_GETGRNAM_R || HAS_GETGRNAM
 #if HAS_GETGRNAM_R
     int getgrnam_result;
     struct group grp;
@@ -770,7 +787,6 @@ static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
     memSizeType bufferSize;
 #endif
     struct group *grpResult;
-#endif
     unsigned long gidNum;
     char *endptr;
     gid_t gid;
@@ -778,7 +794,7 @@ static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
   /* getGidFromGroup */
     logFunction(printf("getGidFromGroup(\"%s\", %d)\n",
                        striAsUnquotedCStri(group), *err_info););
-#if (HAS_GETGRNAM_R || HAS_GETGRNAM) & CACHE_NAME_TO_GID
+#if CACHE_NAME_TO_GID
     gid = (gid_t) getCachedIdFromName(gidCache, group);
     if (gid == (gid_t) -1) {
 #endif
@@ -789,7 +805,6 @@ static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
                         striAsUnquotedCStri(group), *err_info););
         gid = (gid_t) -1;
       } else {
-#if HAS_GETGRNAM_R || HAS_GETGRNAM
 #if HAS_GETGRNAM_R
         getgrnam_result = getgrnam_r(os_group, &grp, buffer,
                                      sizeof(buffer), &grpResult);
@@ -833,9 +848,7 @@ static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
             groupCache = addIdToCache(gidCache, group, (genericType) gid);
           } /* if */
 #endif
-        } else
-#endif
-        if (os_group[0] >= '0' && os_group[0] <= '9') {
+        } else if (os_group[0] >= '0' && os_group[0] <= '9') {
           gidNum = strtoul(os_group, &endptr, 10);
           if (gidNum != ULONG_MAX && endptr[0] == '\0' &&
               (gid_t) gidNum == gidNum && (gid_t) gidNum != (gid_t) -1) {
@@ -855,7 +868,7 @@ static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
 #endif
         os_stri_free(os_group);
       } /* if */
-#if (HAS_GETGRNAM_R || HAS_GETGRNAM) & CACHE_NAME_TO_GID
+#if CACHE_NAME_TO_GID
     } /* if */
 #endif
     logFunction(printf("getGidFromGroup --> %s" FMT_GID " (err_info=%d)\n",
@@ -865,12 +878,58 @@ static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
     return gid;
   } /* getGidFromGroup */
 
+#else
 
 
+
+static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
+
+  {
+    os_striType os_group;
+    unsigned long gidNum;
+    char *endptr;
+    gid_t gid;
+
+  /* getGidFromGroup */
+    logFunction(printf("getGidFromGroup(\"%s\", %d)\n",
+                       striAsUnquotedCStri(group), *err_info););
+    os_group = stri_to_os_stri(group, err_info);
+    if (unlikely(os_group == NULL)) {
+      logError(printf("getGidFromGroup: stri_to_os_stri(\"%s\", *, *) failed:\n"
+                      "err_info=%d\n",
+                      striAsUnquotedCStri(group), *err_info););
+      gid = (gid_t) -1;
+    } else {
+      if (os_group[0] >= '0' && os_group[0] <= '9') {
+        gidNum = strtoul(os_group, &endptr, 10);
+        if (gidNum != ULONG_MAX && endptr[0] == '\0' &&
+            (gid_t) gidNum == gidNum && (gid_t) gidNum != (gid_t) -1) {
+          gid = (gid_t) gidNum;
+        } else {
+          *err_info = RANGE_ERROR;
+          gid = (gid_t) -1;
+        } /* if */
+      } else {
+        *err_info = RANGE_ERROR;
+        gid = (gid_t) -1;
+      } /* if */
+      os_stri_free(os_group);
+    } /* if */
+    logFunction(printf("getGidFromGroup --> %s" FMT_GID " (err_info=%d)\n",
+                       gid == (gid_t) -1 ? "-" : "",
+                       gid == (gid_t) -1 ? (gid_t) 1 : gid,
+                       *err_info););
+    return gid;
+  } /* getGidFromGroup */
+
+#endif
+
+
+
+#if HAS_GETPWUID_R || HAS_GETPWUID
 static striType getUserFromUid (uid_t uid, errInfoType *err_info)
 
   {
-#if HAS_GETPWUID_R || HAS_GETPWUID
 #if HAS_GETPWUID_R
     int getpwuid_result;
     struct passwd pwd;
@@ -879,7 +938,6 @@ static striType getUserFromUid (uid_t uid, errInfoType *err_info)
     memSizeType bufferSize;
 #endif
     struct passwd *pwdResult;
-#endif
     striType user;
 
   /* getUserFromUid */
@@ -887,7 +945,6 @@ static striType getUserFromUid (uid_t uid, errInfoType *err_info)
                        uid == (uid_t) -1 ? "-" : "",
                        uid == (uid_t) -1 ? (uid_t) 1 : uid,
                        *err_info););
-#if HAS_GETPWUID_R || HAS_GETPWUID
 #if CACHE_UID_TO_NAME
     user = getCachedNameFromId(userCache, (genericType) uid);
     if (user == NULL) {
@@ -948,12 +1005,6 @@ static striType getUserFromUid (uid_t uid, errInfoType *err_info)
       } /* if */
 #endif
 #if CACHE_UID_TO_NAME
-    }
-#endif
-#else
-    user = intStr((intType) uid);
-    if (unlikely(user == NULL)) {
-      *err_info = MEMORY_ERROR;
     } /* if */
 #endif
     logFunction(printf("getUserFromUid --> \"%s\" (err_info=%d)\n",
@@ -961,13 +1012,38 @@ static striType getUserFromUid (uid_t uid, errInfoType *err_info)
     return user;
   } /* getUserFromUid */
 
+#else
 
 
+
+static striType getUserFromUid (uid_t uid, errInfoType *err_info)
+
+  {
+    striType user;
+
+  /* getUserFromUid */
+    logFunction(printf("getUserFromUid(%s" FMT_UID ", %d)\n",
+                       uid == (uid_t) -1 ? "-" : "",
+                       uid == (uid_t) -1 ? (uid_t) 1 : uid,
+                       *err_info););
+    user = intStr((intType) uid);
+    if (unlikely(user == NULL)) {
+      *err_info = MEMORY_ERROR;
+    } /* if */
+    logFunction(printf("getUserFromUid --> \"%s\" (err_info=%d)\n",
+                       striAsUnquotedCStri(user), *err_info););
+    return user;
+  } /* getUserFromUid */
+
+#endif
+
+
+
+#if HAS_GETPWNAM_R || HAS_GETPWNAM
 static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
 
   {
     os_striType os_user;
-#if HAS_GETPWNAM_R || HAS_GETPWNAM
 #if HAS_GETPWNAM_R
     int getpwnam_result;
     struct passwd pwd;
@@ -976,7 +1052,6 @@ static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
     memSizeType bufferSize;
 #endif
     struct passwd *pwdResult;
-#endif
     unsigned long uidNum;
     char *endptr;
     uid_t uid;
@@ -984,7 +1059,7 @@ static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
   /* getUidFromUser */
     logFunction(printf("getUidFromUser(\"%s\", %d)\n",
                        striAsUnquotedCStri(user), *err_info););
-#if (HAS_GETPWNAM_R || HAS_GETPWNAM) & CACHE_NAME_TO_UID
+#if CACHE_NAME_TO_UID
     uid = (uid_t) getCachedIdFromName(uidCache, user);
     if (uid == (uid_t) -1) {
 #endif
@@ -995,7 +1070,6 @@ static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
                         striAsUnquotedCStri(user), *err_info););
         uid = (uid_t) -1;
       } else {
-#if HAS_GETPWNAM_R || HAS_GETPWNAM
 #if HAS_GETPWNAM_R
         getpwnam_result = getpwnam_r(os_user, &pwd, buffer,
                                      sizeof(buffer), &pwdResult);
@@ -1039,9 +1113,7 @@ static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
             groupCache = addIdToCache(uidCache, user, (genericType) uid);
           } /* if */
 #endif
-        } else
-#endif
-        if (os_user[0] >= '0' && os_user[0] <= '9') {
+        } else if (os_user[0] >= '0' && os_user[0] <= '9') {
           uidNum = strtoul(os_user, &endptr, 10);
           if (uidNum != ULONG_MAX && endptr[0] == '\0' &&
               (uid_t) uidNum == uidNum && (uid_t) uidNum != (uid_t) -1) {
@@ -1061,7 +1133,7 @@ static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
 #endif
         os_stri_free(os_user);
       } /* if */
-#if (HAS_GETPWNAM_R || HAS_GETPWNAM) & CACHE_NAME_TO_UID
+#if CACHE_NAME_TO_UID
     } /* if */
 #endif
     logFunction(printf("getUidFromUser --> %s" FMT_UID " (err_info=%d)\n",
@@ -1070,6 +1142,52 @@ static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
                        *err_info););
     return uid;
   } /* getUidFromUser */
+
+#else
+
+
+
+static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
+
+  {
+    os_striType os_user;
+    unsigned long uidNum;
+    char *endptr;
+    uid_t uid;
+
+  /* getUidFromUser */
+    logFunction(printf("getUidFromUser(\"%s\", %d)\n",
+                       striAsUnquotedCStri(user), *err_info););
+    os_user = stri_to_os_stri(user, err_info);
+    if (unlikely(os_user == NULL)) {
+      logError(printf("getUidFromUser: stri_to_os_stri(\"%s\", *, *) failed:\n"
+                      "err_info=%d\n",
+                      striAsUnquotedCStri(user), *err_info););
+      uid = (uid_t) -1;
+    } else {
+      if (os_user[0] >= '0' && os_user[0] <= '9') {
+        uidNum = strtoul(os_user, &endptr, 10);
+        if (uidNum != ULONG_MAX && endptr[0] == '\0' &&
+            (uid_t) uidNum == uidNum && (uid_t) uidNum != (uid_t) -1) {
+          uid = (uid_t) uidNum;
+        } else {
+          *err_info = RANGE_ERROR;
+          uid = (uid_t) -1;
+        } /* if */
+      } else {
+        *err_info = RANGE_ERROR;
+        uid = (uid_t) -1;
+      } /* if */
+      os_stri_free(os_user);
+    } /* if */
+    logFunction(printf("getUidFromUser --> %s" FMT_UID " (err_info=%d)\n",
+                       uid == (uid_t) -1 ? "-" : "",
+                       uid == (uid_t) -1 ? (uid_t) 1 : uid,
+                       *err_info););
+    return uid;
+  } /* getUidFromUser */
+
+#endif
 
 
 
