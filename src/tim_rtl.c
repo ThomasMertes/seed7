@@ -70,6 +70,8 @@
 #endif
 #endif
 
+#define justDigits(s) ((s)[strspn((s), "0123456789")] == '\0')
+
 #define SECONDS_PER_DAY 86400
 #define SECONDS_PER_YEAR (SECONDS_PER_DAY * 365)
 /* Days between 0-01-01 and 1900-01-01 */
@@ -738,7 +740,8 @@ boolType assignTime (const_cstriType isoDate, intType *year, intType *month,
                          year, month, &charsRead, day, &charsRead,
                          hour, &charsRead, minute, &charsRead, second,
                          &charsRead, microsecStri, &charsRead);
-    if (numAssigned >= 2 && isoDate[charsRead] == '\0') {
+    if (numAssigned >= 2 && (isoDate[charsRead] == '\0' ||
+                             (numAssigned == 7 && justDigits(&isoDate[charsRead])))) {
       *microSecond = 0;
       *isTime = FALSE;
       if (numAssigned == 7) {
@@ -775,7 +778,8 @@ boolType assignTime (const_cstriType isoDate, intType *year, intType *month,
                            FMT_D ":" FMT_D "%n:" FMT_D "%n.%6s%n",
                            hour, minute, &charsRead, second,
                            &charsRead, microsecStri, &charsRead);
-      if (numAssigned >= 2 && isoDate[charsRead] == '\0') {
+      if (numAssigned >= 2 && (isoDate[charsRead] == '\0' ||
+                               (numAssigned == 4 && justDigits(&isoDate[charsRead])))) {
         *year        = 0;
         *month       = 1;
         *day         = 1;
