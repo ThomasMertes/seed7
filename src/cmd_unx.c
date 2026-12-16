@@ -628,7 +628,7 @@ static rtlHashType addIdToCache (rtlHashType idCache,
           /* hashAdd() fails if there is not enough memory, */
           /* or if the key is already in the hash map.      */
           FREE_RECORD(cacheEntry, idCacheEntryRecord,
-                      count.name_cache);
+                      count.id_cache);
         } /* if */
       } /* if */
     } /* if */

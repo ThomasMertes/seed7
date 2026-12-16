@@ -69,6 +69,7 @@ typedef struct {
     unsigned long loclist;
     unsigned long infil;
     unsigned long name_cache;
+    unsigned long id_cache;
     unsigned long parseError;
     unsigned long prog;
     unsigned long polldata;
@@ -97,7 +98,7 @@ countType count = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                    0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-                   0, 0, 0, 0, 0, 0};
+                   0, 0, 0, 0, 0, 0, 0};
 #else
 EXTERN countType count;
 #endif
@@ -105,6 +106,7 @@ EXTERN countType count;
 extern size_t sizeof_pollRecord;
 extern size_t sizeof_processRecord;
 extern size_t sizeof_nameCacheEntryRecord;
+extern size_t sizeof_idCacheEntryRecord;
 #endif
 
 #if DO_HEAP_STATISTIC || DO_HEAPSIZE_COMPUTATION || DO_HEAP_CHECK

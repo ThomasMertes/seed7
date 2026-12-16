@@ -64,6 +64,7 @@
 
 #if DO_HEAP_STATISTIC
 size_t sizeof_nameCacheEntryRecord = 0;
+size_t sizeof_idCacheEntryRecord = 0;
 #endif
 
 #ifndef PATH_MAX
