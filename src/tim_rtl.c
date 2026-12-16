@@ -968,9 +968,8 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
                     } else if (microsecStriLen == 6) {
                       memcpy(microsecStri, numStri, 6);
                     } else {
-                      memset(microsecStri, '0', 6 - microsecStriLen);
-                      memcpy(&microsecStri[6 - microsecStriLen],
-                              numStri, microsecStriLen);
+                      memcpy(microsecStri, numStri, microsecStriLen);
+                      memset(&microsecStri[microsecStriLen], '0', 6 - microsecStriLen);
                     } /* if */
                     microsecStri[6] = '\0';
                     okay &= sscanf((const char *) microsecStri, FMT_D "S", micro_second) == 1;
