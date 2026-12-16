@@ -92,11 +92,13 @@ typedef struct {
   } nameCacheEntryRecord, *nameCacheEntryType;
 #endif
 
+#if HAS_GETGRGID_R || HAS_GETGRGID || HAS_GETPWUID_R || HAS_GETPWUID
 #if CACHE_GID_TO_NAME
 static rtlHashType groupCache = NULL;
 #endif
 #if CACHE_UID_TO_NAME
 static rtlHashType userCache = NULL;
+#endif
 #endif
 
 #if DO_HEAP_STATISTIC
@@ -403,6 +405,7 @@ int unsetenvForNodeJs (const char *name)
 #endif
 
 
+#if HAS_GETGRGID_R || HAS_GETGRGID || HAS_GETPWUID_R || HAS_GETPWUID
 #if CACHE_GID_TO_NAME || CACHE_UID_TO_NAME
 static void destrNameCacheEntry (rtlValueUnion cacheValue)
 
@@ -508,12 +511,14 @@ static rtlHashType addNameToCache (rtlHashType nameCache, genericType id, striTy
     return nameCache;
   } /* addNameToCache */
 #endif
+#endif
 
 
 
 void freeNameCache (void)
 
   { /* freeNameCache */
+#if HAS_GETGRGID_R || HAS_GETGRGID || HAS_GETPWUID_R || HAS_GETPWUID
 #if CACHE_GID_TO_NAME
     hshDestr(groupCache, (destrFuncType) &valueDestr,
              (destrFuncType) &destrNameCacheEntry);
@@ -523,6 +528,7 @@ void freeNameCache (void)
     hshDestr(userCache, (destrFuncType) &valueDestr,
              (destrFuncType) &destrNameCacheEntry);
     userCache = NULL;
+#endif
 #endif
   } /* freeNameCache */
 
