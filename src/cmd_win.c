@@ -422,6 +422,10 @@ os_striType *getEnvironment (void)
           logError(printf("getEnvironment: FreeEnvironmentStrings() failed.\n"););
         } /* if */
       } else {
+        /* In a non-empty environment env[0] points to envBuffer.*/
+        /* This allows freeEnvironment() to free envBuffer.      */
+        /* The last env[n] is NULL and all previous env[n]       */
+        /* elements refer to positions inside envBuffer.         */
         currPos = envBuffer;
         do {
           env[currIdx] = currPos;
@@ -435,6 +439,9 @@ os_striType *getEnvironment (void)
                             currIdx, env[currIdx]);
                    });
         if (env[0] == NULL) {
+          /* This is an empty environment. In an empty environment */
+          /* the first element of envBuffer is an empty string.    */
+          /* Since env[0] is NULL envBuffer must be freed here.    */
           if (FreeEnvironmentStringsW(envBuffer) == 0) {
             logError(printf("getEnvironment: FreeEnvironmentStrings() failed.\n"););
           } /* if */
@@ -1321,7 +1328,7 @@ void winCopySymlink (const const_os_striType sourcePath,
               info.reparseData.ReparseDataLength;
           reparseData = (REPARSE_DATA_BUFFER7 *) malloc(dataBufferLength);
           if (unlikely(reparseData == NULL)) {
-            *err_info = FILE_ERROR;
+            *err_info = MEMORY_ERROR;
           } else {
             if (unlikely(DeviceIoControl(fileHandle,
                                          FSCTL_GET_REPARSE_POINT, NULL, 0,
@@ -2363,7 +2370,7 @@ striType cmdUser (void)
                                  FALSE, &hToken) == 0 &&
                  OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY,
                                   &hToken) == 0)) {
-      logError(printf("cmdUser: OpenThreadToken() and OpenProcessToken() failed."););
+      logError(printf("cmdUser: OpenThreadToken() and OpenProcessToken() failed.\n"););
       raise_error(FILE_ERROR);
       user = NULL;
     } else {
