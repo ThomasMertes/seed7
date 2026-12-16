@@ -616,7 +616,7 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
 
 /**
  *  Assign year, month and day from the number of days since 1900-01-01.
- *  This functions works correct for the whole range of daysSince1900_01_01.
+ *  This functions works correctly for the whole range of daysSince1900_01_01.
  */
 void dateFromDaysSince1900 (int32Type daysSince1900_01_01,
     intType *year, intType *month, intType *day)
@@ -941,6 +941,14 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
                     if (okay) {
                       if (roundUp) {
                         (*micro_second)++;
+                        if (*micro_second == 1000000) {
+                          *micro_second = 0;
+                          if (negativeSeconds) {
+                            (*second)--;
+                          } else {
+                            (*second)++;
+                          } /* if */
+                        } /* if */
                       } /* if */
                       if (negativeSeconds) {
                         *micro_second = -*micro_second;
