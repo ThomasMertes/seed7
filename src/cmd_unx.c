@@ -465,6 +465,11 @@ static striType getCachedNameFromId (rtlHashType nameCache, genericType id)
         name = NULL;
       } else if (likely(ALLOC_STRI_SIZE_OK(name,
                                            cacheEntry->name->size))) {
+        /* If this allocation fails, name is NULL. */
+        /* A name of NULL signals a cache miss.    */
+        /* There is no danger to get double        */
+        /* entries, since hashAdd() fails if the   */
+        /* key is already in the hash map.         */
         name->size = cacheEntry->name->size;
         memcpy(name->mem, cacheEntry->name->mem,
                cacheEntry->name->size * sizeof(strElemType));
@@ -515,6 +520,8 @@ static rtlHashType addNameToCache (rtlHashType nameCache, genericType id, striTy
                                 (compareFuncType) &valueCmp,
                                 (createFuncType) &valueCreate,
                                 (createFuncType) &ptrCreateValue))) {
+            /* hashAdd() fails if there is not enough memory, */
+            /* or if the key is already in the hash map.      */
             FREE_STRI(cacheEntry->name);
             FREE_RECORD(cacheEntry, nameCacheEntryRecord,
                         count.name_cache);
@@ -533,7 +540,7 @@ static rtlHashType addNameToCache (rtlHashType nameCache, genericType id, striTy
 
 
 
-#if CACHE_GID_TO_NAME || CACHE_UID_TO_NAME
+#if CACHE_NAME_TO_GID || CACHE_NAME_TO_UID
 static void destrIdCacheEntry (rtlValueUnion cacheValue)
 
   {
@@ -596,7 +603,7 @@ static rtlHashType addIdToCache (rtlHashType idCache,
 
   /* addIdToCache */
     logFunction(printf("addIdToCache(" FMT_X_MEM ", \"%s\""
-                       FMT_U_GEN ", )\n",
+                       FMT_U_GEN ")\n",
                        (memSizeType) idCache,
                        striAsUnquotedCStri(name), id););
     if (idCache == NULL) {
@@ -608,7 +615,7 @@ static rtlHashType addIdToCache (rtlHashType idCache,
     } /* if */
     if (likely(idCache != NULL)) {
       if (likely(ALLOC_RECORD(cacheEntry, idCacheEntryRecord,
-                              count.name_cache))) {
+                              count.id_cache))) {
         cacheEntry->id = id;
         cacheEntry->timestamp = timMicroSec();
         nameKey.striValue = (striType) name;
@@ -618,6 +625,8 @@ static rtlHashType addIdToCache (rtlHashType idCache,
                               (compareFuncType) &strCmpValue,
                               (createFuncType) &strCreateValue,
                               (createFuncType) &ptrCreateValue))) {
+          /* hashAdd() fails if there is not enough memory, */
+          /* or if the key is already in the hash map.      */
           FREE_RECORD(cacheEntry, idCacheEntryRecord,
                       count.name_cache);
         } /* if */
@@ -646,12 +655,12 @@ void freeNameCache (void)
              (destrFuncType) &destrNameCacheEntry);
     userCache = NULL;
 #endif
-#if CACHE_GID_TO_NAME
+#if CACHE_NAME_TO_GID
     hshDestr(gidCache, (destrFuncType) &strDestrValue,
              (destrFuncType) &destrIdCacheEntry);
     gidCache = NULL;
 #endif
-#if CACHE_UID_TO_NAME
+#if CACHE_NAME_TO_UID
     hshDestr(uidCache, (destrFuncType) &strDestrValue,
              (destrFuncType) &destrIdCacheEntry);
     uidCache = NULL;
@@ -845,7 +854,7 @@ static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
           gid = grpResult->gr_gid;
 #if CACHE_NAME_TO_GID
           if (gid != (gid_t) -1) {
-            groupCache = addIdToCache(gidCache, group, (genericType) gid);
+            gidCache = addIdToCache(gidCache, group, (genericType) gid);
           } /* if */
 #endif
         } else if (os_group[0] >= '0' && os_group[0] <= '9') {
@@ -1110,7 +1119,7 @@ static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
           uid = pwdResult->pw_uid;
 #if CACHE_NAME_TO_UID
           if (uid != (uid_t) -1) {
-            groupCache = addIdToCache(uidCache, user, (genericType) uid);
+            uidCache = addIdToCache(uidCache, user, (genericType) uid);
           } /* if */
 #endif
         } else if (os_user[0] >= '0' && os_user[0] <= '9') {
