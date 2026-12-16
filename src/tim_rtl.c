@@ -734,76 +734,82 @@ boolType assignTime (const_cstriType isoDate, intType *year, intType *month,
     boolType okay = FALSE;
 
   /* assignTime */
-    numAssigned = sscanf(isoDate,
-                         FMT_D "-" FMT_D "%n-" FMT_D "%n "
-                         FMT_D "%n:" FMT_D "%n:" FMT_D "%n.%6s%n",
-                         year, month, &charsRead, day, &charsRead,
-                         hour, &charsRead, minute, &charsRead, second,
-                         &charsRead, microsecStri, &charsRead);
-    if (numAssigned >= 2 && (isoDate[charsRead] == '\0' ||
-                             (numAssigned == 7 && justDigits(&isoDate[charsRead])))) {
-      *microSecond = 0;
-      *isTime = FALSE;
-      if (numAssigned == 7) {
-        microsecStriLen = (memSizeType) strlen(microsecStri);
-        if (microsecStriLen < 6) {
-          memset(&microsecStri[microsecStriLen], '0', 6 - microsecStriLen);
-          microsecStri[6] = '\0';
-        } /* if */
-        okay = sscanf((const char *) microsecStri, FMT_D "%n",
-                      microSecond, &charsRead) == 1 &&
-               microsecStri[charsRead] == '\0';
-      } else {
-        okay = TRUE;
-        if (numAssigned <= 5) {
-          *second = 0;
-          if (numAssigned <= 4) {
-            *minute = 0;
-            if (numAssigned <= 3) {
-              *hour = 0;
-              if (numAssigned <= 2) {
-                *day = 1;
-              } /* if */
-            } /* if */
-          } /* if */
-        } /* if */
-      } /* if */
-      okay &= dateIsOkay(*year, *month, *day) &&
-              *hour   >= 0 && *hour   <= 23 &&
-              *minute >= 0 && *minute <= 59 &&
-              *second >= 0 && *second <= 59 &&
-              *microSecond >= 0 && *microSecond <= 999999;
+    if (isoDate[0] == ' ' || strpbrk(isoDate, "+\t\n\r") != NULL) {
+      okay = FALSE;
     } else {
       numAssigned = sscanf(isoDate,
-                           FMT_D ":" FMT_D "%n:" FMT_D "%n.%6s%n",
-                           hour, minute, &charsRead, second,
+                           FMT_D "-" FMT_D "%n-" FMT_D "%n "
+                           FMT_D "%n:" FMT_D "%n:" FMT_D "%n.%6s%n",
+                           year, month, &charsRead, day, &charsRead,
+                           hour, &charsRead, minute, &charsRead, second,
                            &charsRead, microsecStri, &charsRead);
       if (numAssigned >= 2 && (isoDate[charsRead] == '\0' ||
-                               (numAssigned == 4 && justDigits(&isoDate[charsRead])))) {
-        *year        = 0;
-        *month       = 1;
-        *day         = 1;
+                               (numAssigned == 7 && justDigits(&isoDate[charsRead])))) {
         *microSecond = 0;
-        *isTime = TRUE;
-        if (numAssigned == 4) {
+        *isTime = FALSE;
+        if (numAssigned == 7) {
           microsecStriLen = (memSizeType) strlen(microsecStri);
           if (microsecStriLen < 6) {
             memset(&microsecStri[microsecStriLen], '0', 6 - microsecStriLen);
             microsecStri[6] = '\0';
           } /* if */
-          okay = sscanf((const char *) microsecStri, FMT_D "%n",
+          okay = justDigits(microsecStri) &&
+                 sscanf((const char *) microsecStri, FMT_D "%n",
                         microSecond, &charsRead) == 1 &&
                  microsecStri[charsRead] == '\0';
         } else {
           okay = TRUE;
-          if (numAssigned <= 2) {
+          if (numAssigned <= 5) {
             *second = 0;
+            if (numAssigned <= 4) {
+              *minute = 0;
+              if (numAssigned <= 3) {
+                *hour = 0;
+                if (numAssigned <= 2) {
+                  *day = 1;
+                } /* if */
+              } /* if */
+            } /* if */
           } /* if */
         } /* if */
-        okay &= *hour   >= 0 && *hour   <= 23 &&
+        okay &= dateIsOkay(*year, *month, *day) &&
+                *hour   >= 0 && *hour   <= 23 &&
                 *minute >= 0 && *minute <= 59 &&
                 *second >= 0 && *second <= 59 &&
                 *microSecond >= 0 && *microSecond <= 999999;
+      } else {
+        numAssigned = sscanf(isoDate,
+                             FMT_D ":" FMT_D "%n:" FMT_D "%n.%6s%n",
+                             hour, minute, &charsRead, second,
+                             &charsRead, microsecStri, &charsRead);
+        if (numAssigned >= 2 && (isoDate[charsRead] == '\0' ||
+                                 (numAssigned == 4 && justDigits(&isoDate[charsRead])))) {
+          *year        = 0;
+          *month       = 1;
+          *day         = 1;
+          *microSecond = 0;
+          *isTime = TRUE;
+          if (numAssigned == 4) {
+            microsecStriLen = (memSizeType) strlen(microsecStri);
+            if (microsecStriLen < 6) {
+              memset(&microsecStri[microsecStriLen], '0', 6 - microsecStriLen);
+              microsecStri[6] = '\0';
+            } /* if */
+            okay = justDigits(microsecStri) &&
+                   sscanf((const char *) microsecStri, FMT_D "%n",
+                          microSecond, &charsRead) == 1 &&
+                   microsecStri[charsRead] == '\0';
+          } else {
+            okay = TRUE;
+            if (numAssigned <= 2) {
+              *second = 0;
+            } /* if */
+          } /* if */
+          okay &= *hour   >= 0 && *hour   <= 23 &&
+                  *minute >= 0 && *minute <= 59 &&
+                  *second >= 0 && *second <= 59 &&
+                  *microSecond >= 0 && *microSecond <= 999999;
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("assignTime(" F_D(04) "-" F_D(02) "-" F_D(02) " "
