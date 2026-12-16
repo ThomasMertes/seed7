@@ -6616,7 +6616,10 @@ bigIntType bigRand (const const_bigIntType low,
       randomNumber = NULL;
     } else {
       scale_limit = bigSbtr(high, low);
-      if (likely(scale_limit != NULL)) {
+      if (unlikely(scale_limit == NULL)) {
+        /* An exception has been raised. */
+        randomNumber = NULL;
+      } else {
         if (low->size > scale_limit->size) {
           randomNumber_size = low->size + 1;
         } else {

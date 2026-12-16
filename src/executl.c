@@ -1592,7 +1592,6 @@ void cpy_array_allow_overlap (objectType elem_to, objectType elem_from,
     memSizeType array_size)
 
   {
-    memSizeType position;
     errInfoType err_info = OKAY_NO_ERROR;
 
   /* cpy_array_allow_overlap */
