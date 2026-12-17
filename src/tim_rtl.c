@@ -877,7 +877,7 @@ boolType assignTime (const_cstriType isoDate, intType *year, intType *month,
 
 boolType assignIsoDuration (const const_ustriType isoDuration,
     intType *year, intType *month, intType *day, intType *hour,
-    intType *minute, intType *second, intType *micro_second)
+    intType *minute, intType *second, intType *microSecond)
   {
     const_ustriType stri;
     const_ustriType numStri;
@@ -887,17 +887,17 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
     boolType roundUp = FALSE;
     memSizeType microsecStriLen;
     char microsecStri[6 + NULL_TERMINATION_LEN];
+    intType yearDuration = 0;
+    intType monthDuration = 0;
+    intType dayDuration = 0;
+    intType hourDuration = 0;
+    intType minuteDuration = 0;
+    intType secondDuration = 0;
+    intType microSecondDuration = 0;
     boolType okay = TRUE;
 
   /* assignIsoDuration */
     logFunction(printf("assignIsoDuration(\"%s\")\n", isoDuration););
-    *year         = 0;
-    *month        = 0;
-    *day          = 0;
-    *hour         = 0;
-    *minute       = 0;
-    *second       = 0;
-    *micro_second = 0;
     stri = isoDuration;
     if (*stri != 'P') {
       okay = FALSE;
@@ -914,7 +914,7 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
           switch (*stri) {
             case 'Y':
               if (datePart) {
-                okay &= sscanf((const char *) numStri, FMT_D "Y", year) == 1;
+                okay &= sscanf((const char *) numStri, FMT_D "Y", &yearDuration) == 1;
                 aUnitIsPresent = okay;
                 stri++;
               } else {
@@ -923,16 +923,16 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
               break;
             case 'M':
               if (datePart) {
-                okay &= sscanf((const char *) numStri, FMT_D "M", month) == 1;
+                okay &= sscanf((const char *) numStri, FMT_D "M", &monthDuration) == 1;
               } else {
-                okay &= sscanf((const char *) numStri, FMT_D "M", minute) == 1;
+                okay &= sscanf((const char *) numStri, FMT_D "M", &minuteDuration) == 1;
               } /* if */
               aUnitIsPresent = okay;
               stri++;
               break;
             case 'D':
               if (datePart) {
-                okay &= sscanf((const char *) numStri, FMT_D "D", day) == 1;
+                okay &= sscanf((const char *) numStri, FMT_D "D", &dayDuration) == 1;
                 aUnitIsPresent = okay;
                 stri++;
               } else {
@@ -951,7 +951,7 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
               if (datePart) {
                 okay = FALSE;
               } else {
-                okay &= sscanf((const char *) numStri, FMT_D "H", hour) == 1;
+                okay &= sscanf((const char *) numStri, FMT_D "H", &hourDuration) == 1;
                 aUnitIsPresent = okay;
                 stri++;
               } /* if */
@@ -960,7 +960,7 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
               if (datePart) {
                 okay = FALSE;
               } else {
-                okay &= sscanf((const char *) numStri, FMT_D "S", second) == 1;
+                okay &= sscanf((const char *) numStri, FMT_D "S", &secondDuration) == 1;
                 aUnitIsPresent = okay;
                 stri++;
               } /* if */
@@ -970,7 +970,7 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
                 okay = FALSE;
               } else {
                 negativeSeconds = *numStri == '-';
-                okay &= sscanf((const char *) numStri, FMT_D ".", second) == 1;
+                okay &= sscanf((const char *) numStri, FMT_D ".", &secondDuration) == 1;
                 if (okay) {
                   stri++;
                   numStri = stri;
@@ -989,21 +989,21 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
                       memset(&microsecStri[microsecStriLen], '0', 6 - microsecStriLen);
                     } /* if */
                     microsecStri[6] = '\0';
-                    okay &= sscanf((const char *) microsecStri, FMT_D, micro_second) == 1;
+                    okay &= sscanf((const char *) microsecStri, FMT_D, &microSecondDuration) == 1;
                     if (okay) {
                       if (roundUp) {
-                        (*micro_second)++;
-                        if (*micro_second == 1000000) {
-                          *micro_second = 0;
+                        microSecondDuration++;
+                        if (microSecondDuration == 1000000) {
+                          microSecondDuration = 0;
                           if (negativeSeconds) {
-                            (*second)--;
+                            secondDuration--;
                           } else {
-                            (*second)++;
+                            secondDuration++;
                           } /* if */
                         } /* if */
                       } /* if */
                       if (negativeSeconds) {
-                        *micro_second = -*micro_second;
+                        microSecondDuration = -microSecondDuration;
                       } /* if */
                       if (*stri == 'S' && stri[1] == '\0') {
                         aUnitIsPresent = okay;
@@ -1027,6 +1027,15 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
     } /* if */
     if (!aUnitIsPresent) {
       okay = FALSE;
+    } /* if */
+    if (okay) {
+      *year        = yearDuration;
+      *month       = monthDuration;
+      *day         = dayDuration;
+      *hour        = hourDuration;
+      *minute      = minuteDuration;
+      *second      = secondDuration;
+      *microSecond = microSecondDuration;
     } /* if */
     logFunction(printf("assignIsoDuration(\"%s\") --> %d\n",
                        isoDuration, okay););

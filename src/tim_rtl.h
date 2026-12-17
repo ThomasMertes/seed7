@@ -62,4 +62,4 @@ boolType assignTime (const_cstriType isoDate, intType *year, intType *month,
     intType *microSecond, boolType *isTime);
 boolType assignIsoDuration (const const_ustriType isoDuration,
     intType *year, intType *month, intType *day, intType *hour,
-    intType *minute, intType *second, intType *micro_second);
+    intType *minute, intType *second, intType *microSecond);
