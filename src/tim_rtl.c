@@ -991,7 +991,7 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
                       memset(&microsecStri[microsecStriLen], '0', 6 - microsecStriLen);
                     } /* if */
                     microsecStri[6] = '\0';
-                    okay &= sscanf((const char *) microsecStri, FMT_D "S", micro_second) == 1;
+                    okay &= sscanf((const char *) microsecStri, FMT_D, micro_second) == 1;
                     if (okay) {
                       if (roundUp) {
                         (*micro_second)++;
