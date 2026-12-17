@@ -39,6 +39,7 @@
 #include "time.h"
 #include "string.h"
 #include "errno.h"
+#include "ctype.h"
 
 #include "common.h"
 #include "big_drv.h"
@@ -715,9 +716,29 @@ boolType dateIsOkay (intType year, intType month, intType day)
 
 
 
+static int getOneOrTwoDigitDecimal (const_cstriType *striPtr)
+
+  {
+    const_cstriType stri;
+    int number;
+
+  /* getOneOrTwoDigitDecimal */
+    stri = *striPtr;
+    if (isdigit((unsigned char) (stri)[1])) {
+      number = 10 * ((stri)[0] - '0') + ((stri)[1] - '0');
+      *striPtr += 2;
+    } else {
+      number = (stri)[0] - '0';
+      (*striPtr)++;
+    } /* if */
+    return number;
+  } /* getOneOrTwoDigitDecimal */
+
+
+
 /**
  *  Assign date and time from a string with the given 'isoDate'.
- *  Possible formats for 'isoData' are "yyyy-mm-dd hh:mm:ss.uuuuuu",
+ *  Possible formats for 'isoDate' are "yyyy-mm-dd hh:mm:ss.uuuuuu",
  *  "yyyy-mm-dd hh:mm:ss", "yyyy-mm-dd hh:mm", "yyyy-mm-dd hh",
  *  "yyyy-mm-dd", "yyyy-mm", "hh:mm:ss.uuuuuu", "hh:mm:ss" and "hh:mm".
  *  @param isoDate String with an ISO date/time.
@@ -727,132 +748,130 @@ boolType assignTime (const_cstriType isoDate, intType *year, intType *month,
     intType *microSecond, boolType *isTime)
 
   {
-    int numAssigned;
-    int charsRead;
+    const_cstriType stri;
+    const_cstriType numStri;
     boolType negative;
-    char yearStri[5 + NULL_TERMINATION_LEN];
-    char monthStri[2 + NULL_TERMINATION_LEN];
-    char dayStri[2 + NULL_TERMINATION_LEN];
-    char hourStri[2 + NULL_TERMINATION_LEN];
-    char minuteStri[2 + NULL_TERMINATION_LEN];
-    char secondStri[2 + NULL_TERMINATION_LEN];
-    char microsecStri[6 + NULL_TERMINATION_LEN];
-    memSizeType microsecStriLen;
+    memSizeType numDigits;
+    char decimalBuffer[DECIMAL_DIGITS_IN_INTTYPE + NULL_TERMINATION_LEN];
+    intType yearNum = 0;
+    intType monthNum = 1;
+    intType dayNum = 1;
+    intType hourNum = 0;
+    intType minuteNum = 0;
+    intType secondNum = 0;
+    intType microSecondNum = 0;
     boolType okay;
 
   /* assignTime */
-    *year        = 0;
-    *month       = 1;
-    *day         = 1;
-    *hour        = 0;
-    *minute      = 0;
-    *second      = 0;
-    *microSecond = 0;
-    negative = isoDate[0] == '-';
+    logFunction(printf("assignTime(\"%s\", *)\n", isoDate););
+    stri = isoDate;
+    negative = stri[0] == '-';
     if (negative) {
-      numAssigned = sscanf(&isoDate[1],
-                           "%5[0-9]-%2[0-9]%n-%2[0-9]%n %2[0-9]%n:%2[0-9]%n:%2[0-9]%n.%6[0-9]%n",
-                           yearStri, monthStri, &charsRead, dayStri, &charsRead,
-                           hourStri, &charsRead, minuteStri, &charsRead, secondStri,
-                           &charsRead, microsecStri, &charsRead);
-    } else {
-      numAssigned = sscanf(isoDate,
-                           "%5[0-9]-%2[0-9]%n-%2[0-9]%n %2[0-9]%n:%2[0-9]%n:%2[0-9]%n.%6[0-9]%n",
-                           yearStri, monthStri, &charsRead, dayStri, &charsRead,
-                           hourStri, &charsRead, minuteStri, &charsRead, secondStri,
-                           &charsRead, microsecStri, &charsRead);
+      stri++;
     } /* if */
-    if (numAssigned >= 2) {
+    numStri = stri;
+    stri += strspn(stri, "0123456789");
+    numDigits = (memSizeType) (stri - numStri);
+    if (numDigits == 0 || numDigits > DECIMAL_DIGITS_IN_INTTYPE) {
+      okay = FALSE;
+    } else if (stri[0] == '-' && isdigit((unsigned char) stri[1])) {
       *isTime = FALSE;
-      if (negative) {
-        charsRead++;
-      } /* if */
-      okay = justDigits(yearStri) &&
-             sscanf(yearStri, FMT_D, year) == 1;
-      if (negative) {
-        *year = -*year;
-      } /* if */
-      okay &= justDigits(monthStri) &&
-              sscanf(monthStri, FMT_D, month) == 1;
-      if (numAssigned >= 3) {
-        okay &= justDigits(dayStri) &&
-                sscanf(dayStri, FMT_D, day) == 1;
-        if (numAssigned >= 4) {
-          okay &= justDigits(hourStri) &&
-                  sscanf(hourStri, FMT_D, hour) == 1;
-          if (numAssigned >= 5) {
-            okay &= justDigits(minuteStri) &&
-                    sscanf(minuteStri, FMT_D, minute) == 1;
-            if (numAssigned >= 6) {
-              okay &= justDigits(secondStri) &&
-                      sscanf(secondStri, FMT_D, second) == 1;
-              *microSecond = 0;
-              if (numAssigned == 7) {
-                microsecStriLen = (memSizeType) strlen(microsecStri);
-                if (microsecStriLen < 6) {
-                  memset(&microsecStri[microsecStriLen], '0', 6 - microsecStriLen);
-                  microsecStri[6] = '\0';
+      memcpy(decimalBuffer, numStri, numDigits);
+      decimalBuffer[numDigits] = '\0';
+      okay = sscanf(decimalBuffer, FMT_D, &yearNum) == 1;
+      if (okay) {
+        if (negative) {
+          yearNum = -yearNum;
+        } /* if */
+        stri++;
+        monthNum = getOneOrTwoDigitDecimal(&stri);
+        if (stri[0] == '-' && isdigit((unsigned char) stri[1])) {
+          stri++;
+          dayNum = getOneOrTwoDigitDecimal(&stri);
+          if (stri[0] == ' ' && isdigit((unsigned char) stri[1])) {
+            stri++;
+            hourNum = getOneOrTwoDigitDecimal(&stri);
+            if (stri[0] == ':' && isdigit((unsigned char) stri[1])) {
+              stri++;
+              minuteNum = getOneOrTwoDigitDecimal(&stri);
+              if (stri[0] == ':' && isdigit((unsigned char) stri[1])) {
+                stri++;
+                secondNum = getOneOrTwoDigitDecimal(&stri);
+                if (stri[0] == '.' && isdigit((unsigned char) stri[1])) {
+                  stri++;
+                  numStri = stri;
+                  stri += strspn(stri, "0123456789");
+                  numDigits = (memSizeType) (stri - numStri);
+                  if (numDigits > 6) {
+                    memcpy(decimalBuffer, numStri, 6);
+                  } else if (numDigits == 6) {
+                    memcpy(decimalBuffer, numStri, 6);
+                  } else {
+                    memcpy(decimalBuffer, numStri, numDigits);
+                    memset(&decimalBuffer[numDigits], '0', 6 - numDigits);
+                  } /* if */
+                  decimalBuffer[6] = '\0';
+                  okay = sscanf(decimalBuffer, FMT_D, &microSecondNum) == 1;
                 } /* if */
-                okay &= (isoDate[charsRead] == '\0' ||
-                         justDigits(&isoDate[charsRead])) &&
-                        sscanf(microsecStri, FMT_D, microSecond) == 1;
               } /* if */
             } /* if */
           } /* if */
         } /* if */
       } /* if */
-      if (numAssigned < 7 && isoDate[charsRead] != '\0') {
-        okay = FALSE;
-      } else {
-        okay &= dateIsOkay(*year, *month, *day) &&
-                *hour   >= 0 && *hour   <= 23 &&
-                *minute >= 0 && *minute <= 59 &&
-                *second >= 0 && *second <= 59 &&
-                *microSecond >= 0 && *microSecond <= 999999;
+    } else if (stri[0] == ':' && isdigit((unsigned char) stri[1]) &&
+               numDigits <= 2 && !negative) {
+      *isTime = TRUE;
+      okay = TRUE;
+      hourNum = getOneOrTwoDigitDecimal(&numStri);
+      stri++;
+      minuteNum = getOneOrTwoDigitDecimal(&stri);
+      if (stri[0] == ':' && isdigit((unsigned char) stri[1])) {
+        stri++;
+        secondNum = getOneOrTwoDigitDecimal(&stri);
+        if (stri[0] == '.' && isdigit((unsigned char) stri[1])) {
+          stri++;
+          numStri = stri;
+          stri += strspn((const char *) stri, "0123456789");
+          numDigits = (memSizeType) (stri - numStri);
+          if (numDigits > 6) {
+            memcpy(decimalBuffer, numStri, 6);
+          } else if (numDigits == 6) {
+            memcpy(decimalBuffer, numStri, 6);
+          } else {
+            memcpy(decimalBuffer, numStri, numDigits);
+            memset(&decimalBuffer[numDigits], '0', 6 - numDigits);
+          } /* if */
+          decimalBuffer[6] = '\0';
+          okay = sscanf(decimalBuffer, FMT_D, &microSecondNum) == 1;
+        } /* if */
       } /* if */
     } else {
-      numAssigned = sscanf(isoDate,
-                           "%2[0-9]:%2[0-9]%n:%2[0-9]%n.%6[0-9]%n",
-                           hourStri, minuteStri, &charsRead, secondStri,
-                           &charsRead, microsecStri, &charsRead);
-      if (numAssigned >= 2) {
-        *isTime = TRUE;
-        okay = justDigits(hourStri) &&
-               sscanf(hourStri, FMT_D, hour) == 1;
-        okay &= justDigits(minuteStri) &&
-                sscanf(minuteStri, FMT_D, minute) == 1;
-        if (numAssigned >= 3) {
-          okay &= justDigits(secondStri) &&
-                  sscanf(secondStri, FMT_D, second) == 1;
-          *microSecond = 0;
-          if (numAssigned == 4) {
-            microsecStriLen = (memSizeType) strlen(microsecStri);
-            if (microsecStriLen < 6) {
-              memset(&microsecStri[microsecStriLen], '0', 6 - microsecStriLen);
-              microsecStri[6] = '\0';
-            } /* if */
-            okay &= (isoDate[charsRead] == '\0' ||
-                     justDigits(&isoDate[charsRead])) &&
-                    sscanf(microsecStri, FMT_D, microSecond) == 1;
-          } /* if */
-        } /* if */
-        if (numAssigned < 4 && isoDate[charsRead] != '\0') {
-          okay = FALSE;
-        } else {
-          okay &= *hour   >= 0 && *hour   <= 23 &&
-                  *minute >= 0 && *minute <= 59 &&
-                  *second >= 0 && *second <= 59 &&
-                  *microSecond >= 0 && *microSecond <= 999999;
-        } /* if */
-      } else {
-        okay = FALSE;
-      } /* if */
+      okay = FALSE;
     } /* if */
-    logFunction(printf("assignTime(" F_D(04) "-" F_D(02) "-" F_D(02) " "
-                                     F_D(02) ":" F_D(02) ":" F_D(02) "."
-                                     F_D(06) ", %d) --> %d\n",
-                       *year, *month, *day, *hour, *minute, *second,
-                       *microSecond, *isTime, okay););
+    okay &= stri[0] == '\0';
+    okay &= dateIsOkay(yearNum, monthNum, dayNum) &&
+            hourNum   >= 0 && hourNum   <= 23 &&
+            minuteNum >= 0 && minuteNum <= 59 &&
+            secondNum >= 0 && secondNum <= 59 &&
+            microSecondNum >= 0 && microSecondNum <= 999999;
+    if (okay) {
+      *year        = yearNum;
+      *month       = monthNum;
+      *day         = dayNum;
+      *hour        = hourNum;
+      *minute      = minuteNum;
+      *second      = secondNum;
+      *microSecond = microSecondNum;
+    } /* if */
+    logFunction(if (okay) {
+	          printf("assignTime(" F_D(04) "-" F_D(02) "-" F_D(02) " "
+                                       F_D(02) ":" F_D(02) ":" F_D(02) "."
+                                       F_D(06) ", %d) --> %d\n",
+                         *year, *month, *day, *hour, *minute, *second,
+                         *microSecond, *isTime, okay);
+               } else {
+	         printf("assignTime --> %d\n", okay);
+               });
     return okay;
   } /* assignTime */
 
