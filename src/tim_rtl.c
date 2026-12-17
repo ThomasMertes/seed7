@@ -71,8 +71,6 @@
 #endif
 #endif
 
-#define justDigits(s) ((s)[strspn((s), "0123456789")] == '\0')
-
 #define SECONDS_PER_DAY 86400
 #define SECONDS_PER_YEAR (SECONDS_PER_DAY * 365)
 /* Days between 0-01-01 and 1900-01-01 */
