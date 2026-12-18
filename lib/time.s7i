@@ -36,7 +36,7 @@ include "enable_io.s7i";
  *  its official introduction). This convention is used according to
  *  ISO 8601 which also defines that positive and negative years exist
  *  and that the year preceding 1 is 0. Time is measured in hours,
- *  minutes, seconds and micro seconds. Additionally, the difference
+ *  minutes, seconds and microseconds. Additionally, the difference
  *  from UTC and a flag indicating daylight saving time are maintained.
  *)
 const type: time is new object struct
@@ -842,7 +842,7 @@ const func integer: julianDayNumber (in time: aDate) is func
 
 (**
  *  Return the time of a ''julianDayNumber''.
- *  The julian day number is the number of days that have elapsed
+ *  The Julian day number is the number of days that have elapsed
  *  since January 1, 4713 BC in the proleptic Julian calendar.
  *  @return the time 0:00:00 at the day with the ''julianDayNumber''.
  *)
@@ -1049,7 +1049,7 @@ const func time: setLocalTZ (in time: aTime) is func
 
 (**
  *  Compute pseudo-random time in the range [low, high].
- *  The random values are uniform distributed.
+ *  The random values are uniformly distributed.
  *  @return a random time such that low <= rand(low, high) and
  *          rand(low, high) <= high holds.
  *  @exception RANGE_ERROR The range is empty (low > high holds).
