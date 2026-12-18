@@ -702,6 +702,7 @@ static striType getGroupFromGid (gid_t gid, errInfoType *err_info)
           largeBuffer = malloc(bufferSize);
           if (unlikely(largeBuffer == NULL)) {
             *err_info = MEMORY_ERROR;
+            group = NULL;
           } else {
             getgrgid_result = getgrgid_r(gid, &grp, largeBuffer,
                                          bufferSize, &grpResult);
@@ -710,6 +711,7 @@ static striType getGroupFromGid (gid_t gid, errInfoType *err_info)
               largeBuffer = NULL;
               if (unlikely(bufferSize > MAX_MEMSIZETYPE / 2)) {
                 *err_info = MEMORY_ERROR;
+                group = NULL;
               } else {
                 bufferSize *= 2;
               } /* if */
@@ -718,32 +720,33 @@ static striType getGroupFromGid (gid_t gid, errInfoType *err_info)
         } while (getgrgid_result == ERANGE &&
                  *err_info == OKAY_NO_ERROR);
       } /* if */
-      if (unlikely(*err_info == OKAY_NO_ERROR &&
-                   getgrgid_result != 0)) {
-        logError(printf("getGroupFromGid: getgrgid_r(" FMT_GID ", ...) failed:\n"
-                        "errno=%d\nerror: %s\n",
-                        gid, getgrgid_result, strerror(getgrgid_result)););
-        *err_info = FILE_ERROR;
-        group = NULL;
-      } else
+      if (likely(*err_info == OKAY_NO_ERROR)) {
+        if (unlikely(getgrgid_result != 0)) {
+          logError(printf("getGroupFromGid: getgrgid_r(" FMT_GID ", ...) failed:\n"
+                          "errno=%d\nerror: %s\n",
+                          gid, getgrgid_result, strerror(getgrgid_result)););
+          *err_info = FILE_ERROR;
+          group = NULL;
+        } else
 #else
-      grpResult = getgrgid(gid);
+        grpResult = getgrgid(gid);
 #endif
-      {
-        if (grpResult != NULL) {
-          group = cstri8_or_cstri_to_stri(grpResult->gr_name);
-        } else {
-          group = intStr((intType) gid);
-        } /* if */
-        if (unlikely(group == NULL)) {
-          *err_info = MEMORY_ERROR;
+        {
+          if (grpResult != NULL) {
+            group = cstri8_or_cstri_to_stri(grpResult->gr_name);
+          } else {
+            group = intStr((intType) gid);
+          } /* if */
+          if (unlikely(group == NULL)) {
+            *err_info = MEMORY_ERROR;
 #if CACHE_GID_TO_NAME
-        } else {
-          groupCache = addNameToCache(groupCache, (genericType) gid, group);
+          } else {
+            groupCache = addNameToCache(groupCache, (genericType) gid, group);
 #endif
-        } /* if */
-      }
+          } /* if */
+        }
 #if HAS_GETGRGID_R
+      } /* if */
       if (largeBuffer != NULL) {
         free(largeBuffer);
       } /* if */
@@ -823,6 +826,7 @@ static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
             largeBuffer = malloc(bufferSize);
             if (unlikely(largeBuffer == NULL)) {
               *err_info = MEMORY_ERROR;
+              gid = (gid_t) -1;
             } else {
               getgrnam_result = getgrnam_r(os_group, &grp, largeBuffer,
                                            bufferSize, &grpResult);
@@ -831,6 +835,7 @@ static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
                 largeBuffer = NULL;
                 if (unlikely(bufferSize > MAX_MEMSIZETYPE / 2)) {
                   *err_info = MEMORY_ERROR;
+                  gid = (gid_t) -1;
                 } else {
                   bufferSize *= 2;
                 } /* if */
@@ -839,38 +844,39 @@ static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
           } while (getgrnam_result == ERANGE &&
                    *err_info == OKAY_NO_ERROR);
         } /* if */
-        if (unlikely(*err_info == OKAY_NO_ERROR &&
-                     getgrnam_result != 0)) {
-          logError(printf("getGidFromGroup: getgrnam_r(\"%s\", ...) failed:\n"
-                          "errno=%d\nerror: %s\n",
-                          os_group, getgrnam_result, strerror(getgrnam_result)););
-          *err_info = FILE_ERROR;
-          gid = (gid_t) -1;
-        } else
+        if (likely(*err_info == OKAY_NO_ERROR)) {
+          if (unlikely(getgrnam_result != 0)) {
+            logError(printf("getGidFromGroup: getgrnam_r(\"%s\", ...) failed:\n"
+                            "errno=%d\nerror: %s\n",
+                            os_group, getgrnam_result, strerror(getgrnam_result)););
+            *err_info = FILE_ERROR;
+            gid = (gid_t) -1;
+          } else
 #elif HAS_GETGRNAM
-        grpResult = getgrnam(os_group);
+          grpResult = getgrnam(os_group);
 #endif
-        if (grpResult != NULL) {
-          gid = grpResult->gr_gid;
+          if (grpResult != NULL) {
+            gid = grpResult->gr_gid;
 #if CACHE_NAME_TO_GID
-          if (gid != (gid_t) -1) {
-            gidCache = addIdToCache(gidCache, group, (genericType) gid);
-          } /* if */
+            if (gid != (gid_t) -1) {
+              gidCache = addIdToCache(gidCache, group, (genericType) gid);
+            } /* if */
 #endif
-        } else if (os_group[0] >= '0' && os_group[0] <= '9') {
-          gidNum = strtoul(os_group, &endptr, 10);
-          if (gidNum != ULONG_MAX && endptr[0] == '\0' &&
-              (gid_t) gidNum == gidNum && (gid_t) gidNum != (gid_t) -1) {
-            gid = (gid_t) gidNum;
+          } else if (os_group[0] >= '0' && os_group[0] <= '9') {
+            gidNum = strtoul(os_group, &endptr, 10);
+            if (gidNum != ULONG_MAX && endptr[0] == '\0' &&
+                (gid_t) gidNum == gidNum && (gid_t) gidNum != (gid_t) -1) {
+              gid = (gid_t) gidNum;
+            } else {
+              *err_info = RANGE_ERROR;
+              gid = (gid_t) -1;
+            } /* if */
           } else {
             *err_info = RANGE_ERROR;
             gid = (gid_t) -1;
           } /* if */
-        } else {
-          *err_info = RANGE_ERROR;
-          gid = (gid_t) -1;
-        } /* if */
 #if HAS_GETGRNAM_R
+        } /* if */
         if (largeBuffer != NULL) {
           free(largeBuffer);
         } /* if */
@@ -967,6 +973,7 @@ static striType getUserFromUid (uid_t uid, errInfoType *err_info)
           largeBuffer = malloc(bufferSize);
           if (unlikely(largeBuffer == NULL)) {
             *err_info = MEMORY_ERROR;
+            user = NULL;
           } else {
             getpwuid_result = getpwuid_r(uid, &pwd, largeBuffer,
                                          bufferSize, &pwdResult);
@@ -975,6 +982,7 @@ static striType getUserFromUid (uid_t uid, errInfoType *err_info)
               largeBuffer = NULL;
               if (unlikely(bufferSize > MAX_MEMSIZETYPE / 2)) {
                 *err_info = MEMORY_ERROR;
+                user = NULL;
               } else {
                 bufferSize *= 2;
               } /* if */
@@ -983,32 +991,33 @@ static striType getUserFromUid (uid_t uid, errInfoType *err_info)
         } while (getpwuid_result == ERANGE &&
                  *err_info == OKAY_NO_ERROR);
       } /* if */
-      if (unlikely(*err_info == OKAY_NO_ERROR &&
-                   getpwuid_result != 0)) {
-        logError(printf("getUserFromUid: getpwuid_r(" FMT_UID ", ...) failed:\n"
-                        "errno=%d\nerror: %s\n",
-                        uid, getpwuid_result, strerror(getpwuid_result)););
-        *err_info = FILE_ERROR;
-        user = NULL;
-      } else
+      if (likely(*err_info == OKAY_NO_ERROR)) {
+        if (unlikely(getpwuid_result != 0)) {
+          logError(printf("getUserFromUid: getpwuid_r(" FMT_UID ", ...) failed:\n"
+                          "errno=%d\nerror: %s\n",
+                          uid, getpwuid_result, strerror(getpwuid_result)););
+          *err_info = FILE_ERROR;
+          user = NULL;
+        } else
 #else
-      pwdResult = getpwuid(uid);
+        pwdResult = getpwuid(uid);
 #endif
-      {
-        if (pwdResult != NULL) {
-          user = cstri8_or_cstri_to_stri(pwdResult->pw_name);
-        } else {
-          user = intStr((intType) uid);
-        } /* if */
-        if (unlikely(user == NULL)) {
-          *err_info = MEMORY_ERROR;
+        {
+          if (pwdResult != NULL) {
+            user = cstri8_or_cstri_to_stri(pwdResult->pw_name);
+          } else {
+            user = intStr((intType) uid);
+          } /* if */
+          if (unlikely(user == NULL)) {
+            *err_info = MEMORY_ERROR;
 #if CACHE_UID_TO_NAME
-        } else {
-          userCache = addNameToCache(userCache, (genericType) uid, user);
+          } else {
+            userCache = addNameToCache(userCache, (genericType) uid, user);
 #endif
-        } /* if */
-      }
+          } /* if */
+        }
 #if HAS_GETPWUID_R
+      } /* if */
       if (largeBuffer != NULL) {
         free(largeBuffer);
       } /* if */
@@ -1088,6 +1097,7 @@ static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
             largeBuffer = malloc(bufferSize);
             if (unlikely(largeBuffer == NULL)) {
               *err_info = MEMORY_ERROR;
+              uid = (uid_t) -1;
             } else {
               getpwnam_result = getpwnam_r(os_user, &pwd, largeBuffer,
                                            bufferSize, &pwdResult);
@@ -1096,6 +1106,7 @@ static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
                 largeBuffer = NULL;
                 if (unlikely(bufferSize > MAX_MEMSIZETYPE / 2)) {
                   *err_info = MEMORY_ERROR;
+                  uid = (uid_t) -1;
                 } else {
                   bufferSize *= 2;
                 } /* if */
@@ -1104,38 +1115,39 @@ static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
           } while (getpwnam_result == ERANGE &&
                    *err_info == OKAY_NO_ERROR);
         } /* if */
-        if (unlikely(*err_info == OKAY_NO_ERROR &&
-                     getpwnam_result != 0)) {
-          logError(printf("getUidFromUser: getpwnam_r(\"%s\", ...) failed:\n"
-                          "errno=%d\nerror: %s\n",
-                          os_user, getpwnam_result, strerror(getpwnam_result)););
-          *err_info = FILE_ERROR;
-          uid = (uid_t) -1;
-        } else
+        if (likely(*err_info == OKAY_NO_ERROR)) {
+          if (unlikely(getpwnam_result != 0)) {
+            logError(printf("getUidFromUser: getpwnam_r(\"%s\", ...) failed:\n"
+                            "errno=%d\nerror: %s\n",
+                            os_user, getpwnam_result, strerror(getpwnam_result)););
+            *err_info = FILE_ERROR;
+            uid = (uid_t) -1;
+          } else
 #elif HAS_GETPWNAM
-        pwdResult = getpwnam(os_user);
+          pwdResult = getpwnam(os_user);
 #endif
-        if (pwdResult != NULL) {
-          uid = pwdResult->pw_uid;
+          if (pwdResult != NULL) {
+            uid = pwdResult->pw_uid;
 #if CACHE_NAME_TO_UID
-          if (uid != (uid_t) -1) {
-            uidCache = addIdToCache(uidCache, user, (genericType) uid);
-          } /* if */
+            if (uid != (uid_t) -1) {
+              uidCache = addIdToCache(uidCache, user, (genericType) uid);
+            } /* if */
 #endif
-        } else if (os_user[0] >= '0' && os_user[0] <= '9') {
-          uidNum = strtoul(os_user, &endptr, 10);
-          if (uidNum != ULONG_MAX && endptr[0] == '\0' &&
-              (uid_t) uidNum == uidNum && (uid_t) uidNum != (uid_t) -1) {
-            uid = (uid_t) uidNum;
+          } else if (os_user[0] >= '0' && os_user[0] <= '9') {
+            uidNum = strtoul(os_user, &endptr, 10);
+            if (uidNum != ULONG_MAX && endptr[0] == '\0' &&
+                (uid_t) uidNum == uidNum && (uid_t) uidNum != (uid_t) -1) {
+              uid = (uid_t) uidNum;
+            } else {
+              *err_info = RANGE_ERROR;
+              uid = (uid_t) -1;
+            } /* if */
           } else {
             *err_info = RANGE_ERROR;
             uid = (uid_t) -1;
           } /* if */
-        } else {
-          *err_info = RANGE_ERROR;
-          uid = (uid_t) -1;
-        } /* if */
 #if HAS_GETPWNAM_R
+	} /* if */
         if (largeBuffer != NULL) {
           free(largeBuffer);
         } /* if */
