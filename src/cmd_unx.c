@@ -746,9 +746,9 @@ static striType getGroupFromGid (gid_t gid, errInfoType *err_info)
           } /* if */
         }
 #if HAS_GETGRGID_R
-      } /* if */
-      if (largeBuffer != NULL) {
-        free(largeBuffer);
+        if (largeBuffer != NULL) {
+          free(largeBuffer);
+        } /* if */
       } /* if */
 #endif
 #if CACHE_GID_TO_NAME
@@ -876,9 +876,9 @@ static gid_t getGidFromGroup (const const_striType group, errInfoType *err_info)
             gid = (gid_t) -1;
           } /* if */
 #if HAS_GETGRNAM_R
-        } /* if */
-        if (largeBuffer != NULL) {
-          free(largeBuffer);
+          if (largeBuffer != NULL) {
+            free(largeBuffer);
+          } /* if */
         } /* if */
 #endif
         os_stri_free(os_group);
@@ -1017,9 +1017,9 @@ static striType getUserFromUid (uid_t uid, errInfoType *err_info)
           } /* if */
         }
 #if HAS_GETPWUID_R
-      } /* if */
-      if (largeBuffer != NULL) {
-        free(largeBuffer);
+        if (largeBuffer != NULL) {
+          free(largeBuffer);
+        } /* if */
       } /* if */
 #endif
 #if CACHE_UID_TO_NAME
@@ -1147,9 +1147,9 @@ static uid_t getUidFromUser (const const_striType user, errInfoType *err_info)
             uid = (uid_t) -1;
           } /* if */
 #if HAS_GETPWNAM_R
-	} /* if */
-        if (largeBuffer != NULL) {
-          free(largeBuffer);
+          if (largeBuffer != NULL) {
+            free(largeBuffer);
+          } /* if */
         } /* if */
 #endif
         os_stri_free(os_user);
