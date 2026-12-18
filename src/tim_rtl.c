@@ -80,6 +80,8 @@
 #define MINIMUM_TIMESTAMP_YEAR -292277022657
 #define MAXIMUM_TIMESTAMP_YEAR  292277026596
 
+#define isLeapYear(year) (((year) % 4 == 0 && (year) % 100 != 0) || (year) % 400 == 0)
+
 static const int monthDays[2][12] = {
     {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31},
     {31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}};
@@ -110,11 +112,7 @@ time_t unchecked_mkutc (struct tm *timeptr)
                        timeptr->tm_year, timeptr->tm_mon, timeptr->tm_mday,
                        timeptr->tm_hour, timeptr->tm_min, timeptr->tm_sec););
     real_year = 1900 + timeptr->tm_year;
-    if ((real_year % 4 == 0 && real_year % 100 != 0) || real_year % 400 == 0) {
-      leap_year = 1;
-    } else {
-      leap_year = 0;
-    } /* if */
+    leap_year = isLeapYear(real_year);
     year_before = real_year - 1;
     if (year_before < 0) {
       /* Year_before is divided and truncated towards minus infinite. */
@@ -192,7 +190,7 @@ void timFromOsTimestamp (time_t timestamp,
       /* Under Linux this never happens, but Windows has this problem. */
       if (unlikely(*timeZone < -12 * 60)) {
         *timeZone += 24 * 60;
-        if (*day < monthDays[(*year % 4 == 0 && *year % 100 != 0) || *year % 400 == 0][*month - 1]) {
+        if (*day < monthDays[isLeapYear(*year)][*month - 1]) {
           (*day)++;
         } else if (*month < 12) {
           (*month)++;
@@ -208,7 +206,7 @@ void timFromOsTimestamp (time_t timestamp,
           (*day)--;
         } else if (*month > 1) {
           (*month)--;
-          *day = monthDays[(*year % 4 == 0 && *year % 100 != 0) || *year % 400 == 0][*month - 1];
+          *day = monthDays[isLeapYear(*year)][*month - 1];
         } else {
           (*year)--;
           *month = 12;
@@ -270,7 +268,7 @@ void timFromIntTimestamp (intType timestamp,
         *hour += 24;
       } /* if */
     } /* if */
-    monthLength = monthDays[(*year % 4 == 0 && *year % 100 != 0) || *year % 400 == 0][*month - 1];
+    monthLength = monthDays[isLeapYear(*year)][*month - 1];
     while (*day > monthLength) {
       *day -= monthLength;
       if (*month < 12) {
@@ -279,7 +277,7 @@ void timFromIntTimestamp (intType timestamp,
         *month = 1;
         (*year)++;
       } /* if */
-      monthLength = monthDays[(*year % 4 == 0 && *year % 100 != 0) || *year % 400 == 0][*month - 1];
+      monthLength = monthDays[isLeapYear(*year)][*month - 1];
     } /* while */
     while (*day < 1) {
       if (*month > 1) {
@@ -288,7 +286,7 @@ void timFromIntTimestamp (intType timestamp,
         *month = 12;
         (*year)--;
       } /* if */
-      *day += monthDays[(*year % 4 == 0 && *year % 100 != 0) || *year % 400 == 0][*month - 1];
+      *day += monthDays[isLeapYear(*year)][*month - 1];
     } /* while */
     logFunction(printf("timFromIntTimestamp(" FMT_D ", "
                        F_D(04) "-" F_D(02) "-" F_D(02) " "
@@ -378,11 +376,7 @@ void timUtcFromTimestamp (timeStampType timestamp,
                     DAYS_FROM_0_TO_1970;
         } /* if */
         yearDay = daysSince1970_01_01 - dayJan1;
-        if ((currentYear % 4 == 0 && currentYear % 100 != 0) || currentYear % 400 == 0) {
-          leapYear = 1;
-        } else {
-          leapYear = 0;
-        } /* if */
+        leapYear = isLeapYear(currentYear);
         if (yearDay >= (leapYear ? 366 : 365)) {
           /* Add at least one year. Underestimate the added number */
           /* of years, by assuming that every year is a leap year. */
@@ -408,11 +402,7 @@ void timUtcFromTimestamp (timeStampType timestamp,
         } /* if */
       } while (yearDay < 0);
     } /* if */
-    if ((currentYear % 4 == 0 && currentYear % 100 != 0) || currentYear % 400 == 0) {
-      leapYear = 1;
-    } else {
-      leapYear = 0;
-    } /* if */
+    leapYear = isLeapYear(currentYear);
     for (monthIdx = 0; monthIdx < 12 && yearDay >= yearDays[leapYear][monthIdx]; monthIdx++) ;
     *year = currentYear;
     *month = monthIdx;
@@ -439,7 +429,7 @@ timeStampType timToTimestamp (intType year, intType month, intType day,
     intType hour, intType minute, intType second, intType timeZone)
 
   {
-    int leap_year;
+    int leapYear;
     timeStampType previousYear;
     timeStampType timestamp;
 
@@ -448,15 +438,11 @@ timeStampType timToTimestamp (intType year, intType month, intType day,
                                          F_D(02) ":" F_D(02) ":" F_D(02) " "
                                          FMT_D ")\n",
                        year, month, day, hour, minute, second, timeZone););
-    if ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0) {
-      leap_year = 1;
-    } else {
-      leap_year = 0;
-    } /* if */
+    leapYear = isLeapYear(year);
     if (unlikely(year <= MINIMUM_TIMESTAMP_YEAR ||
                  year >= MAXIMUM_TIMESTAMP_YEAR ||
                  month < 1 || month > 12 || day < 1 ||
-                 day > monthDays[leap_year][month - 1] ||
+                 day > monthDays[leapYear][month - 1] ||
                  hour < 0 || hour >= 24 ||
                  minute < 0 || minute >= 60 ||
                  second < 0 || second >= 60)) {
@@ -483,7 +469,7 @@ timeStampType timToTimestamp (intType year, intType month, intType day,
       } /* if */
       timestamp = (((timestamp -
                   (timeStampType) DAYS_FROM_0_TO_1970 +
-                  yearDays[leap_year][month - 1] +
+                  yearDays[leapYear][month - 1] +
                   (timeStampType) day - 1) * 24 +
                   (timeStampType) hour) * 60 +
                   (timeStampType) minute) * 60 +
@@ -685,11 +671,7 @@ void dateFromDaysSince1900 (int32Type daysSince1900_01_01,
                     DAYS_FROM_0_TO_1900;
         } /* if */
         yearDay = daysSince1900_01_01 - dayJan1;
-        if ((currentYear % 4 == 0 && currentYear % 100 != 0) || currentYear % 400 == 0) {
-          leapYear = 1;
-        } else {
-          leapYear = 0;
-        } /* if */
+        leapYear = isLeapYear(currentYear);
         if (yearDay >= (leapYear ? 366 : 365)) {
           /* Add at least one year. Underestimate the added number */
           /* of years, by assuming that every year is a leap year. */
@@ -713,11 +695,7 @@ void dateFromDaysSince1900 (int32Type daysSince1900_01_01,
         } /* if */
       } while (yearDay < 0);
     } /* if */
-    if ((currentYear % 4 == 0 && currentYear % 100 != 0) || currentYear % 400 == 0) {
-      leapYear = 1;
-    } else {
-      leapYear = 0;
-    } /* if */
+    leapYear = isLeapYear(currentYear);
     for (monthIdx = 0; monthIdx < 12 && yearDay >= yearDays[leapYear][monthIdx]; monthIdx++) ;
     *year = currentYear;
     *month = monthIdx;
@@ -731,17 +709,11 @@ void dateFromDaysSince1900 (int32Type daysSince1900_01_01,
 boolType dateIsOkay (intType year, intType month, intType day)
 
   {
-    int leap_year;
     boolType isOkay;
 
   /* dateIsOkay */
-    if ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0) {
-      leap_year = 1;
-    } else {
-      leap_year = 0;
-    } /* if */
     isOkay = month >= 1 && month <= 12 && day >= 1 &&
-             day <= monthDays[leap_year][month - 1];
+             day <= monthDays[isLeapYear(year)][month - 1];
     logFunction(printf("dateIsOkay(" F_D(04) "-" F_D(02) "-" F_D(02) ") --> %d\n",
                        year, month, day, isOkay););
     return isOkay;
