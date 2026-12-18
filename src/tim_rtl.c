@@ -234,7 +234,7 @@ void timFromOsTimestamp (time_t timestamp,
  *  @param timestamp Unix timestamp to be converted.
  *  @return the local time that corresponds to the timestamp.
  */
-void timFromIntTimestamp (intType timestamp,
+void timFromTimestamp (intType timestamp,
     intType *year, intType *month, intType *day, intType *hour,
     intType *minute, intType *second, intType *micro_sec, intType *timeZone,
     boolType *isDst)
@@ -242,8 +242,8 @@ void timFromIntTimestamp (intType timestamp,
   {
     int monthLength;
 
-  /* timFromIntTimestamp */
-    logFunction(printf("timFromIntTimestamp(" FMT_D ")\n", timestamp););
+  /* timFromTimestamp */
+    logFunction(printf("timFromTimestamp(" FMT_D ")\n", timestamp););
     *micro_sec = 0;
     timUtcFromTimestamp((timeStampType) timestamp,
         year, month, day, hour, minute, second);
@@ -289,13 +289,13 @@ void timFromIntTimestamp (intType timestamp,
       } /* if */
       *day += monthDays[(*year % 4 == 0 && *year % 100 != 0) || *year % 400 == 0][*month - 1];
     } /* while */
-    logFunction(printf("timFromIntTimestamp(" FMT_D ", "
+    logFunction(printf("timFromTimestamp(" FMT_D ", "
                        F_D(04) "-" F_D(02) "-" F_D(02) " "
                        F_D(02) ":" F_D(02) ":" F_D(02) "." F_D(06) " "
                        FMT_D " %d) -->\n",
                        timestamp, *year, *month, *day, *hour, *minute, *second,
                        *micro_sec, *timeZone, *isDst););
-  } /* timFromIntTimestamp */
+  } /* timFromTimestamp */
 
 
 

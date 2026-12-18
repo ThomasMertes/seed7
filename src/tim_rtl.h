@@ -34,7 +34,7 @@ void timFromOsTimestamp (time_t timestamp,
     intType *year, intType *month, intType *day, intType *hour,
     intType *minute, intType *second, intType *micro_sec, intType *timeZone,
     boolType *isDst);
-void timFromIntTimestamp (intType timestamp,
+void timFromTimestamp (intType timestamp,
     intType *year, intType *month, intType *day, intType *hour,
     intType *minute, intType *second, intType *micro_sec, intType *timeZone,
     boolType *isDst);
