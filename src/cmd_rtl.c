@@ -3623,7 +3623,7 @@ void cmdGetATime (const const_striType filePath,
     if (unlikely(os_path == NULL)) {
 #if MAP_ABSOLUTE_PATH_TO_DRIVE_LETTERS
       if (likely(path_info == PATH_IS_EMULATED_ROOT)) {
-        timFromTimestamp(0,
+        timFromOsTimestamp(0,
             year, month, day, hour,
             min, sec, micro_sec, time_zone, is_dst);
       } else
@@ -3644,7 +3644,7 @@ void cmdGetATime (const const_striType filePath,
       } else {
         logMessage(printf("cmdGetATime: st_atime=" FMT_T "\n",
                           stat_buf.st_atime););
-        timFromTimestamp(stat_buf.st_atime,
+        timFromOsTimestamp(stat_buf.st_atime,
             year, month, day, hour,
             min, sec, micro_sec, time_zone, is_dst);
       } /* if */
@@ -3722,7 +3722,7 @@ void cmdGetATimeOfSymlink (const const_striType filePath,
       } else {
         logMessage(printf("cmdGetATimeOfSymlink: st_atime=" FMT_T "\n",
                           stat_buf.st_atime););
-        timFromTimestamp(stat_buf.st_atime,
+        timFromOsTimestamp(stat_buf.st_atime,
             year, month, day, hour,
             min, sec, micro_sec, time_zone, is_dst);
       } /* if */
@@ -3769,7 +3769,7 @@ void cmdGetCTime (const const_striType filePath,
     if (unlikely(os_path == NULL)) {
 #if MAP_ABSOLUTE_PATH_TO_DRIVE_LETTERS
       if (likely(path_info == PATH_IS_EMULATED_ROOT)) {
-        timFromTimestamp(0,
+        timFromOsTimestamp(0,
             year, month, day, hour,
             min, sec, micro_sec, time_zone, is_dst);
       } else
@@ -3794,7 +3794,7 @@ void cmdGetCTime (const const_striType filePath,
       } else {
         logMessage(printf("cmdGetCTime: st_ctime=" FMT_T "\n",
                           stat_buf.st_ctime););
-        timFromTimestamp(stat_buf.st_ctime,
+        timFromOsTimestamp(stat_buf.st_ctime,
             year, month, day, hour,
             min, sec, micro_sec, time_zone, is_dst);
       } /* if */
@@ -4003,7 +4003,7 @@ void cmdGetMTime (const const_striType filePath,
     if (unlikely(os_path == NULL)) {
 #if MAP_ABSOLUTE_PATH_TO_DRIVE_LETTERS
       if (likely(path_info == PATH_IS_EMULATED_ROOT)) {
-        timFromTimestamp(0,
+        timFromOsTimestamp(0,
             year, month, day, hour,
             min, sec, micro_sec, time_zone, is_dst);
       } else
@@ -4026,7 +4026,7 @@ void cmdGetMTime (const const_striType filePath,
       } else {
         logMessage(printf("cmdGetMTime: st_mtime=" FMT_T "\n",
                           stat_buf.st_mtime););
-        timFromTimestamp(stat_buf.st_mtime,
+        timFromOsTimestamp(stat_buf.st_mtime,
             year, month, day, hour,
             min, sec, micro_sec, time_zone, is_dst);
       } /* if */
@@ -4104,7 +4104,7 @@ void cmdGetMTimeOfSymlink (const const_striType filePath,
       } else {
         logMessage(printf("cmdGetMTimeOfSymlink: st_mtime=" FMT_T "\n",
                           stat_buf.st_mtime););
-        timFromTimestamp(stat_buf.st_mtime,
+        timFromOsTimestamp(stat_buf.st_mtime,
             year, month, day, hour,
             min, sec, micro_sec, time_zone, is_dst);
       } /* if */

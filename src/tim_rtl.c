@@ -149,7 +149,7 @@ time_t unchecked_mkutc (struct tm *timeptr)
  *  @param timestamp Unix timestamp to be converted.
  *  @return the local time that corresponds to the timestamp.
  */
-void timFromTimestamp (time_t timestamp,
+void timFromOsTimestamp (time_t timestamp,
     intType *year, intType *month, intType *day, intType *hour,
     intType *minute, intType *second, intType *micro_sec, intType *timeZone,
     boolType *isDst)
@@ -160,8 +160,8 @@ void timFromTimestamp (time_t timestamp,
 #endif
     struct tm *local_time;
 
-  /* timFromTimestamp */
-    logFunction(printf("timFromTimestamp(" FMT_T ")\n", timestamp););
+  /* timFromOsTimestamp */
+    logFunction(printf("timFromOsTimestamp(" FMT_T ")\n", timestamp););
 #if defined USE_LOCALTIME_R
     local_time = localtime_r(&timestamp, &tm_result);
 #elif defined USE_LOCALTIME_S
@@ -174,7 +174,7 @@ void timFromTimestamp (time_t timestamp,
     local_time = localtime(&timestamp);
 #endif
     if (unlikely(local_time == NULL)) {
-      logError(printf("timFromTimestamp(" FMT_T "): "
+      logError(printf("timFromOsTimestamp(" FMT_T "): "
                       "One of localtime/localtime_r/localtime_s failed:\n"
                       "errno=%d\nerror: %s\n",
                       timestamp, errno, strerror(errno)););
@@ -217,13 +217,13 @@ void timFromTimestamp (time_t timestamp,
       } /* if */
       *isDst     = local_time->tm_isdst > 0;
     } /* if */
-    logFunction(printf("timFromTimestamp(" FMT_T ", "
+    logFunction(printf("timFromOsTimestamp(" FMT_T ", "
                        F_D(04) "-" F_D(02) "-" F_D(02) " "
                        F_D(02) ":" F_D(02) ":" F_D(02) "." F_D(06) " "
                        FMT_D " %d) -->\n",
                        timestamp, *year, *month, *day, *hour, *minute, *second,
                        *micro_sec, *timeZone, *isDst););
-  } /* timFromTimestamp */
+  } /* timFromOsTimestamp */
 
 
 

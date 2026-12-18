@@ -30,7 +30,7 @@
 /********************************************************************/
 
 time_t unchecked_mkutc (struct tm *timeptr);
-void timFromTimestamp (time_t timestamp,
+void timFromOsTimestamp (time_t timestamp,
     intType *year, intType *month, intType *day, intType *hour,
     intType *minute, intType *second, intType *micro_sec, intType *timeZone,
     boolType *isDst);
