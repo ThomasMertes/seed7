@@ -897,14 +897,17 @@ boolType assignTime (const_cstriType isoDate, intType *year, intType *month,
       *microSecond = microSecondNum;
     } /* if */
     logFunction(if (okay) {
-                  printf("assignTime(" F_D(04) "-" F_D(02) "-" F_D(02) " "
-                                       F_D(02) ":" F_D(02) ":" F_D(02) "."
-                                       F_D(06) ", %d) --> %d\n",
-                         *year, *month, *day, *hour, *minute, *second,
+                  printf("assignTime(\"%s\", "
+                         F_D(04) "-" F_D(02) "-" F_D(02) " "
+                         F_D(02) ":" F_D(02) ":" F_D(02) "."
+                         F_D(06) ", %d) --> %d\n",
+                         isoDate, *year, *month, *day,
+                         *hour, *minute, *second,
                          *microSecond, *isTime, okay);
-               } else {
-                 printf("assignTime --> %d\n", okay);
-               });
+                } else {
+                  printf("assignTime(\"%s\", *) --> %d\n",
+                         isoDate, okay);
+                });
     return okay;
   } /* assignTime */
 
@@ -932,7 +935,8 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
     boolType okay = TRUE;
 
   /* assignIsoDuration */
-    logFunction(printf("assignIsoDuration(\"%s\")\n", isoDuration););
+    logFunction(printf("assignIsoDuration(\"%s\", *)\n",
+                       isoDuration););
     stri = isoDuration;
     if (*stri != 'P') {
       okay = FALSE;
@@ -1072,7 +1076,17 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
       *second      = secondDuration;
       *microSecond = microSecondDuration;
     } /* if */
-    logFunction(printf("assignIsoDuration(\"%s\") --> %d\n",
-                       isoDuration, okay););
+    logFunction(if (okay) {
+                  printf("assignIsoDuration(\"%s\", "
+                         F_D(04) "-" F_D(02) "-" F_D(02) " "
+                         F_D(02) ":" F_D(02) ":" F_D(02) "."
+                         F_D(06) ") --> %d\n",
+                         isoDuration, *year, *month, *day,
+                         *hour, *minute, *second,
+                         *microSecond, okay);
+                } else {
+                  printf("assignIsoDuration(\"%s\", *) --> %d\n",
+                         isoDuration, okay);
+                });
     return okay;
   } /* assignIsoDuration */
