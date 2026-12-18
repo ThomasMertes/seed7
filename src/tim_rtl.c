@@ -758,6 +758,7 @@ boolType assignTime (const_cstriType isoDate, intType *year, intType *month,
     boolType negative;
     memSizeType numDigits;
     char decimalBuffer[DECIMAL_DIGITS_IN_INTTYPE + NULL_TERMINATION_LEN];
+    boolType roundUp = FALSE;
     intType yearNum = 0;
     intType monthNum = 1;
     intType dayNum = 1;
@@ -808,6 +809,7 @@ boolType assignTime (const_cstriType isoDate, intType *year, intType *month,
                   stri += strspn(stri, "0123456789");
                   numDigits = (memSizeType) (stri - numStri);
                   if (numDigits > 6) {
+                    roundUp = numStri[6] >= '5';
                     memcpy(decimalBuffer, numStri, 6);
                   } else if (numDigits == 6) {
                     memcpy(decimalBuffer, numStri, 6);
@@ -839,6 +841,7 @@ boolType assignTime (const_cstriType isoDate, intType *year, intType *month,
           stri += strspn((const char *) stri, "0123456789");
           numDigits = (memSizeType) (stri - numStri);
           if (numDigits > 6) {
+            roundUp = numStri[6] >= '5';
             memcpy(decimalBuffer, numStri, 6);
           } else if (numDigits == 6) {
             memcpy(decimalBuffer, numStri, 6);
@@ -859,6 +862,40 @@ boolType assignTime (const_cstriType isoDate, intType *year, intType *month,
             minuteNum >= 0 && minuteNum <= 59 &&
             secondNum >= 0 && secondNum <= 59 &&
             microSecondNum >= 0 && microSecondNum <= 999999;
+    if (okay && roundUp) {
+      microSecondNum++;
+      if (microSecondNum == 1000000) {
+        microSecondNum = 0;
+        secondNum++;
+        if (secondNum == 60) {
+          secondNum = 0;
+          minuteNum++;
+          if (minuteNum == 60) {
+            minuteNum = 0;
+            hourNum++;
+            if (hourNum == 24) {
+              hourNum = 0;
+              dayNum++;
+              if (dayNum > monthDays[isLeapYear(yearNum)][monthNum - 1]) {
+                dayNum = 1;
+                monthNum++;
+                if (monthNum > 12) {
+                  monthNum = 1;
+                  /* The number of digits assigned to yearNum */
+                  /* is limited to DECIMAL_DIGITS_IN_INTTYPE  */
+                  /* digits. The maximum assigned to yearNum  */
+                  /* is 10^DECIMAL_DIGITS_IN_INTTYPE - 1.     */
+                  /* Since yearNum is encoded with base 2     */
+                  /* (and not with decimal encoding)          */
+                  /* incrementing yearNum cannot overflow.    */
+                  yearNum++;
+                } /* if */
+              } /* if */
+            } /* if */
+          } /* if */
+        } /* if */
+      } /* if */
+    } /* if */
     if (okay) {
       *year        = yearNum;
       *month       = monthNum;
