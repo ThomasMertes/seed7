@@ -535,96 +535,49 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
     intType minute, intType second, intType *timeZone, boolType *isDst)
 
   {
-    timeStampType timestamp;
-    time_t osTimestamp;
-#if defined USE_LOCALTIME_R || defined USE_LOCALTIME_S
-    struct tm tm_result;
-#endif
-    struct tm *local_time;
-    time_t timeZoneReference;
+    struct tm local_tm;
+    struct tm std_local_tm;
+    time_t utc_time;
+    time_t std_utc_time;
 
   /* timSetLocalTZ */
     logFunction(printf("timSetLocalTZ(" F_D(04) "-" F_D(02) "-" F_D(02) " "
                                         F_D(02) ":" F_D(02) ":" F_D(02) ")\n",
                        year, month, day, hour, minute, second););
-    osTimestamp = 0;
-#if defined USE_LOCALTIME_R
-    local_time = localtime_r(&osTimestamp, &tm_result);
-#elif defined USE_LOCALTIME_S
-    if (localtime_s(&tm_result, &osTimestamp) != 0) {
-      local_time = NULL;
-    } else {
-      local_time = &tm_result;
-    } /* if */
-#else
-    local_time = localtime(&osTimestamp);
-#endif
-    if (unlikely(local_time == NULL)) {
-      logError(printf("timSetLocalTZ: "
-                      "One of localtime/localtime_r/localtime_s(" FMT_T ") failed:\n"
-                      "errno=%d\nerror: %s\n",
-                      osTimestamp, errno, strerror(errno)););
-      raise_error(RANGE_ERROR);
-    } else {
-      timeZoneReference = unchecked_mkutc(local_time) / 60;
-      logMessage(printf("timSetLocalTZ: timeZoneReference: " FMT_T "\n",
-                        timeZoneReference););
-      timestamp = timToTimestamp(year, month, day, hour, minute, second, 0);
-      if (unlikely(timestamp == TIMESTAMPTYPE_MIN)) {
-        logError(printf("timSetLocalTZ: Time " F_D(04) "-" F_D(02) "-" F_D(02) " "
-                                               F_D(02) ":" F_D(02) ":" F_D(02)
-                        " not in allowed range.\n",
-                        year, month, day, hour, minute, second););
-        raise_error(RANGE_ERROR);
-      } else if (unlikely(
-          (timeZoneReference >= 0 && (timestamp < TIME_T_MIN + timeZoneReference * 60 ||
-                                      timestamp > TIME_T_MAX)) ||
-          (timeZoneReference < 0 && (timestamp < TIME_T_MIN ||
-                                     timestamp > TIME_T_MAX + timeZoneReference * 60)))) {
-        *timeZone = timeZoneReference;
-        *isDst    = 0;
-      } else {
-        /* printf("timestamp: " FMT_D64 "\n", timestamp); */
-        osTimestamp = (time_t) timestamp - timeZoneReference * 60;
-        /* printf("osTimestamp: %ld\n", osTimestamp); */
-#if !LOCALTIME_WORKS_SIGNED
-        if (osTimestamp < 0) {
-          *timeZone = timeZoneReference;
-          *isDst    = 0;
-        } else {
-#endif
-#if defined USE_LOCALTIME_R
-          local_time = localtime_r(&osTimestamp, &tm_result);
-#elif defined USE_LOCALTIME_S
-          if (localtime_s(&tm_result, &osTimestamp) != 0) {
-            local_time = NULL;
-          } else {
-            local_time = &tm_result;
-          } /* if */
-#else
-          local_time = localtime(&osTimestamp);
-#endif
-          if (unlikely(local_time == NULL)) {
-            logError(printf("timSetLocalTZ: One of "
-                            "localtime/localtime_r/localtime_s(" FMT_T ") failed:\n"
-                            "errno=%d\nerror: %s\n",
-                            osTimestamp, errno, strerror(errno)););
-            raise_error(RANGE_ERROR);
-          } else {
-            *timeZone = ((intType) unchecked_mkutc(local_time) - (intType) osTimestamp) / 60;
-            /* Correct timeZone values that are outside the allowed range.   */
-            /* Under Linux this never happens, but Windows has this problem. */
-            if (unlikely(*timeZone < -12 * 60)) {
-              *timeZone += 24 * 60;
-            } else if (unlikely(*timeZone > 14 * 60)) {
-              *timeZone -= 24 * 60;
-            } /* if */
-            *isDst    = local_time->tm_isdst > 0;
-          } /* if */
-#if !LOCALTIME_WORKS_SIGNED
+    memset(&local_tm, 0, sizeof(struct tm));
+    local_tm.tm_year  = (int) (year - 1900);
+    local_tm.tm_mon   = (int) (month - 1);
+    local_tm.tm_mday  = (int) day;
+    local_tm.tm_hour  = (int) hour;
+    local_tm.tm_min   = (int) minute;
+    local_tm.tm_sec   = (int) second;
+    local_tm.tm_isdst = -1;
+    utc_time = mktime(&local_tm);
+    if (utc_time != (time_t) -1) {
+      if (local_tm.tm_isdst > 0) {
+        /* Check if standard time (tm_isdst = 0) produces the exact same wall-clock time */
+        memset(&std_local_tm, 0, sizeof(struct tm));
+        std_local_tm.tm_year  = (int) (year - 1900);
+        std_local_tm.tm_mon   = (int) (month - 1);
+        std_local_tm.tm_mday  = (int) day;
+        std_local_tm.tm_hour  = (int) hour;
+        std_local_tm.tm_min   = (int) minute;
+        std_local_tm.tm_sec   = (int) second;
+        std_local_tm.tm_isdst = 0;
+        std_utc_time = mktime(&std_local_tm);
+        if (std_utc_time != (time_t) -1 &&
+            std_local_tm.tm_isdst == 0 &&
+            std_local_tm.tm_mday == day &&
+            std_local_tm.tm_hour == hour &&
+            std_local_tm.tm_min == minute) {
+          local_tm = std_local_tm;
+          utc_time = std_utc_time;
         } /* if */
-#endif
       } /* if */
+      *isDst = local_tm.tm_isdst > 0;
+      *timeZone = (intType) ((timToTimestamp(year, month, day,
+                                             hour, minute, second, 0) -
+                              (int64Type) utc_time) / 60);
     } /* if */
     logFunction(printf("timSetLocalTZ(" F_D(04) "-" F_D(02) "-" F_D(02) " "
                        F_D(02) ":" F_D(02) ":" F_D(02) " " FMT_D " %d) -->\n",
