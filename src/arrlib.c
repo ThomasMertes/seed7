@@ -2101,7 +2101,7 @@ objectType arr_subarr (listType arguments)
           result->min_position = arr1->min_position;
           result->max_position = arrayMaxPos(arr1->min_position, result_size);
           start_idx = arrayIndex(arr1, start);
-          stop_idx = arrayIndex(arr1, start + length - 1);
+          stop_idx = arrayIndex(arr1, start + (length - 1));
           if (TEMP_OBJECT(arg_1(arguments))) {
             memcpy(result->arr, &arr1->arr[start_idx],
                    (size_t) (result_size * sizeof(objectRecord)));
@@ -2216,7 +2216,7 @@ objectType arr_subarr_fixlen (listType arguments)
         } else {
           result->min_position = arr1->min_position;
           result->max_position = arrayMaxPos(arr1->min_position, result_size);
-          stop_idx = arrayIndex(arr1, start + length - 1);
+          stop_idx = arrayIndex(arr1, start + (length - 1));
           if (TEMP_OBJECT(arg_1(arguments))) {
             memcpy(result->arr, &arr1->arr[start_idx],
                    (size_t) (result_size * sizeof(objectRecord)));

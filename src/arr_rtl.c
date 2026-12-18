@@ -2517,7 +2517,7 @@ rtlArrayType arrSubarrTemp (rtlArrayType *arr_temp, intType start, intType lengt
             result->min_position = arr1->min_position;
             result->max_position = arrayMaxPos(arr1->min_position, result_size);
             start_idx = arrayIndex(arr1, start);
-            stop_idx = arrayIndex(arr1, start + length - 1);
+            stop_idx = arrayIndex(arr1, start + (length - 1));
             memcpy(result->arr, &arr1->arr[start_idx],
                    (size_t) (result_size * sizeof(rtlObjectType)));
             memmove(&arr1->arr[start_idx], &arr1->arr[stop_idx + 1],
@@ -2757,7 +2757,7 @@ rtlArrayType arrSubarrFixLenTemp (rtlArrayType *arr_temp, intType start, intType
           result->min_position = arr1->min_position;
           result->max_position = arrayMaxPos(arr1->min_position, result_size);
           start_idx = arrayIndex(arr1, start);
-          stop_idx = arrayIndex(arr1, start + length - 1);
+          stop_idx = arrayIndex(arr1, start + (length - 1));
           memcpy(result->arr, &arr1->arr[start_idx],
                  (size_t) (result_size * sizeof(rtlObjectType)));
           memmove(&arr1->arr[start_idx], &arr1->arr[stop_idx + 1],
