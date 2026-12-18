@@ -1016,7 +1016,7 @@ const func time: toUTC (in time: aTime) is func
 
 (**
  *  Convert the time ''aTime'' to a time in the local time zone.
- *  In the result year, month, day, hour, minute, secand and micro_second
+ *  In the result year, month, day, hour, minute, second and micro_second
  *  from ''aTime'' are adjusted to the local time zone.
  *  In the time zone of Central European Time (CET) the following holds:
  *   str(toLocalTZ(time("2000-1-1")))  returns "2000-01-01 01:00:00 UTC+1"
@@ -1028,7 +1028,7 @@ const func time: toLocalTZ (in time: aTime) is
 
 (**
  *  Sets timeZone and daylightSavingTime for a given time.
- *  In the result year, month, day, hour, minute, secand and micro_second
+ *  In the result year, month, day, hour, minute, second and micro_second
  *  from ''aTime'' are returned unchanged.
  *  In the time zone of Central European Time (CET) the following holds:
  *   str(setLocalTZ(time("2000-1-1")))  returns "2000-01-01 00:00:00 UTC+1"

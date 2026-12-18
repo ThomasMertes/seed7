@@ -746,6 +746,8 @@ static int getOneOrTwoDigitDecimal (const_cstriType *striPtr)
  *  Possible formats for 'isoDate' are "yyyy-mm-dd hh:mm:ss.uuuuuu",
  *  "yyyy-mm-dd hh:mm:ss", "yyyy-mm-dd hh:mm", "yyyy-mm-dd hh",
  *  "yyyy-mm-dd", "yyyy-mm", "hh:mm:ss.uuuuuu", "hh:mm:ss" and "hh:mm".
+ *  Formats with fewer decimal places like "y-m-d h:m:s.u" are
+ *  supported as well.
  *  @param isoDate String with an ISO date/time.
  */
 boolType assignTime (const_cstriType isoDate, intType *year, intType *month,
