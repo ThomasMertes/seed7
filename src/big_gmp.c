@@ -710,17 +710,24 @@ bigIntType bigFromByteBufferBe (const memSizeType size,
       mpz_init(result);
       if (isSigned && buffer[0] > BYTE_MAX) {
         negated_buffer = (ustriType) malloc(size);
-        carry = 1;
-        pos = size;
-        while (pos > 0) {
-          pos--;
-          carry += ~buffer[pos] & 0xFF;
-          negated_buffer[pos] = (ucharType) (carry & 0xFF);
-          carry >>= CHAR_BIT;
-        } /* for */
-        mpz_import(result, (size_t) size, 1, 1, 0, 0, negated_buffer);
-        free(negated_buffer);
-        mpz_neg(result, result);
+        if (unlikely(negated_buffer == NULL)) {
+          mpz_clear(result);
+          FREE_BIG(result);
+          raise_error(MEMORY_ERROR);
+          result = NULL;
+        } else {
+          carry = 1;
+          pos = size;
+          while (pos > 0) {
+            pos--;
+            carry += ~buffer[pos] & 0xFF;
+            negated_buffer[pos] = (ucharType) (carry & 0xFF);
+            carry >>= CHAR_BIT;
+          } /* for */
+          mpz_import(result, (size_t) size, 1, 1, 0, 0, negated_buffer);
+          free(negated_buffer);
+          mpz_neg(result, result);
+        } /* if */
       } else {
         mpz_import(result, (size_t) size, 1, 1, 0, 0, buffer);
       } /* if */
@@ -765,17 +772,24 @@ bigIntType bigFromByteBufferLe (const memSizeType size,
       mpz_init(result);
       if (isSigned && buffer[size - 1] > BYTE_MAX) {
         negated_buffer = (ustriType) malloc(size);
-        carry = 1;
-        pos = 0;
-        while (pos < size) {
-          carry += ~buffer[pos] & 0xFF;
-          negated_buffer[pos] = (ucharType) (carry & 0xFF);
-          carry >>= CHAR_BIT;
-          pos++;
-        } /* for */
-        mpz_import(result, (size_t) size, -1, 1, 0, 0, negated_buffer);
-        free(negated_buffer);
-        mpz_neg(result, result);
+        if (unlikely(negated_buffer == NULL)) {
+          mpz_clear(result);
+          FREE_BIG(result);
+          raise_error(MEMORY_ERROR);
+          result = NULL;
+        } else {
+          carry = 1;
+          pos = 0;
+          while (pos < size) {
+            carry += ~buffer[pos] & 0xFF;
+            negated_buffer[pos] = (ucharType) (carry & 0xFF);
+            carry >>= CHAR_BIT;
+            pos++;
+          } /* for */
+          mpz_import(result, (size_t) size, -1, 1, 0, 0, negated_buffer);
+          free(negated_buffer);
+          mpz_neg(result, result);
+        } /* if */
       } else {
         mpz_import(result, (size_t) size, -1, 1, 0, 0, buffer);
       } /* if */
