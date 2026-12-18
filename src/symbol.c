@@ -64,12 +64,12 @@ void extend_symb_length (void)
     ustriType resizedName;
 
   /* extend_symb_length */
-    if (symbol.name_length > MAX_SYMB_LENGTH - INCR_SYMB_LENGTH) {
+    if (unlikely(symbol.name_length > MAX_SYMB_LENGTH - INCR_SYMB_LENGTH)) {
       fatal_memory_error(SOURCE_POSITION(2011));
     } else {
       newNameLength = symbol.name_length + INCR_SYMB_LENGTH;
       resizedName = REALLOC_USTRI(symbol.name, symbol.name_length, newNameLength);
-      if (resizedName == NULL) {
+      if (unlikely(resizedName == NULL)) {
         fatal_memory_error(SOURCE_POSITION(2012));
       } else {
         symbol.name_length = newNameLength;
@@ -89,13 +89,13 @@ void extend_stri_length (void)
     striType resizedStriValue;
 
   /* extend_stri_length */
-    if (symbol.stri_max > MAX_STRI_LEN - INCR_SYMB_LENGTH) {
+    if (unlikely(symbol.stri_max > MAX_STRI_LEN - INCR_SYMB_LENGTH)) {
       fatal_memory_error(SOURCE_POSITION(2013));
     } else {
       newStriMax = symbol.stri_max + INCR_SYMB_LENGTH;
       REALLOC_STRI_SIZE_OK2(resizedStriValue, symbol.striValue,
           symbol.stri_max, newStriMax);
-      if (symbol.striValue == NULL) {
+      if (unlikely(resizedStriValue == NULL)) {
         fatal_memory_error(SOURCE_POSITION(2014));
       } else {
         symbol.stri_max = newStriMax;
