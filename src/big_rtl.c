@@ -7664,11 +7664,13 @@ int16Type bigToInt16 (const const_bigIntType big1, errInfoType *err_info)
 
   {
     memSizeType pos;
-    int32Type result;
+    uint32Type result;
 
   /* bigToInt16 */
     logFunction(printf("bigToInt16(%s)\n", bigHexCStri(big1)););
-#if BIGDIGIT_SIZE > 16
+#if BIGDIGIT_SIZE > 32
+#error "BIGDIGIT_SIZE > 32"
+#elif BIGDIGIT_SIZE > 16
     if (unlikely(big1->size > 1)) {
 #else
     if (unlikely(big1->size > sizeof(int16Type) / (BIGDIGIT_SIZE >> 3))) {
@@ -7679,9 +7681,10 @@ int16Type bigToInt16 (const const_bigIntType big1, errInfoType *err_info)
       result = 0;
     } else {
       pos = big1->size - 1;
-      result = (int32Type) (signedBigDigitType) big1->bigdigits[pos];
+      result = (uint32Type) (int32Type) (signedBigDigitType) big1->bigdigits[pos];
 #if BIGDIGIT_SIZE > 16
-      if (unlikely(result < INT16TYPE_MIN || result > INT16TYPE_MAX)) {
+      if (unlikely((int32Type) result < INT16TYPE_MIN ||
+                   (int32Type) result > INT16TYPE_MAX)) {
         logError(printf("bigToInt16(%s): Number too big or too small.\n",
                         bigHexCStri(big1)););
         *err_info = RANGE_ERROR;
@@ -7691,11 +7694,12 @@ int16Type bigToInt16 (const const_bigIntType big1, errInfoType *err_info)
       while (pos > 0) {
         pos--;
         result <<= BIGDIGIT_SIZE;
-        result |= (int16Type) big1->bigdigits[pos];
+        result |= (uint16Type) big1->bigdigits[pos];
       } /* while */
 #endif
     } /* if */
-    logFunction(printf("bigToInt16 --> " FMT_D32 "\n", result););
+    logFunction(printf("bigToInt16 --> " FMT_D16 "\n",
+                       (int16Type) result););
     return (int16Type) result;
   } /* bigToInt16 */
 
@@ -7716,14 +7720,16 @@ int32Type bigToInt32 (const const_bigIntType big1, errInfoType *err_info)
 
   {
     memSizeType pos;
-    int32Type result;
+    uint32Type result;
 
   /* bigToInt32 */
     logFunction(printf("bigToInt32(%s, %s%d)\n",
                        bigHexCStri(big1),
                        err_info == NULL ? "NULL " : "",
                        err_info == NULL ? 0 : *err_info););
-    /* Assume that BIGDIGIT_SIZE <= 32 holds. */
+#if BIGDIGIT_SIZE > 32
+#error "BIGDIGIT_SIZE > 32"
+#endif
     if (unlikely(big1->size > sizeof(int32Type) / (BIGDIGIT_SIZE >> 3))) {
       logError(printf("bigToInt32(%s): Number too big or too small.\n",
                       bigHexCStri(big1)););
@@ -7735,12 +7741,12 @@ int32Type bigToInt32 (const const_bigIntType big1, errInfoType *err_info)
       result = 0;
     } else {
       pos = big1->size - 1;
-      result = (int32Type) (signedBigDigitType) big1->bigdigits[pos];
+      result = (uint32Type) (int32Type) (signedBigDigitType) big1->bigdigits[pos];
 #if BIGDIGIT_SIZE < 32
       while (pos > 0) {
         pos--;
         result <<= BIGDIGIT_SIZE;
-        result |= (int32Type) big1->bigdigits[pos];
+        result |= (uint32Type) big1->bigdigits[pos];
       } /* while */
 #endif
     } /* if */
@@ -7748,8 +7754,8 @@ int32Type bigToInt32 (const const_bigIntType big1, errInfoType *err_info)
                        bigHexCStri(big1),
                        err_info == NULL ? "NULL " : "",
                        err_info == NULL ? 0 : *err_info,
-                       result););
-    return result;
+                       (int32Type) result););
+    return (int32Type) result;
   } /* bigToInt32 */
 
 
@@ -7770,14 +7776,16 @@ int64Type bigToInt64 (const const_bigIntType big1, errInfoType *err_info)
 
   {
     memSizeType pos;
-    int64Type result;
+    uint64Type result;
 
   /* bigToInt64 */
     logFunction(printf("bigToInt64(%s, %s%d)\n",
                        bigHexCStri(big1),
                        err_info == NULL ? "NULL " : "",
                        err_info == NULL ? 0 : *err_info););
-    /* Assume that BIGDIGIT_SIZE <= 32 holds. */
+#if BIGDIGIT_SIZE > 64
+#error "BIGDIGIT_SIZE > 64"
+#endif
     if (unlikely(big1->size > sizeof(int64Type) / (BIGDIGIT_SIZE >> 3))) {
       logError(printf("bigToInt64(%s): Number too big or too small.\n",
                       bigHexCStri(big1)););
@@ -7789,12 +7797,12 @@ int64Type bigToInt64 (const const_bigIntType big1, errInfoType *err_info)
       result = 0;
     } else {
       pos = big1->size - 1;
-      result = (int64Type) (signedBigDigitType) big1->bigdigits[pos];
+      result = (uint64Type) (int64Type) (signedBigDigitType) big1->bigdigits[pos];
 #if BIGDIGIT_SIZE < 64
       while (pos > 0) {
         pos--;
         result <<= BIGDIGIT_SIZE;
-        result |= (int64Type) big1->bigdigits[pos];
+        result |= (uint64Type) big1->bigdigits[pos];
       } /* while */
 #endif
     } /* if */
@@ -7802,8 +7810,8 @@ int64Type bigToInt64 (const const_bigIntType big1, errInfoType *err_info)
                        bigHexCStri(big1),
                        err_info == NULL ? "NULL " : "",
                        err_info == NULL ? 0 : *err_info,
-                       result););
-    return result;
+                       (int64Type) result););
+    return (int64Type) result;
   } /* bigToInt64 */
 
 
@@ -7822,6 +7830,9 @@ uint64Type bigToUInt64 (const const_bigIntType big1)
 
   /* bigToUInt64 */
     logFunction(printf("bigToUInt64(%s)\n", bigHexCStri(big1)););
+#if BIGDIGIT_SIZE > 64
+#error "BIGDIGIT_SIZE > 64"
+#endif
     pos = big1->size - 1;
     if (unlikely(IS_NEGATIVE(big1->bigdigits[pos]))) {
       logError(printf("bigToUInt64(%s): Number is negative.\n",
@@ -7829,7 +7840,6 @@ uint64Type bigToUInt64 (const const_bigIntType big1)
       raise_error(RANGE_ERROR);
       result = 0;
     } else {
-      /* Assume that BIGDIGIT_SIZE <= 32 holds. */
       if (big1->bigdigits[pos] == 0 && pos > 0) {
         pos--;
       } /* if */
