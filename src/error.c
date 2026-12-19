@@ -950,6 +950,9 @@ void err_warning (errorType err)
         copyCStri(&error->msg, "Expression expected found ");
         appendSymbol(&error->msg, &symbol);
         break;
+      case DECL_FAILED:
+        copyCStri(&error->msg, "Declaration with empty name failed");
+        break;
       case TWO_PARAMETER_SYNTAX:
         copyCStri(&error->msg, "Syntax with two parameters before operator is illegal");
         break;

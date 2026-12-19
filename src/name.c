@@ -1019,7 +1019,10 @@ objectType entername (nodeType declaration_base, objectType object_name,
                 trace1(object_name);
                 printf(", %d)\n", *err_info););
     if (CATEGORY_OF_OBJ(object_name) == EXPROBJECT) {
-      if (object_name->value.listValue->next != NULL) {
+      if (unlikely(object_name->value.listValue == NULL)) {
+        err_warning(DECL_FAILED);
+        defined_object = NULL;
+      } else if (object_name->value.listValue->next != NULL) {
         defined_object = inst_list(declaration_base, object_name, err_info);
       } else if (CATEGORY_OF_OBJ(object_name->value.listValue->obj) == EXPROBJECT ||
           CATEGORY_OF_OBJ(object_name->value.listValue->obj) == MATCHOBJECT) {
