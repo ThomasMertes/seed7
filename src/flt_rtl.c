@@ -208,13 +208,11 @@ double setMantissaAndExponent (int64Type intMantissa, int binaryExponent)
 
   {
     double mantissa;
-    int exponent;
     double doubleValue;
 
   /* setMantissaAndExponent */
     mantissa = (double) intMantissa;
-    exponent = binaryExponent;
-    doubleValue = fltLdexp(mantissa, exponent);
+    doubleValue = fltLdexp(mantissa, binaryExponent);
     return doubleValue;
   } /* setMantissaAndExponent */
 

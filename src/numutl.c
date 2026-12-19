@@ -69,7 +69,7 @@ double bigIntToDouble (const const_bigIntType number)
     bigIntType mantissa;
     int64Type intMantissa;
     int sign;
-    int exponent;
+    intType exponent;
     double doubleValue = 0.0;
 
   /* bigIntToDouble */
@@ -79,51 +79,62 @@ double bigIntToDouble (const const_bigIntType number)
     if (sign != 0) {
       absNumber = bigAbs(number);
       if (absNumber != NULL) {
-        exponent = (int) bigBitLength(absNumber) - 1;
-        if (DOUBLE_MANTISSA_SHIFT + 1 >= exponent) {
-          bigLShiftAssign(&absNumber, DOUBLE_MANTISSA_SHIFT - exponent + 1);
+        exponent = bigBitLength(absNumber) - 1;
+        logMessage(printf("exponent: " FMT_D "\n", exponent););
+        /* The smallest possible exponent is 0. */
+        if (exponent > DBL_MAX_EXP + DOUBLE_MANTISSA_SHIFT - 1) {
+          if (sign > 0) {
+            doubleValue = POSITIVE_INFINITY;
+          } else {
+            doubleValue = NEGATIVE_INFINITY;
+          } /* if */
         } else {
-          bigRShiftAssign(&absNumber, exponent - DOUBLE_MANTISSA_SHIFT - 1);
-        } /* if */
-        bigIncr(&absNumber);
-        if (absNumber != NULL) {
-          mantissa = bigRShift(absNumber, 1);
-          if (mantissa != NULL) {
-            intMantissa = bigToInt64(mantissa, NULL);
-            bigDestr(mantissa);
-            if (sign < 0) {
-              intMantissa = -intMantissa;
+          if (DOUBLE_MANTISSA_SHIFT + 1 >= exponent) {
+            bigLShiftAssign(&absNumber, DOUBLE_MANTISSA_SHIFT - exponent + 1);
+          } else {
+            bigRShiftAssign(&absNumber, exponent - DOUBLE_MANTISSA_SHIFT - 1);
+          } /* if */
+          bigIncr(&absNumber);
+          if (absNumber != NULL) {
+            mantissa = bigRShift(absNumber, 1);
+            if (mantissa != NULL) {
+              intMantissa = bigToInt64(mantissa, NULL);
+              bigDestr(mantissa);
+              if (sign < 0) {
+                intMantissa = -intMantissa;
+              } /* if */
+              doubleValue = setMantissaAndExponent(intMantissa,
+                  (int) (exponent - DOUBLE_MANTISSA_SHIFT));
             } /* if */
-            doubleValue = setMantissaAndExponent(intMantissa, exponent - DOUBLE_MANTISSA_SHIFT);
           } /* if */
         } /* if */
+        bigDestr(absNumber);
       } /* if */
-      bigDestr(absNumber);
     } /* if */
-    logFunction(printf("bigIntToDouble --> " FMT_E "\n", doubleValue););
+    logFunction(printf("bigIntToDouble --> " FMT_E_DBL "\n", doubleValue););
     return doubleValue;
   } /* bigIntToDouble */
 
 
 
-static int binaryExponent (const const_bigIntType absNumerator,
+static intType binaryExponent (const const_bigIntType absNumerator,
     const const_bigIntType denominator)
 
   {
     bigIntType quotient;
-    int exponent = 0;
+    intType exponent = 0;
 
   /* binaryExponent */
     if (bigCmp(absNumerator, denominator) >= 0) {
       quotient = bigDiv(absNumerator, denominator);
       if (quotient != NULL) {
-        exponent = (int) bigBitLength(quotient) - 1;
+        exponent = bigBitLength(quotient) - 1;
         bigDestr(quotient);
       } /* if */
     } else {
       quotient = bigDiv(denominator, absNumerator);
       if (quotient != NULL) {
-        exponent = (int) -bigBitLength(quotient);
+        exponent = -bigBitLength(quotient);
         bigDestr(quotient);
       } /* if */
     } /* if */
@@ -144,7 +155,8 @@ double bigRatToDouble (const const_bigIntType numerator,
     bigIntType shiftedDenominator;
     bigIntType mantissa;
     int64Type intMantissa;
-    int exponent;
+    int sign;
+    intType exponent;
     double doubleValue = 0.0;
 
   /* bigRatToDouble */
@@ -152,41 +164,56 @@ double bigRatToDouble (const const_bigIntType numerator,
                        striAsUnquotedCStri(bigStr(numerator)));
                 printf("%s)\n",
                        striAsUnquotedCStri(bigStr(denominator))););
+    sign = (int) bigCmpSignedDigit(numerator, 0);
     if (bigEqSignedDigit(denominator, 0)) {
-      if (bigCmpSignedDigit(numerator, 0) > 0) {
+      if (sign > 0) {
         doubleValue = POSITIVE_INFINITY;
-      } else if (bigEqSignedDigit(numerator, 0)) {
+      } else if (sign == 0) {
         doubleValue = NOT_A_NUMBER;
       } else {
         doubleValue = NEGATIVE_INFINITY;
       } /* if */
-    } else if (!bigEqSignedDigit(numerator, 0)) {
+    } else if (sign != 0) {
       absNumerator = bigAbs(numerator);
-      shiftedDenominator = bigLShift(denominator, 1);
-      if (absNumerator != NULL && shiftedDenominator != NULL) {
-        exponent = binaryExponent(absNumerator, denominator);
-        if (DOUBLE_MANTISSA_SHIFT + 1 >= exponent) {
-          bigLShiftAssign(&absNumerator, DOUBLE_MANTISSA_SHIFT - exponent + 1);
-        } else {
-          bigRShiftAssign(&absNumerator, exponent - DOUBLE_MANTISSA_SHIFT - 1);
-        } /* if */
-        bigAddAssign(&absNumerator, denominator);
-        if (absNumerator != NULL) {
-          mantissa = bigDiv(absNumerator, shiftedDenominator);
-          if (mantissa != NULL) {
-            intMantissa = bigToInt64(mantissa, NULL);
-            bigDestr(mantissa);
-            if (bigCmpSignedDigit(numerator, 0) < 0) {
-              intMantissa = -intMantissa;
+      if (absNumerator != NULL) {
+        shiftedDenominator = bigLShift(denominator, 1);
+        if (shiftedDenominator != NULL) {
+          exponent = binaryExponent(absNumerator, denominator);
+          logMessage(printf("exponent: " FMT_D "\n", exponent););
+          if (unlikely(exponent < DBL_MIN_EXP - DBL_MAX_EXP)) {
+            /* doubleValue = 0.0; */
+          } else if (exponent > DBL_MAX_EXP + DOUBLE_MANTISSA_SHIFT - 1) {
+            if (sign > 0) {
+              doubleValue = POSITIVE_INFINITY;
+            } else {
+              doubleValue = NEGATIVE_INFINITY;
             } /* if */
-            doubleValue = setMantissaAndExponent(intMantissa, exponent - DOUBLE_MANTISSA_SHIFT);
+          } else {
+            if (DOUBLE_MANTISSA_SHIFT + 1 >= exponent) {
+              bigLShiftAssign(&absNumerator, DOUBLE_MANTISSA_SHIFT - exponent + 1);
+            } else {
+              bigRShiftAssign(&absNumerator, exponent - DOUBLE_MANTISSA_SHIFT - 1);
+            } /* if */
+            bigAddAssign(&absNumerator, denominator);
+            if (absNumerator != NULL) {
+              mantissa = bigDiv(absNumerator, shiftedDenominator);
+              if (mantissa != NULL) {
+                intMantissa = bigToInt64(mantissa, NULL);
+                bigDestr(mantissa);
+                if (bigCmpSignedDigit(numerator, 0) < 0) {
+                  intMantissa = -intMantissa;
+                } /* if */
+                doubleValue = setMantissaAndExponent(intMantissa,
+                    (int) (exponent - DOUBLE_MANTISSA_SHIFT));
+              } /* if */
+            } /* if */
           } /* if */
+          bigDestr(shiftedDenominator);
         } /* if */
+        bigDestr(absNumerator);
       } /* if */
-      bigDestr(absNumerator);
-      bigDestr(shiftedDenominator);
     } /* if */
-    logFunction(printf("bigRatToDouble --> " FMT_E "\n", doubleValue););
+    logFunction(printf("bigRatToDouble --> " FMT_E_DBL "\n", doubleValue););
     return doubleValue;
   } /* bigRatToDouble */
 
@@ -205,7 +232,7 @@ bigIntType doubleToBigRat (const double doubleValue, bigIntType *denominator)
     bigIntType numerator;
 
   /* doubleToBigRat */
-    logFunction(printf("doubleToBigRat(" FMT_E ", *)\n",
+    logFunction(printf("doubleToBigRat(" FMT_E_DBL ", *)\n",
                        doubleValue););
     if (os_isnan(doubleValue)) {
       numerator = bigFromInt32(0);
@@ -246,7 +273,7 @@ striType doubleToStri (const double doubleValue, boolType roundDouble)
     striType result;
 
   /* doubleToStri */
-    logFunction(printf("doubleToStri(" FMT_E ", %d)\n",
+    logFunction(printf("doubleToStri(" FMT_E_DBL ", %d)\n",
                        doubleValue, roundDouble););
     if (roundDouble) {
       len = doubleToCharBuffer(doubleValue, DOUBLE_STR_LARGE_NUMBER,
@@ -277,7 +304,7 @@ bigIntType roundDoubleToBigRat (const double doubleValue, boolType roundDouble,
     bigIntType numerator;
 
   /* roundDoubleToBigRat */
-    logFunction(printf("roundDoubleToBigRat(" FMT_E ", %d, *)\n",
+    logFunction(printf("roundDoubleToBigRat(" FMT_E_DBL ", %d, *)\n",
                        doubleValue, roundDouble););
     if (os_isnan(doubleValue)) {
       numerator = bigFromInt32(0);
