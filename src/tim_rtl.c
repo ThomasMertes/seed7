@@ -225,7 +225,7 @@ void timFromOsTimestamp (time_t timestamp,
 
 
 
-#if TIME_T_SIZE != INTTYPE_SIZE || !TIME_T_SIGNED
+#if TIME_T_SIZE == INTTYPE_SIZE && TIME_T_SIGNED
 /**
  *  Convert a timestamp into a time from the local time zone.
  *  The timestamp is expressed in seconds since the Unix Epoch.
@@ -233,7 +233,36 @@ void timFromOsTimestamp (time_t timestamp,
  *  @param timestamp Unix timestamp to be converted.
  *  @return the local time that corresponds to the timestamp.
  */
-void timFromIntTimestamp (intType timestamp,
+void timFromTimestamp (intType timestamp,
+    intType *year, intType *month, intType *day, intType *hour,
+    intType *minute, intType *second, intType *micro_sec, intType *timeZone,
+    boolType *isDst)
+
+  { /* timFromTimestamp */
+    logFunction(printf("timFromTimestamp(" FMT_D ")\n", timestamp););
+    timFromOsTimestamp((time_t) timestamp, year, month, day,
+                       hour, minute, second, micro_sec,
+                       timeZone, isDst);
+    logFunction(printf("timFromTimestamp(" FMT_D ", "
+                       F_D(04) "-" F_D(02) "-" F_D(02) " "
+                       F_D(02) ":" F_D(02) ":" F_D(02) "." F_D(06) " "
+                       FMT_D " %d) -->\n",
+                       timestamp, *year, *month, *day, *hour, *minute, *second,
+                       *micro_sec, *timeZone, *isDst););
+  } /* timFromTimestamp */
+
+#else
+
+
+
+/**
+ *  Convert a timestamp into a time from the local time zone.
+ *  The timestamp is expressed in seconds since the Unix Epoch.
+ *  The Unix Epoch (1970-01-01 00:00:00 UTC) corresponds to 0.
+ *  @param timestamp Unix timestamp to be converted.
+ *  @return the local time that corresponds to the timestamp.
+ */
+static void timFromIntTimestamp (intType timestamp,
     intType *year, intType *month, intType *day, intType *hour,
     intType *minute, intType *second, intType *micro_sec, intType *timeZone,
     boolType *isDst)

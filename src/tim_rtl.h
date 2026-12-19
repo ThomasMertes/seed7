@@ -34,17 +34,10 @@ void timFromOsTimestamp (time_t timestamp,
     intType *year, intType *month, intType *day, intType *hour,
     intType *minute, intType *second, intType *micro_sec, intType *timeZone,
     boolType *isDst);
-
-#if TIME_T_SIZE == INTTYPE_SIZE && TIME_T_SIGNED
-#define timFromTimestamp(timestamp, year, month, day, hour, minute, second, micro_sec, timeZone, isDst) \
-  timFromOsTimestamp((time_t) (timestamp), year, month, day, hour, minute, second, micro_sec, timeZone, isDst)
-#else
 void timFromTimestamp (intType timestamp,
     intType *year, intType *month, intType *day, intType *hour,
     intType *minute, intType *second, intType *micro_sec, intType *timeZone,
     boolType *isDst);
-#endif
-
 void timUtcFromTimestamp (timeStampType timestamp,
     intType *year, intType *month, intType *day,
     intType *hour, intType *minute, intType *second);
