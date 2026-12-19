@@ -181,7 +181,9 @@ double bigRatToDouble (const const_bigIntType numerator,
           exponent = binaryExponent(absNumerator, denominator);
           logMessage(printf("exponent: " FMT_D "\n", exponent););
           if (unlikely(exponent < DBL_MIN_EXP - DBL_MAX_EXP)) {
-            /* doubleValue = 0.0; */
+            if (sign < 0) {
+              doubleValue = -0.0;
+            } /* if */
           } else if (exponent > DBL_MAX_EXP + DOUBLE_MANTISSA_SHIFT - 1) {
             if (sign > 0) {
               doubleValue = POSITIVE_INFINITY;
