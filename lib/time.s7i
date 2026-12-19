@@ -1021,8 +1021,13 @@ const func time: toUTC (in time: aTime) is func
  *   str(toLocalTZ(time("2000-1-1")))  returns "2000-01-01 01:00:00 UTC+1"
  *  @return the time in the local time zone.
  *)
-const func time: toLocalTZ (in time: aTime) is
-  return timestamp1970ToTime(timestamp1970(aTime));
+const func time: toLocalTZ (in time: aTime) is func
+  result
+    var time: localTime is time.value;
+  begin
+    localTime := timestamp1970ToTime(timestamp1970(aTime));
+    localTime.micro_second := aTime.micro_second;
+  end func;
 
 
 (**

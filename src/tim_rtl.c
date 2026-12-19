@@ -535,6 +535,7 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
     intType minute, intType second, intType *timeZone, boolType *isDst)
 
   {
+    timeStampType timestamp;
     struct tm local_tm;
     struct tm std_local_tm;
     time_t utc_time;
@@ -544,40 +545,47 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
     logFunction(printf("timSetLocalTZ(" F_D(04) "-" F_D(02) "-" F_D(02) " "
                                         F_D(02) ":" F_D(02) ":" F_D(02) ")\n",
                        year, month, day, hour, minute, second););
-    memset(&local_tm, 0, sizeof(struct tm));
-    local_tm.tm_year  = (int) (year - 1900);
-    local_tm.tm_mon   = (int) (month - 1);
-    local_tm.tm_mday  = (int) day;
-    local_tm.tm_hour  = (int) hour;
-    local_tm.tm_min   = (int) minute;
-    local_tm.tm_sec   = (int) second;
-    local_tm.tm_isdst = -1;
-    utc_time = mktime(&local_tm);
-    if (utc_time != (time_t) -1) {
-      if (local_tm.tm_isdst > 0) {
-        /* Check if standard time (tm_isdst = 0) produces the exact same wall-clock time */
-        memset(&std_local_tm, 0, sizeof(struct tm));
-        std_local_tm.tm_year  = (int) (year - 1900);
-        std_local_tm.tm_mon   = (int) (month - 1);
-        std_local_tm.tm_mday  = (int) day;
-        std_local_tm.tm_hour  = (int) hour;
-        std_local_tm.tm_min   = (int) minute;
-        std_local_tm.tm_sec   = (int) second;
-        std_local_tm.tm_isdst = 0;
-        std_utc_time = mktime(&std_local_tm);
-        if (std_utc_time != (time_t) -1 &&
-            std_local_tm.tm_isdst == 0 &&
-            std_local_tm.tm_mday == day &&
-            std_local_tm.tm_hour == hour &&
-            std_local_tm.tm_min == minute) {
-          local_tm = std_local_tm;
-          utc_time = std_utc_time;
+    timestamp = timToTimestamp(year, month, day, hour, minute, second, 0);
+    if (unlikely(timestamp == TIMESTAMPTYPE_MIN)) {
+      logError(printf("timSetLocalTZ: Time " F_D(04) "-" F_D(02) "-" F_D(02) " "
+                                             F_D(02) ":" F_D(02) ":" F_D(02)
+                      " not in allowed range.\n",
+                      year, month, day, hour, minute, second););
+      raise_error(RANGE_ERROR);
+    } else {
+      memset(&local_tm, 0, sizeof(struct tm));
+      local_tm.tm_year  = (int) (year - 1900);
+      local_tm.tm_mon   = (int) (month - 1);
+      local_tm.tm_mday  = (int) day;
+      local_tm.tm_hour  = (int) hour;
+      local_tm.tm_min   = (int) minute;
+      local_tm.tm_sec   = (int) second;
+      local_tm.tm_isdst = -1;
+      utc_time = mktime(&local_tm);
+      if (utc_time != (time_t) -1) {
+        if (local_tm.tm_isdst > 0) {
+          /* Check if standard time (tm_isdst = 0) produces the exact same wall-clock time */
+          memset(&std_local_tm, 0, sizeof(struct tm));
+          std_local_tm.tm_year  = (int) (year - 1900);
+          std_local_tm.tm_mon   = (int) (month - 1);
+          std_local_tm.tm_mday  = (int) day;
+          std_local_tm.tm_hour  = (int) hour;
+          std_local_tm.tm_min   = (int) minute;
+          std_local_tm.tm_sec   = (int) second;
+          std_local_tm.tm_isdst = 0;
+          std_utc_time = mktime(&std_local_tm);
+          if (std_utc_time != (time_t) -1 &&
+              std_local_tm.tm_isdst == 0 &&
+              std_local_tm.tm_mday == day &&
+              std_local_tm.tm_hour == hour &&
+              std_local_tm.tm_min == minute) {
+            local_tm = std_local_tm;
+            utc_time = std_utc_time;
+          } /* if */
         } /* if */
+        *isDst = local_tm.tm_isdst > 0;
+        *timeZone = (intType) ((timestamp - (timeStampType) utc_time) / 60);
       } /* if */
-      *isDst = local_tm.tm_isdst > 0;
-      *timeZone = (intType) ((timToTimestamp(year, month, day,
-                                             hour, minute, second, 0) -
-                              (int64Type) utc_time) / 60);
     } /* if */
     logFunction(printf("timSetLocalTZ(" F_D(04) "-" F_D(02) "-" F_D(02) " "
                        F_D(02) ":" F_D(02) ":" F_D(02) " " FMT_D " %d) -->\n",
