@@ -447,6 +447,7 @@ errInfoType getDecimalBigRational (const const_ustriType decimal,
     memSizeType destIndex = 0;
     memSizeType scale;
     bigIntType number;
+    bigIntType powerOf10;
     errInfoType err_info = OKAY_NO_ERROR;
 
   /* getDecimalBigRational */
@@ -496,8 +497,14 @@ errInfoType getDecimalBigRational (const const_ustriType decimal,
                             scale, INTTYPE_MAX););
             err_info = RANGE_ERROR;
           } else {
-            *numerator = number;
-            *denominator = bigIPowSignedDigit(10, (intType) scale);
+            powerOf10 = bigIPowSignedDigit(10, (intType) scale);
+            if (unlikely(powerOf10 == NULL)) {
+              bigDestr(number);
+              err_info = MEMORY_ERROR;
+            } else {
+              *numerator = number;
+              *denominator = powerOf10;
+            } /* if */
           } /* if */
         } /* if */
       } /* if */
