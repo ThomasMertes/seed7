@@ -3009,7 +3009,12 @@ const func boolean: checkDeclFailed is func
                     \  end func;\n",
                     DECL_FAILED, 4, 0,
                     "Declaration of \"sum\" failed",
-                    "    var integer: sum is number;") then
+                    "    var integer: sum is number;") and
+        checkError1("$ include \"seed7_05.s7i\";\n\
+                    \const integer: .() is 1;\n",
+                    DECL_FAILED, 2, 25,
+                    "Declaration with empty name failed",
+                    "const integer: .() is 1;") then
       okay := TRUE;
     else
       writeln(" *** DECL_FAILED not reported correctly.");
