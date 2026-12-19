@@ -319,14 +319,14 @@ const func boolean: checkCommentOpen is func
                     "(* Unclosed comment") and
         checkError1("(* a\n\
                     \(* b",
-                    UNCLOSED_COMMENT, 2, 0,
-                    "Unclosed comment",
-                    "(* b") and
-        checkError2("(* a\n\
-                    \(* b",
                     UNCLOSED_COMMENT, 1, 0,
                     "Unclosed comment",
-                    "(* a") then
+                    "(* a") and
+        checkError2("(* a\n\
+                    \(* b",
+                    EOF_ENCOUNTERED, 2, 4,
+                    "\"END OF FILE\" encountered",
+                    "(* b") then
       okay := TRUE;
     else
       writeln(" *** UNCLOSED_COMMENT not reported correctly.");
