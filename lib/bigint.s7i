@@ -618,42 +618,58 @@ CASE_DECLS(bigInteger);
  *  @return the string result of the conversion.
  *  @exception RANGE_ERROR If the ''precision'' is negative.
  *)
-const func string: (in bigInteger: number) sci (in integer: precision) is func
+const func string: (in var bigInteger: number) sci (in var integer: precision) is func
   result
     var string: stri is "";
   local
+    var integer: minus is 0;
+    var integer: dot is 0;
     var integer: exponent is 0;
-    var bigInteger: mantissa is 0_;
+    var string: strNum is "";
+    var string: strExp is "";
   begin
     if precision < 0 then
       raise RANGE_ERROR;
-    elsif number = 0_ then
-      if precision = 0 then
-        stri := "0e+0";
-      else
-        stri := "0." & "0" mult precision & "e+0";
-      end if;
     else
-      exponent := ord(log10(abs(number)));
-      if precision >= exponent then
-        stri := str(abs(number));
-        stri &:= "0" mult (precision - exponent);
-      else
-        mantissa := (abs(number) div 10_ ** pred(exponent - precision) + 5_) div 10_;
-        stri := str(mantissa);
-        if length(stri) > succ(precision) then
-          # Rounding up increased the number of digits.
-          incr(exponent);
-          stri := stri[.. succ(precision)];
-        end if;
+      if number < 0_ then
+        number := -number;
+        minus := 1;
       end if;
       if precision <> 0 then
-        stri := stri[1 fixLen 1] & "." & stri[2 .. ];
+        dot := 1;
       end if;
-      stri &:= "e+" <& exponent;
-      if number < 0_ then
-        stri := "-" & stri;
+      if number <> 0_ then
+        exponent := ord(log10(number));
       end if;
+      precision +:= 1;
+      if precision > exponent then
+        strNum := str(number);
+      else
+        if precision <> exponent then
+          number := number div 10_ ** (exponent - precision);
+        end if;
+        if number rem 10_ < 5_ then
+          strNum := str(number div 10_);
+        else
+          strNum := str(number div 10_ + 1_);
+          if precision <> length(strNum) then
+            exponent +:= 1;
+          end if;
+        end if;
+      end if;
+      precision +:= minus + dot + 2;
+      strExp := str(exponent);
+      stri := "0" mult (precision + length(strExp));
+      if minus = 1 then
+        stri @:= [1] '-';
+      end if;
+      stri @:= [minus + 1] strNum[1];
+      if dot = 1 then
+        stri @:= [minus + 2] '.';
+        stri @:= [minus + 3] strNum[2 ..];
+      end if;
+      stri @:= [precision - 1] "e+";
+      stri @:= [precision + 1] strExp;
     end if;
   end func;
 
