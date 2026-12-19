@@ -66,8 +66,9 @@ double bigIntToDouble (const const_bigIntType number)
 
   {
     bigIntType absNumber;
-    bigIntType mantissa;
-    int64Type intMantissa;
+    intType lowestSetBit;
+    int lowestTwoBits;
+    int64Type mantissa;
     int sign;
     intType exponent;
     double doubleValue = 0.0;
@@ -89,22 +90,51 @@ double bigIntToDouble (const const_bigIntType number)
             doubleValue = NEGATIVE_INFINITY;
           } /* if */
         } else {
-          if (DOUBLE_MANTISSA_SHIFT + 1 >= exponent) {
-            bigLShiftAssign(&absNumber, DOUBLE_MANTISSA_SHIFT - exponent + 1);
-          } else {
-            bigRShiftAssign(&absNumber, exponent - DOUBLE_MANTISSA_SHIFT - 1);
-          } /* if */
-          bigIncr(&absNumber);
-          if (absNumber != NULL) {
-            mantissa = bigRShift(absNumber, 1);
-            if (mantissa != NULL) {
-              intMantissa = bigToInt64(mantissa, NULL);
-              bigDestr(mantissa);
+          if (exponent <= DOUBLE_MANTISSA_SHIFT - 1) {
+            /* <= 53 bits mantissa: no rounding needed */
+            if (exponent < DOUBLE_MANTISSA_SHIFT - 1) {
+              bigLShiftAssign(&absNumber, DOUBLE_MANTISSA_SHIFT - 1 - exponent);
+            } /* if */
+            if (absNumber != NULL) {
+              mantissa = bigToInt64(absNumber, NULL);
               if (sign < 0) {
-                intMantissa = -intMantissa;
+                mantissa = -mantissa;
               } /* if */
-              doubleValue = setMantissaAndExponent(intMantissa,
-                  (int) (exponent - DOUBLE_MANTISSA_SHIFT));
+              doubleValue = setMantissaAndExponent(mantissa,
+                  (int) (exponent - (DOUBLE_MANTISSA_SHIFT - 1)));
+            } /* if */
+          } else {
+            /* >= 54 bits mantissa: Round-to-nearest-even and shift down to 53 bits. */
+            lowestSetBit = bigLowestSetBit(absNumber);
+	    if (exponent > DOUBLE_MANTISSA_SHIFT) {
+              bigRShiftAssign(&absNumber, exponent - DOUBLE_MANTISSA_SHIFT);
+	    } /* if */
+	    /* Now mantissa is exactly 54 bits. */
+            if (absNumber != NULL) {
+              lowestTwoBits = (int) (bigLowerBits64(absNumber) & 3);
+              /* Bit 0 is the round bit. */
+	      /* Sticky bits exist if lowestSetBit < exponent - DOUBLE_MANTISSA_SHIFT */
+              if ((lowestTwoBits & 1) &&
+                  (lowestSetBit < exponent - DOUBLE_MANTISSA_SHIFT ||
+                   (lowestTwoBits & 2) != 0)) {
+                bigIncr(&absNumber);
+              } /* if */
+              if (absNumber != NULL) {
+                bigRShiftAssign(&absNumber, 1);
+                if (absNumber != NULL) {
+                  mantissa = bigToInt64(absNumber, NULL);
+                  if (mantissa >= ((int64Type) 1 << DOUBLE_MANTISSA_SHIFT)) {
+                    /* The rounding lead to a 54 bits mantissa. */
+                    mantissa = (int64Type) ((uint64Type) mantissa >> 1);
+                    exponent++;
+                  } /* if */
+                  if (sign < 0) {
+                    mantissa = -mantissa;
+                  } /* if */
+                  doubleValue = setMantissaAndExponent(mantissa,
+                      (int) (exponent - (DOUBLE_MANTISSA_SHIFT - 1)));
+                } /* if */
+              } /* if */
             } /* if */
           } /* if */
         } /* if */
