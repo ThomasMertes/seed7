@@ -1835,6 +1835,7 @@ objectType arr_remove (listType arguments)
                        FMT_D "]), " FMT_D ")\n",
                        arr1->min_position, arr1->max_position,
                        position););
+    arr1_size = arraySize(arr1);
     if (unlikely(position < arr1->min_position ||
                  position > arr1->max_position)) {
       logError(printf("arr_remove(arr1 (array[" FMT_D " .. "
@@ -1843,6 +1844,13 @@ objectType arr_remove (listType arguments)
                       arr1->min_position, arr1->max_position,
                       position, arr1->min_position, arr1->max_position););
       result = raise_exception(SYS_IDX_EXCEPTION);
+    } else if (unlikely(arr1_size == 1 && position == MIN_MEM_INDEX)) {
+      logError(printf("arr_remove(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D "): "
+                      "Cannot create an empty array with minimum index.\n",
+                      arr1->min_position, arr1->max_position,
+                      position););
+      result = raise_exception(SYS_RNG_EXCEPTION);
     } else {
       array_pointer = arr1->arr;
       if (unlikely(!ALLOC_OBJECT(result))) {
@@ -1853,7 +1861,6 @@ objectType arr_remove (listType arguments)
         memmove(&array_pointer[position - arr1->min_position],
                 &array_pointer[position - arr1->min_position + 1],
                 (arraySize2(position, arr1->max_position) - 1) * sizeof(objectRecord));
-        arr1_size = arraySize(arr1);
         if (unlikely(!REALLOC_ARRAY(resized_arr1, arr1, arr1_size - 1))) {
           /* A realloc, which shrinks memory, usually succeeds. */
           /* The probability that this code path is executed is */
@@ -1925,10 +1932,11 @@ objectType arr_remove_array (listType arguments)
     } else if (unlikely(position < arr1->min_position ||
                         position > arr1->max_position)) {
       logError(printf("arr_remove_array(arr1 (array[" FMT_D " .. "
-                      FMT_D "]), " FMT_D "): "
+                      FMT_D "]), " FMT_D ", " FMT_D "): "
                       "Index out of range (" FMT_D " .. " FMT_D ").\n",
                       arr1->min_position, arr1->max_position,
-                      position, arr1->min_position, arr1->max_position););
+                      position, length, arr1->min_position,
+                      arr1->max_position););
       return raise_exception(SYS_IDX_EXCEPTION);
     } else {
       if ((uintType) length > MAX_ARR_LEN) {

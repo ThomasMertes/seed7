@@ -2171,12 +2171,23 @@ rtlValueUnion arrRemove (rtlArrayType *arr_to, intType position)
                            (*arr_to)->max_position : (intType) 0,
                        position););
     arr1 = *arr_to;
+    arr1_size = arraySize(arr1);
     if (unlikely(position < arr1->min_position ||
                  position > arr1->max_position)) {
-      logError(printf("arrRemove(arr1, " FMT_D "): "
+      logError(printf("arrRemove(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D "): "
                       "Index out of range (" FMT_D " .. " FMT_D ").\n",
+                      arr1->min_position, arr1->max_position,
                       position, arr1->min_position, arr1->max_position););
       raise_error(INDEX_ERROR);
+      result.genericValue = 0;
+    } else if (unlikely(arr1_size == 1 && position == MIN_MEM_INDEX)) {
+      logError(printf("arrRemove(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D "): "
+                      "Cannot create an empty array with minimum index.\n",
+                      arr1->min_position, arr1->max_position,
+                      position););
+      raise_error(RANGE_ERROR);
       result.genericValue = 0;
     } else {
       array_pointer = arr1->arr;
@@ -2184,7 +2195,6 @@ rtlValueUnion arrRemove (rtlArrayType *arr_to, intType position)
       memmove(&array_pointer[position - arr1->min_position],
           &array_pointer[position - arr1->min_position + 1],
           (arraySize2(position, arr1->max_position) - 1) * sizeof(rtlObjectType));
-      arr1_size = arraySize(arr1);
       if (unlikely(!REALLOC_RTL_ARRAY(resized_arr1, arr1, arr1_size - 1))) {
         /* A realloc, which shrinks memory, usually succeeds. */
         /* The probability that this code path is executed is */
@@ -2246,15 +2256,21 @@ rtlArrayType arrRemoveArray (rtlArrayType *arr_to, intType position, intType len
                        position, length););
     arr1 = *arr_to;
     if (unlikely(length < 0)) {
-      logError(printf("arrRemoveArray(arr1, " FMT_D ", " FMT_D "): "
-                      "Length is negative.\n", position, length););
+      logError(printf("arrRemoveArray(arr1 (array[" FMT_D " .. "
+                       FMT_D "]), " FMT_D ", " FMT_D "): "
+                      "Length is negative.\n",
+                      arr1->min_position, arr1->max_position,
+                      position, length););
       raise_error(RANGE_ERROR);
       result = NULL;
     } else if (unlikely(position < arr1->min_position ||
                         position > arr1->max_position)) {
-      logError(printf("arrRemoveArray(arr1, " FMT_D "): "
+      logError(printf("arrRemoveArray(arr1 (array[" FMT_D " .. "
+                       FMT_D "]), " FMT_D ", " FMT_D "): "
                       "Index out of range (" FMT_D " .. " FMT_D ").\n",
-                      position, arr1->min_position, arr1->max_position););
+                      arr1->min_position, arr1->max_position,
+                      position, length, arr1->min_position,
+                      arr1->max_position););
       raise_error(INDEX_ERROR);
       result = NULL;
     } else {
