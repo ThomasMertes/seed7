@@ -1066,64 +1066,68 @@ objectType find_name (nodeType declaration_base, const_objectType object_name,
                 trace1(object_name);
                 printf(")\n"););
     if (CATEGORY_OF_OBJ(object_name) == EXPROBJECT) {
-      grow_stack(err_info);
-      if (*err_info == OKAY_NO_ERROR) {
-        if (object_name->value.listValue->next != NULL) {
-          matched_name_list = match_name_list(object_name->value.listValue, err_info);
-          if (*err_info == OKAY_NO_ERROR) {
-            push_stack();
-            name_list = eval_name_list(matched_name_list,
-                POSINFO_FILE_NUM(object_name), POSINFO_LINE_NUM(object_name), err_info);
-            pop_stack();
+      if (unlikely(object_name->value.listValue == NULL)) {
+        entity = NULL;
+      } else {
+        grow_stack(err_info);
+        if (unlikely(*err_info != OKAY_NO_ERROR)) {
+          entity = NULL;
+        } else {
+          if (object_name->value.listValue->next != NULL) {
+            matched_name_list = match_name_list(object_name->value.listValue, err_info);
             if (*err_info == OKAY_NO_ERROR) {
-              entity = find_entity(declaration_base, name_list);
+              push_stack();
+              name_list = eval_name_list(matched_name_list,
+                  POSINFO_FILE_NUM(object_name), POSINFO_LINE_NUM(object_name), err_info);
+              pop_stack();
+              if (*err_info == OKAY_NO_ERROR) {
+                entity = find_entity(declaration_base, name_list);
+              } else {
+                entity = NULL;
+              } /* if */
+              shrink_stack();
+              free_name_list(name_list);
             } else {
+              shrink_stack();
               entity = NULL;
             } /* if */
-            shrink_stack();
-            free_name_list(name_list);
-          } else {
-            shrink_stack();
-            entity = NULL;
-          } /* if */
-          free_matched_list(matched_name_list);
-        } else if (CATEGORY_OF_OBJ(object_name->value.listValue->obj) == EXPROBJECT ||
-            CATEGORY_OF_OBJ(object_name->value.listValue->obj) == MATCHOBJECT) {
-          matched_name_list = match_name_list(object_name->value.listValue, err_info);
-          if (*err_info == OKAY_NO_ERROR) {
-            push_stack();
-            name_list = eval_name_list(matched_name_list,
-                POSINFO_FILE_NUM(object_name), POSINFO_LINE_NUM(object_name), err_info);
-            pop_stack();
+            free_matched_list(matched_name_list);
+          } else if (CATEGORY_OF_OBJ(object_name->value.listValue->obj) == EXPROBJECT ||
+              CATEGORY_OF_OBJ(object_name->value.listValue->obj) == MATCHOBJECT) {
+            matched_name_list = match_name_list(object_name->value.listValue, err_info);
             if (*err_info == OKAY_NO_ERROR) {
-              if (CATEGORY_OF_OBJ(name_list->obj) == FORMPARAMOBJECT) {
-                param_obj = name_list->obj->value.objValue;
-                if (CATEGORY_OF_OBJ(param_obj) == VALUEPARAMOBJECT ||
-                    CATEGORY_OF_OBJ(param_obj) == REFPARAMOBJECT ||
-                    CATEGORY_OF_OBJ(param_obj) == TYPEOBJECT) {
-                  entity = NULL;
+              push_stack();
+              name_list = eval_name_list(matched_name_list,
+                  POSINFO_FILE_NUM(object_name), POSINFO_LINE_NUM(object_name), err_info);
+              pop_stack();
+              if (*err_info == OKAY_NO_ERROR) {
+                if (CATEGORY_OF_OBJ(name_list->obj) == FORMPARAMOBJECT) {
+                  param_obj = name_list->obj->value.objValue;
+                  if (CATEGORY_OF_OBJ(param_obj) == VALUEPARAMOBJECT ||
+                      CATEGORY_OF_OBJ(param_obj) == REFPARAMOBJECT ||
+                      CATEGORY_OF_OBJ(param_obj) == TYPEOBJECT) {
+                    entity = NULL;
+                  } else {
+                    entity = GET_ENTITY(param_obj);
+                  } /* if */
                 } else {
-                  entity = GET_ENTITY(param_obj);
+                  entity = NULL;
                 } /* if */
               } else {
                 entity = NULL;
               } /* if */
+              shrink_stack();
+              free_name_list(name_list);
             } else {
+              shrink_stack();
               entity = NULL;
             } /* if */
-            shrink_stack();
-            free_name_list(name_list);
+            free_matched_list(matched_name_list);
           } else {
+            entity = GET_ENTITY(object_name->value.listValue->obj);
             shrink_stack();
-            entity = NULL;
           } /* if */
-          free_matched_list(matched_name_list);
-        } else {
-          entity = GET_ENTITY(object_name->value.listValue->obj);
-          shrink_stack();
         } /* if */
-      } else {
-        entity = NULL;
       } /* if */
     } else {
       entity = GET_ENTITY(object_name);
@@ -1160,64 +1164,68 @@ objectType search_name (const_nodeType declaration_base,
                 trace1(object_name);
                 printf(")\n"););
     if (CATEGORY_OF_OBJ(object_name) == EXPROBJECT) {
-      grow_stack(err_info);
-      if (*err_info == OKAY_NO_ERROR) {
-        if (object_name->value.listValue->next != NULL) {
-          matched_name_list = match_name_list(object_name->value.listValue, err_info);
-          if (*err_info == OKAY_NO_ERROR) {
-            push_stack();
-            name_list = eval_name_list(matched_name_list,
-                POSINFO_FILE_NUM(object_name), POSINFO_LINE_NUM(object_name), err_info);
-            pop_stack();
+      if (unlikely(object_name->value.listValue == NULL)) {
+        entity = NULL;
+      } else {
+        grow_stack(err_info);
+        if (unlikely(*err_info != OKAY_NO_ERROR)) {
+          entity = NULL;
+        } else {
+          if (object_name->value.listValue->next != NULL) {
+            matched_name_list = match_name_list(object_name->value.listValue, err_info);
             if (*err_info == OKAY_NO_ERROR) {
-              entity = search_entity(declaration_base, name_list);
+              push_stack();
+              name_list = eval_name_list(matched_name_list,
+                  POSINFO_FILE_NUM(object_name), POSINFO_LINE_NUM(object_name), err_info);
+              pop_stack();
+              if (*err_info == OKAY_NO_ERROR) {
+                entity = search_entity(declaration_base, name_list);
+              } else {
+                entity = NULL;
+              } /* if */
+              shrink_stack();
+              free_name_list(name_list);
             } else {
+              shrink_stack();
               entity = NULL;
             } /* if */
-            shrink_stack();
-            free_name_list(name_list);
-          } else {
-            shrink_stack();
-            entity = NULL;
-          } /* if */
-          free_matched_list(matched_name_list);
-        } else if (CATEGORY_OF_OBJ(object_name->value.listValue->obj) == EXPROBJECT ||
-            CATEGORY_OF_OBJ(object_name->value.listValue->obj) == MATCHOBJECT) {
-          matched_name_list = match_name_list(object_name->value.listValue, err_info);
-          if (*err_info == OKAY_NO_ERROR) {
-            push_stack();
-            name_list = eval_name_list(matched_name_list,
-                POSINFO_FILE_NUM(object_name), POSINFO_LINE_NUM(object_name), err_info);
-            pop_stack();
+            free_matched_list(matched_name_list);
+          } else if (CATEGORY_OF_OBJ(object_name->value.listValue->obj) == EXPROBJECT ||
+              CATEGORY_OF_OBJ(object_name->value.listValue->obj) == MATCHOBJECT) {
+            matched_name_list = match_name_list(object_name->value.listValue, err_info);
             if (*err_info == OKAY_NO_ERROR) {
-              if (CATEGORY_OF_OBJ(name_list->obj) == FORMPARAMOBJECT) {
-                param_obj = name_list->obj->value.objValue;
-                if (CATEGORY_OF_OBJ(param_obj) == VALUEPARAMOBJECT ||
-                    CATEGORY_OF_OBJ(param_obj) == REFPARAMOBJECT ||
-                    CATEGORY_OF_OBJ(param_obj) == TYPEOBJECT) {
-                  entity = NULL;
+              push_stack();
+              name_list = eval_name_list(matched_name_list,
+                  POSINFO_FILE_NUM(object_name), POSINFO_LINE_NUM(object_name), err_info);
+              pop_stack();
+              if (*err_info == OKAY_NO_ERROR) {
+                if (CATEGORY_OF_OBJ(name_list->obj) == FORMPARAMOBJECT) {
+                  param_obj = name_list->obj->value.objValue;
+                  if (CATEGORY_OF_OBJ(param_obj) == VALUEPARAMOBJECT ||
+                      CATEGORY_OF_OBJ(param_obj) == REFPARAMOBJECT ||
+                      CATEGORY_OF_OBJ(param_obj) == TYPEOBJECT) {
+                    entity = NULL;
+                  } else {
+                    entity = GET_ENTITY(param_obj);
+                  } /* if */
                 } else {
-                  entity = GET_ENTITY(param_obj);
+                  entity = NULL;
                 } /* if */
               } else {
                 entity = NULL;
               } /* if */
+              shrink_stack();
+              free_name_list(name_list);
             } else {
+              shrink_stack();
               entity = NULL;
             } /* if */
-            shrink_stack();
-            free_name_list(name_list);
+            free_matched_list(matched_name_list);
           } else {
+            entity = GET_ENTITY(object_name->value.listValue->obj);
             shrink_stack();
-            entity = NULL;
           } /* if */
-          free_matched_list(matched_name_list);
-        } else {
-          entity = GET_ENTITY(object_name->value.listValue->obj);
-          shrink_stack();
         } /* if */
-      } else {
-        entity = NULL;
       } /* if */
     } else {
       entity = GET_ENTITY(object_name);
