@@ -76,6 +76,7 @@ const ACTION: BIG_STR             is action "BIG_STR";
 const ACTION: BIG_SUCC            is action "BIG_SUCC";
 const ACTION: BIG_TO_BSTRI_BE     is action "BIG_TO_BSTRI_BE";
 const ACTION: BIG_TO_BSTRI_LE     is action "BIG_TO_BSTRI_LE";
+const ACTION: BIG_TO_DOUBLE       is action "BIG_TO_DOUBLE";
 const ACTION: BIG_VALUE           is action "BIG_VALUE";
 
 
@@ -165,6 +166,7 @@ const proc: big_prototypes (inout file: c_prog) is func
     declareExtern(c_prog, "bigIntType  bigSuccTemp (bigIntType);");
     declareExtern(c_prog, "bstriType   bigToBStriBe (const const_bigIntType, const boolType);");
     declareExtern(c_prog, "bstriType   bigToBStriLe (const const_bigIntType, const boolType);");
+    declareExtern(c_prog, "double      bigIntToDouble (const const_bigIntType);");
     declareExtern(c_prog, "uint64Type  bigToUInt64 (const const_bigIntType);");
     declareExtern(c_prog, "bigIntType  bigValue (const const_objRefType);");
     declareExtern(c_prog, "bigIntType  bigXor (const_bigIntType, const_bigIntType);");
@@ -2163,6 +2165,16 @@ const proc: process (BIG_TO_BSTRI_LE, in reference: function,
     c_expr.result_expr &:= ", ";
     getStdParamToResultExpr(params[2], c_expr);
     c_expr.result_expr &:= ")";
+  end func;
+
+
+const proc: process (BIG_TO_DOUBLE, in reference: function,
+    in ref_list: params, inout expr_type: c_expr) is func
+
+  begin
+    c_expr.expr &:= "(floatType) bigIntToDouble(";
+    getAnyParamToExpr(params[1], c_expr);
+    c_expr.expr &:= ")";
   end func;
 
 

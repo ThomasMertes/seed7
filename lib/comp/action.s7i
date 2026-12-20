@@ -341,6 +341,9 @@ const proc: process_action (in reference: function, in ref_list: params,
       when {"BIG_TO_BSTRI_LE"}:
         programUses.bigintLibrary := TRUE;
         process(BIG_TO_BSTRI_LE, function, params, c_expr);
+      when {"BIG_TO_DOUBLE"}:
+        programUses.bigintLibrary := TRUE;
+        process(BIG_TO_DOUBLE, function, params, c_expr);
       when {"BIG_VALUE"}:
         programUses.bigintLibrary := TRUE;
         process(BIG_VALUE, function, params, c_expr);
