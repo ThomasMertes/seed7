@@ -2282,7 +2282,16 @@ rtlArrayType arrRemoveArray (rtlArrayType *arr_to, intType position, intType len
       if (result_size > arraySize2(position, arr1->max_position)) {
         result_size = arraySize2(position, arr1->max_position);
       } /* if */
-      if (unlikely(!ALLOC_RTL_ARRAY(result, result_size))) {
+      arr1_size = arraySize(arr1);
+      if (unlikely(arr1_size == result_size && position == MIN_MEM_INDEX)) {
+        logError(printf("arrRemoveArray(arr1 (array[" FMT_D " .. "
+                        FMT_D "]), " FMT_D ", " FMT_D "): "
+                        "Cannot create an empty array with minimum index.\n",
+                        arr1->min_position, arr1->max_position,
+                        position, length););
+        raise_error(RANGE_ERROR);
+        return NULL;
+      } else if (unlikely(!ALLOC_RTL_ARRAY(result, result_size))) {
         raise_error(MEMORY_ERROR);
         return NULL;
       } else {
@@ -2294,7 +2303,6 @@ rtlArrayType arrRemoveArray (rtlArrayType *arr_to, intType position, intType len
         memmove(&array_pointer[arrayIndex(arr1, position)],
                 &array_pointer[arrayIndex(arr1, position) + result_size],
                 (arraySize2(position, arr1->max_position) - result_size) * sizeof(rtlObjectType));
-        arr1_size = arraySize(arr1);
         if (unlikely(!REALLOC_RTL_ARRAY(resized_arr1, arr1, arr1_size - result_size))) {
           /* A realloc, which shrinks memory, usually succeeds. */
           /* The probability that this code path is executed is */

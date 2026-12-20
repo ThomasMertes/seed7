@@ -1947,7 +1947,15 @@ objectType arr_remove_array (listType arguments)
       if (result_size > arraySize2(position, arr1->max_position)) {
         result_size = arraySize2(position, arr1->max_position);
       } /* if */
-      if (unlikely(!ALLOC_ARRAY(result, result_size))) {
+      arr1_size = arraySize(arr1);
+      if (unlikely(arr1_size == result_size && position == MIN_MEM_INDEX)) {
+        logError(printf("arr_remove_array(arr1 (array[" FMT_D " .. "
+                        FMT_D "]), " FMT_D ", " FMT_D "): "
+                        "Cannot create an empty array with minimum index.\n",
+                        arr1->min_position, arr1->max_position,
+                        position, length););
+        return raise_exception(SYS_RNG_EXCEPTION);
+      } else if (unlikely(!ALLOC_ARRAY(result, result_size))) {
         logError(printf("arr_remove_array: ALLOC_ARRAY() failed.\n"););
         return raise_exception(SYS_MEM_EXCEPTION);
       } else {
@@ -1959,7 +1967,6 @@ objectType arr_remove_array (listType arguments)
         memmove(&array_pointer[arrayIndex(arr1, position)],
                 &array_pointer[arrayIndex(arr1, position) + result_size],
                 (arraySize2(position, arr1->max_position) - result_size) * sizeof(objectRecord));
-        arr1_size = arraySize(arr1);
         if (unlikely(!REALLOC_ARRAY(resized_arr1, arr1, arr1_size - result_size))) {
           /* A realloc, which shrinks memory, usually succeeds. */
           /* The probability that this code path is executed is */
