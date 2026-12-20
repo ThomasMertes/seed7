@@ -3217,7 +3217,7 @@ const proc: action_address (in reference: function, inout expr_type: c_expr) is 
       when {"INT_CMP"}:         c_expr.expr &:= "&intCmpValue";
       when {"INT_CPY"}:         c_expr.expr &:= "&valueCpy";
       when {"INT_CREATE"}:      c_expr.expr &:= "&valueCreate";
-      when {"INT_HASHCODE"}:    c_expr.expr &:= "&valueHashCode";
+      when {"INT_HASHCODE"}:    c_expr.expr &:= "&intHashCodeValue";
       when {"ITF_CMP"}:         c_expr.expr &:= "&ptrCmpValue";
       when {"ITF_CPY"}:
         object_type := getType(formalParams(function)[1]);

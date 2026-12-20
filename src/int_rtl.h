@@ -37,6 +37,17 @@
 #define RAND_INCREMENT   1442695040888963407
 #endif
 
+/**
+ *  Macro to compute the hashcode of an integer.
+ *  The xor and the prime multiplier 0xbf58476d1ce4e5b9 provide
+ *  uniform distribution and bit diffusion across all hash bits.
+ *  A corresponding macro is inlined by the compiler. If this macro
+ *  is changed the code in the compiler must be changed as well.
+ */
+#define integerHashCode(number) (intType) (((((uint64Type) (number)) ^ \
+                                             ((uint64Type) (number) >> 33)) * \
+                                            UINT64_SUFFIX(0xbf58476d1ce4e5b9)) >> 49)
+
 extern const const_ustriType digitTable[];
 
 
@@ -75,6 +86,7 @@ striType intBytesLe (intType number, boolType isSigned);
 intType intBytesLe2Int (const const_striType byteStri);
 intType intBytesLe2UInt (const const_striType byteStri);
 intType intCmp (intType number1, intType number2);
+intType intHashCode (intType number);
 intType intLog10 (intType number);
 intType intLog2 (intType number);
 intType intLowestSetBit (intType number);
