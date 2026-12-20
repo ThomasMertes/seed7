@@ -85,10 +85,12 @@ static void qsort_array (objectType begin_sort, objectType end_sort,
           isit_int2(cmp_obj);
           cmp = take_int(cmp_obj);
           FREE_OBJECT(cmp_obj);
-        } while (cmp < 0);
-        memmove(&less_elem[1], less_elem,
-                (memSizeType) (middle_elem - less_elem) * sizeof(objectRecord));
-        *less_elem = compare_elem;
+        } while (cmp < 0 && less_elem != end_sort);
+        if (less_elem != end_sort) {
+          memmove(&less_elem[1], less_elem,
+                  (memSizeType) (middle_elem - less_elem) * sizeof(objectRecord));
+          *less_elem = compare_elem;
+        } /* if */
       } /* for */
     } else {
       middle_elem = &begin_sort[(memSizeType) (end_sort - begin_sort) >> 1];
@@ -104,7 +106,7 @@ static void qsort_array (objectType begin_sort, objectType end_sort,
           isit_int2(cmp_obj);
           cmp = take_int(cmp_obj);
           FREE_OBJECT(cmp_obj);
-        } while (cmp < 0);
+        } while (cmp < 0 && less_elem != end_sort);
         do {
           greater_elem--;
           cmp_obj = param3_call(cmp_func, greater_elem, &compare_elem, cmp_func);
@@ -158,10 +160,12 @@ static void qsort_array_reverse (objectType begin_sort, objectType end_sort,
           isit_int2(cmp_obj);
           cmp = take_int(cmp_obj);
           FREE_OBJECT(cmp_obj);
-        } while (cmp > 0);
-        memmove(&greater_elem[1], greater_elem,
-                (memSizeType) (middle_elem - greater_elem) * sizeof(objectRecord));
-        *greater_elem = compare_elem;
+        } while (cmp > 0 && greater_elem != end_sort);
+        if (greater_elem != end_sort) {
+          memmove(&greater_elem[1], greater_elem,
+                  (memSizeType) (middle_elem - greater_elem) * sizeof(objectRecord));
+          *greater_elem = compare_elem;
+        } /* if */
       } /* for */
     } else {
       middle_elem = &begin_sort[(memSizeType) (end_sort - begin_sort) >> 1];
@@ -177,7 +181,7 @@ static void qsort_array_reverse (objectType begin_sort, objectType end_sort,
           isit_int2(cmp_obj);
           cmp = take_int(cmp_obj);
           FREE_OBJECT(cmp_obj);
-        } while (cmp > 0);
+        } while (cmp > 0 && greater_elem != end_sort);
         do {
           less_elem--;
           cmp_obj = param3_call(cmp_func, less_elem, &compare_elem, cmp_func);
