@@ -1286,8 +1286,15 @@ objectType arr_insert (listType arguments)
                        FMT_D "]), " FMT_D ")\n",
                        arr1->min_position, arr1->max_position,
                        position););
-    if (unlikely(position < arr1->min_position ||
-                 position > arr1->max_position + 1)) {
+    if (unlikely(arr1->max_position == MAX_MEM_INDEX)) {
+      logError(printf("arr_insert(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D "): "
+                      "Array cannot be enlarged.\n",
+                      arr1->min_position, arr1->max_position,
+                      position););
+      result = raise_exception(SYS_MEM_EXCEPTION);
+    } else if (unlikely(position < arr1->min_position ||
+                        position > arr1->max_position + 1)) {
       logError(printf("arr_insert(arr1 (array[" FMT_D " .. "
                       FMT_D "]), " FMT_D "): "
                       "Index out of range (" FMT_D " .. " FMT_D ").\n",
@@ -1393,8 +1400,15 @@ objectType arr_insert_array (listType arguments)
                        FMT_D "]), " FMT_D ")\n",
                        arr1->min_position, arr1->max_position,
                        position););
-    if (unlikely(position < arr1->min_position ||
-                 position > arr1->max_position + 1)) {
+    if (unlikely(arr1->max_position > (intType) (MAX_MEM_INDEX - elements_size))) {
+      logError(printf("arr_insert_array(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D "): "
+                      "Array cannot be enlarged.\n",
+                      arr1->min_position, arr1->max_position,
+                      position););
+      return raise_exception(SYS_MEM_EXCEPTION);
+    } else if (unlikely(position < arr1->min_position ||
+                        position > arr1->max_position + 1)) {
       logError(printf("arr_insert_array(arr1 (array[" FMT_D " .. "
                       FMT_D "]), " FMT_D "): "
                       "Index out of range (" FMT_D " .. " FMT_D ").\n",
@@ -1403,8 +1417,7 @@ objectType arr_insert_array (listType arguments)
       return raise_exception(SYS_IDX_EXCEPTION);
     } else if (elements_size != 0) {
       arr1_size = arraySize(arr1);
-      if (unlikely(arr1_size > MAX_ARR_LEN - elements_size ||
-                   arr1->max_position > (intType) (MAX_MEM_INDEX - elements_size))) {
+      if (unlikely(arr1_size > MAX_ARR_LEN - elements_size)) {
         logError(printf("arr_insert_array: Result size bigger than MAX_ARR_LEN.\n"););
         return raise_exception(SYS_MEM_EXCEPTION);
       } else {

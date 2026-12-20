@@ -1415,10 +1415,19 @@ void arrInsert (rtlArrayType *arr_to, intType position, rtlValueUnion element)
                            (*arr_to)->max_position : (intType) 0,
                        position, element.genericValue););
     arr1 = *arr_to;
-    if (unlikely(position < arr1->min_position ||
-                 position > arr1->max_position + 1)) {
-      logError(printf("arrInsert(arr1, " FMT_D ", *): "
+    if (unlikely(arr1->max_position == MAX_MEM_INDEX)) {
+      logError(printf("arrInsert(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D ", *): "
+                      "Array cannot be enlarged.\n",
+                      arr1->min_position, arr1->max_position,
+                      position););
+      raise_error(MEMORY_ERROR);
+    } else if (unlikely(position < arr1->min_position ||
+                        position > arr1->max_position + 1)) {
+      logError(printf("arrInsert(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D ", *): "
                       "Index out of range (" FMT_D " .. " FMT_D ").\n",
+                      arr1->min_position, arr1->max_position,
                       position, arr1->min_position, arr1->max_position + 1););
       raise_error(INDEX_ERROR);
     } else {
@@ -1483,18 +1492,26 @@ void arrInsertArray (rtlArrayType *arr_to, intType position,
                        elements != NULL ?
                            elements->max_position : (intType) 0););
     arr1 = *arr_to;
-    if (unlikely(position < arr1->min_position ||
-                 position > arr1->max_position + 1)) {
-      logError(printf("arrInsertArray(arr1, " FMT_D ", *): "
+    elements_size = arraySize(elements);
+    if (unlikely(arr1->max_position > (intType) (MAX_MEM_INDEX - elements_size))) {
+      logError(printf("arrInsertArray(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D ", *): "
+                      "Array cannot be enlarged.\n",
+                      arr1->min_position, arr1->max_position,
+                      position););
+      raise_error(MEMORY_ERROR);
+    } else if (unlikely(position < arr1->min_position ||
+                        position > arr1->max_position + 1)) {
+      logError(printf("arrInsertArray(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D ", *): "
                       "Index out of range (" FMT_D " .. " FMT_D ").\n",
+                      arr1->min_position, arr1->max_position,
                       position, arr1->min_position, arr1->max_position + 1););
       raise_error(INDEX_ERROR);
     } else {
-      elements_size = arraySize(elements);
       if (elements_size != 0) {
         arr1_size = arraySize(arr1);
-        if (unlikely(arr1_size > MAX_RTL_ARR_LEN - elements_size ||
-                     arr1->max_position > (intType) (MAX_MEM_INDEX - elements_size))) {
+        if (unlikely(arr1_size > MAX_RTL_ARR_LEN - elements_size)) {
           raise_error(MEMORY_ERROR);
         } else {
           new_size = arr1_size + elements_size;
@@ -1560,18 +1577,26 @@ void arrInsertArrayTemp (rtlArrayType *arr_to, intType position,
                        position, (memSizeType) elements,
                        elements->min_position, elements->max_position););
     arr1 = *arr_to;
-    if (unlikely(position < arr1->min_position ||
-                 position > arr1->max_position + 1)) {
-      logError(printf("arrInsertArrayTemp(arr1, " FMT_D ", *): "
+    elements_size = arraySize(elements);
+    if (unlikely(arr1->max_position > (intType) (MAX_MEM_INDEX - elements_size))) {
+      logError(printf("arrInsertArrayTemp(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D ", *): "
+                      "Array cannot be enlarged.\n",
+                      arr1->min_position, arr1->max_position,
+                      position););
+      raise_error(MEMORY_ERROR);
+    } else if (unlikely(position < arr1->min_position ||
+                        position > arr1->max_position + 1)) {
+      logError(printf("arrInsertArrayTemp(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D ", *): "
                       "Index out of range (" FMT_D " .. " FMT_D ").\n",
+                      arr1->min_position, arr1->max_position,
                       position, arr1->min_position, arr1->max_position + 1););
       raise_error(INDEX_ERROR);
     } else {
-      elements_size = arraySize(elements);
       if (elements_size != 0) {
         arr1_size = arraySize(arr1);
-        if (unlikely(arr1_size > MAX_RTL_ARR_LEN - elements_size ||
-                     arr1->max_position > (intType) (MAX_MEM_INDEX - elements_size))) {
+        if (unlikely(arr1_size > MAX_RTL_ARR_LEN - elements_size)) {
           raise_error(MEMORY_ERROR);
         } else {
           new_size = arr1_size + elements_size;
