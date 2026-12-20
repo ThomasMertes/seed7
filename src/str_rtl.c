@@ -2942,7 +2942,7 @@ boolType strGt (const const_striType stri1, const const_striType stri2)
 intType strHashCode (const const_striType stri)
 
   { /* strHashCode */
-    return hashCode(stri);
+    return stringHashCode(stri);
   } /* strHashCode */
 
 
@@ -2955,7 +2955,7 @@ intType strHashCode (const const_striType stri)
 intType strHashCodeValue (const rtlValueUnion aValue)
 
   { /* strHashCodeValue */
-    return strHashCode(aValue.striValue);
+    return stringHashCode(aValue.striValue);
   } /* strHashCodeValue */
 
 

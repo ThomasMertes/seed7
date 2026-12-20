@@ -568,12 +568,12 @@ static genericType getCachedIdFromName (rtlHashType idCache,
     defaultData.ptrValue = NULL;
     if (idCache != NULL &&
         (cacheValue = hshIdxWithDefault(idCache, nameKey,
-                                        defaultData, hashCode(name),
+                                        defaultData, stringHashCode(name),
                                         (compareFuncType) &strCmpValue),
                                         cacheValue.ptrValue != NULL)) {
       cacheEntry = (idCacheEntryType) cacheValue.ptrValue;
       if (cacheEntry->timestamp + 10000000 < timMicroSec()) {
-        hshExcl(idCache, nameKey, hashCode(name),
+        hshExcl(idCache, nameKey, stringHashCode(name),
                 (compareFuncType) &strCmpValue,
                 (destrFuncType) &strDestrValue,
                 (destrFuncType) &destrIdCacheEntry);
@@ -621,7 +621,7 @@ static rtlHashType addIdToCache (rtlHashType idCache,
         nameKey.striValue = (striType) name;
         data.ptrValue = (rtlPtrType) cacheEntry;
         if (unlikely(!hashAdd(idCache, nameKey, data,
-                              hashCode(name),
+                              stringHashCode(name),
                               (compareFuncType) &strCmpValue,
                               (createFuncType) &strCreateValue,
                               (createFuncType) &ptrCreateValue))) {
