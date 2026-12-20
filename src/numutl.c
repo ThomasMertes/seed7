@@ -75,7 +75,7 @@ double bigIntToDouble (const const_bigIntType number)
 
   /* bigIntToDouble */
     logFunction(printf("bigIntToDouble(%s)\n",
-                       striAsUnquotedCStri(bigStr(number))););
+                       bigHexCStri(number)););
     sign = (int) bigCmpSignedDigit(number, 0);
     if (sign != 0) {
       absNumber = bigAbs(number);
@@ -91,10 +91,11 @@ double bigIntToDouble (const const_bigIntType number)
           } /* if */
         } else {
           if (exponent <= DOUBLE_MANTISSA_SHIFT - 1) {
-            /* <= 53 bits mantissa: no rounding needed */
+            /* <= 53 bits mantissa: No rounding needed. */
             if (exponent < DOUBLE_MANTISSA_SHIFT - 1) {
               bigLShiftAssign(&absNumber, DOUBLE_MANTISSA_SHIFT - 1 - exponent);
             } /* if */
+            /* Now absNumber is exactly 53 bits with a leading one bit. */
             if (absNumber != NULL) {
               mantissa = bigToInt64(absNumber, NULL);
               if (sign < 0) {
@@ -106,14 +107,14 @@ double bigIntToDouble (const const_bigIntType number)
           } else {
             /* >= 54 bits mantissa: Round-to-nearest-even and shift down to 53 bits. */
             lowestSetBit = bigLowestSetBit(absNumber);
-	    if (exponent > DOUBLE_MANTISSA_SHIFT) {
+            if (exponent > DOUBLE_MANTISSA_SHIFT) {
               bigRShiftAssign(&absNumber, exponent - DOUBLE_MANTISSA_SHIFT);
-	    } /* if */
-	    /* Now mantissa is exactly 54 bits. */
+            } /* if */
+            /* Now absNumber is exactly 54 bits with a leading one bit. */
             if (absNumber != NULL) {
               lowestTwoBits = (int) (bigLowerBits64(absNumber) & 3);
               /* Bit 0 is the round bit. */
-	      /* Sticky bits exist if lowestSetBit < exponent - DOUBLE_MANTISSA_SHIFT */
+              /* Sticky bits exist if lowestSetBit < exponent - DOUBLE_MANTISSA_SHIFT */
               if ((lowestTwoBits & 1) &&
                   (lowestSetBit < exponent - DOUBLE_MANTISSA_SHIFT ||
                    (lowestTwoBits & 2) != 0)) {
@@ -128,6 +129,7 @@ double bigIntToDouble (const const_bigIntType number)
                     mantissa = (int64Type) ((uint64Type) mantissa >> 1);
                     exponent++;
                   } /* if */
+                  /* Now mantissa is exactly 53 bits with a leading one bit. */
                   if (sign < 0) {
                     mantissa = -mantissa;
                   } /* if */

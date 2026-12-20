@@ -747,6 +747,7 @@ static const actEntryRecord actEntryTable[] = {
     { "BIG_SUCC",                     big_succ,                     BIGINTOBJECT,      par_big},
     { "BIG_TO_BSTRI_BE",              big_to_bstri_be,              BSTRIOBJECT,       par_big_bln},
     { "BIG_TO_BSTRI_LE",              big_to_bstri_le,              BSTRIOBJECT,       par_big_bln},
+    { "BIG_TO_DOUBLE",                big_to_double,                FLOATOBJECT,       par_big},
     { "BIG_VALUE",                    big_value,                    BIGINTOBJECT,      par_ref},
     { "BIG_radix",                    big_radix,                    STRIOBJECT,        par_big_op_int},
 

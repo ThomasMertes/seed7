@@ -79,4 +79,5 @@ objectType big_str            (listType arguments);
 objectType big_succ           (listType arguments);
 objectType big_to_bstri_be    (listType arguments);
 objectType big_to_bstri_le    (listType arguments);
+objectType big_to_double      (listType arguments);
 objectType big_value          (listType arguments);
