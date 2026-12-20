@@ -91,6 +91,10 @@ static memSizeType free_helem (hashElemType old_helem, objectType key_destr_func
 
 
 
+/**
+ *  Free a hash table.
+ *  This function uses old_hash->size and stops when no elements remain.
+ */
 static void free_hash (hashType old_hash, objectType key_destr_func,
     objectType data_destr_func)
 
@@ -119,6 +123,34 @@ static void free_hash (hashType old_hash, objectType key_destr_func,
     } /* if */
     logFunction(printf("free_hash -->\n"););
   } /* free_hash */
+
+
+
+/**
+ *  Free a hash table in case old_hash->size is wrong.
+ */
+static void free_hash2 (hashType old_hash, objectType key_destr_func,
+    objectType data_destr_func)
+
+  {
+    hashElemType *table;
+    unsigned int number;
+
+  /* free_hash2 */
+    logFunction(printf("free_hash2(" FMT_X_MEM " (size=" FMT_U_MEM "), ...)\n",
+                       (memSizeType) old_hash,
+                       old_hash == NULL ? 0 : old_hash->size););
+    if (old_hash != NULL) {
+      table = old_hash->table;
+      for (number = 0; number < old_hash->table_size; number++) {
+        if (table[number] != NULL) {
+          free_helem(table[number], key_destr_func, data_destr_func);
+        } /* if */
+      } /* if */
+      FREE_HASH(old_hash, old_hash->table_size);
+    } /* if */
+    logFunction(printf("free_hash2 -->\n"););
+  } /* free_hash2 */
 
 
 
@@ -714,7 +746,7 @@ objectType hsh_cpy (listType arguments)
         dest->value.hashValue = create_hash(hsh_source,
             key_create_func, data_create_func, &err_info);
         if (unlikely(err_info != OKAY_NO_ERROR)) {
-          free_hash(dest->value.hashValue, key_destr_func,
+          free_hash2(dest->value.hashValue, key_destr_func,
               data_destr_func);
           dest->value.hashValue = NULL;
           return raise_with_obj_and_args(SYS_MEM_EXCEPTION,
@@ -780,7 +812,7 @@ objectType hsh_create (listType arguments)
       dest->value.hashValue = create_hash(hsh_source,
           key_create_func, data_create_func, &err_info);
       if (unlikely(err_info != OKAY_NO_ERROR)) {
-        free_hash(dest->value.hashValue, key_destr_func,
+        free_hash2(dest->value.hashValue, key_destr_func,
             data_destr_func);
         dest->value.hashValue = NULL;
         return raise_with_obj_and_args(SYS_MEM_EXCEPTION,
