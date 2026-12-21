@@ -2283,7 +2283,8 @@ rtlArrayType arrRemoveArray (rtlArrayType *arr_to, intType position, intType len
         result_size = arraySize2(position, arr1->max_position);
       } /* if */
       arr1_size = arraySize(arr1);
-      if (unlikely(arr1_size == result_size && position == MIN_MEM_INDEX)) {
+      if (unlikely(position == MIN_MEM_INDEX &&
+                   (result_size == 0 || arr1_size == result_size))) {
         logError(printf("arrRemoveArray(arr1 (array[" FMT_D " .. "
                         FMT_D "]), " FMT_D ", " FMT_D "): "
                         "Cannot create an empty array with minimum index.\n",
