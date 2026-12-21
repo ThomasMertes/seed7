@@ -667,6 +667,19 @@ static objectType match_subexpr_const (objectType expr_object,
       fflush(stdout);
     } /* if */
     node_found = find_node(start_node->other_param, type_match_obj);
+    if (node_found == NULL &&
+        type_match_obj->value.typeValue->is_varfunc_type &&
+        type_match_obj->value.typeValue->result_type != NULL &&
+        type_match_obj->value.typeValue->result_type->func_type != NULL &&
+        type_match_obj->value.typeValue->result_type->func_type->match_obj != NULL) {
+      /* This handles tha case where the actual parameter is a  */
+      /* varfunc expression and the formal parameter is a func  */
+      /* expression. A varfunc expression can be used as actual */
+      /* parameter of a formal func parameter. To allow that we */
+      /* determine the func type which corresponds to the type. */
+      node_found = find_node(start_node->other_param,
+          type_match_obj->value.typeValue->result_type->func_type->match_obj);
+    } /* if */
     if (node_found != NULL) {
       matched_object = match_subexpr(expr_object, node_found,
           rest_of_expression, check_access_right, look_for_interfaces);
@@ -898,6 +911,7 @@ static objectType match_subexpr (objectType expr_object,
       printf("\nbegin sub match ");
       printf("check_access_right=%s, ",  check_access_right  ? "TRUE" : "FALSE");
       printf("look_for_interfaces=%s, ", look_for_interfaces ? "TRUE" : "FALSE");
+      printf("//MS//");
       prot_list(match_expr);
       /*
       printf(" in sy{ ");
