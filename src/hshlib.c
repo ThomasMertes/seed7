@@ -148,11 +148,21 @@ static void free_hash2 (hashType old_hash, objectType key_destr_func,
 
 
 
+/**
+ *  Create a hash element with copies of key and data.
+ *  The create functions of key and data might raise an exception.
+ *  In this case fail_flag is set. If data cannot be created the
+ *  already created key is destroyed with the destructor of its type.
+ *  @return the new hash element, or
+ *          NULL if an error occurred. In this case err_info is set.
+ */
 static hashElemType new_helem (objectType key, objectType data,
     objectType key_create_func, objectType data_create_func, errInfoType *err_info)
 
   {
     hashElemType helem;
+    failStateStruct savedFailState;
+    errInfoType destroy_err_info = OKAY_NO_ERROR;
 
   /* new_helem */
     if (unlikely(!ALLOC_RECORD(helem, hashElemRecord, count.helem))) {
@@ -162,12 +172,25 @@ static hashElemType new_helem (objectType key, objectType data,
       INIT_CATEGORY_OF_VAR(&helem->key, DECLAREDOBJECT);
       helem->key.type_of = key->type_of;
       param3_call(key_create_func, &helem->key, SYS_CREA_OBJECT, key);
-      helem->data.descriptor.property = NULL;
-      INIT_CATEGORY_OF_VAR(&helem->data, DECLAREDOBJECT);
-      helem->data.type_of = data->type_of;
-      param3_call(data_create_func, &helem->data, SYS_CREA_OBJECT, data);
-      helem->next_less = NULL;
-      helem->next_greater = NULL;
+      if (likely(!fail_flag)) {
+        helem->data.descriptor.property = NULL;
+        INIT_CATEGORY_OF_VAR(&helem->data, DECLAREDOBJECT);
+        helem->data.type_of = data->type_of;
+        param3_call(data_create_func, &helem->data, SYS_CREA_OBJECT, data);
+        if (unlikely(fail_flag)) {
+          saveFailState(&savedFailState);
+          do_destroy(&helem->key, &destroy_err_info);
+          restoreFailState(&savedFailState);
+        } /* if */
+      } /* if */
+      if (unlikely(fail_flag)) {
+        FREE_RECORD(helem, hashElemRecord, count.helem);
+        helem = NULL;
+        *err_info = MEMORY_ERROR;
+      } else {
+        helem->next_less = NULL;
+        helem->next_greater = NULL;
+      } /* if */
     } /* if */
     return helem;
   } /* new_helem */
