@@ -73,6 +73,8 @@ const func array string: readDir (in archiveRegisterType: register, in string: d
           if fileName not in fileNameSet then
             incl(fileNameSet, fileName);
           end if;
+        elsif filePath not in fileNameSet then
+          incl(fileNameSet, filePath);
         end if;
       end for;
     else
