@@ -103,6 +103,9 @@ static inline void bytes_to_strelements (ustriType buffer, memSizeType bytes_in_
       } /* if */
     } else {
       state->chars_read = 0;
+      if (state->chars_there != 0) {
+        *err_info = RANGE_ERROR;
+      } /* if */
     } /* if */
   } /* bytes_to_strelements */
 
