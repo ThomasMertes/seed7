@@ -513,7 +513,7 @@ const func boolean: identical_values (in reference: object1, in reference: objec
       when {SETOBJECT}:
         isIdentical := getValue(object1, bitset) = getValue(object2, bitset);
       when {FLOATOBJECT}:
-        isIdentical := getValue(object1, float) = getValue(object2, float);
+        isIdentical := bin64(getValue(object1, float)) = bin64(getValue(object2, float));
       when {REFOBJECT}:
         isIdentical := getValue(object1, reference) = getValue(object2, reference);
       when {FILEOBJECT}:
