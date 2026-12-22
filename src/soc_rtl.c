@@ -621,8 +621,10 @@ static striType receive_and_alloc_stri (socketNumberType inSocket,
           currBuffer = currBuffer->next;
           result_pos += LIST_BUFFER_SIZE;
         } /* while */
-        memcpy_to_strelem(&result->mem[result_pos], currBuffer->buffer,
-                          result_size - result_pos);
+        if (result_pos < result_size) {
+          memcpy_to_strelem(&result->mem[result_pos], currBuffer->buffer,
+                            result_size - result_pos);
+        } /* if */
       } /* if */
     } /* if */
     currBuffer = buffer.next;
