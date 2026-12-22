@@ -706,8 +706,8 @@ objectType hsh_cpy (listType arguments)
   {
     objectType dest;
     objectType source;
-    hashType hsh_dest;
-    hashType hsh_source;
+    hashType dest_hash;
+    hashType source_hash;
     objectType key_create_func;
     objectType key_destr_func;
     objectType data_create_func;
@@ -726,10 +726,10 @@ objectType hsh_cpy (listType arguments)
     isit_reference(arg_4(arguments));
     isit_reference(arg_5(arguments));
     isit_reference(arg_6(arguments));
-    hsh_dest = take_hash(dest);
-    hsh_source = take_hash(source);
+    dest_hash = take_hash(dest);
+    source_hash = take_hash(source);
     /* The following check avoids an error for: aHash := aHash; */
-    if (hsh_dest != hsh_source) {
+    if (dest_hash != source_hash) {
       key_create_func  = take_reference(arg_3(arguments));
       key_destr_func   = take_reference(arg_4(arguments));
       data_create_func = take_reference(arg_5(arguments));
@@ -738,12 +738,12 @@ objectType hsh_cpy (listType arguments)
       isit_not_null(key_destr_func);
       isit_not_null(data_create_func);
       isit_not_null(data_destr_func);
-      free_hash(hsh_dest, key_destr_func, data_destr_func);
+      free_hash(dest_hash, key_destr_func, data_destr_func);
       if (TEMP2_OBJECT(source)) {
-        dest->value.hashValue = hsh_source;
+        dest->value.hashValue = source_hash;
         source->value.hashValue = NULL;
       } else {
-        dest->value.hashValue = create_hash(hsh_source,
+        dest->value.hashValue = create_hash(source_hash,
             key_create_func, data_create_func, &err_info);
         if (unlikely(err_info != OKAY_NO_ERROR)) {
           free_hash2(dest->value.hashValue, key_destr_func,
@@ -770,7 +770,7 @@ objectType hsh_create (listType arguments)
   {
     objectType dest;
     objectType source;
-    hashType hsh_source;
+    hashType source_hash;
     objectType key_create_func;
     objectType key_destr_func;
     objectType data_create_func;
@@ -782,7 +782,7 @@ objectType hsh_create (listType arguments)
     dest   = arg_1(arguments);
     source = arg_2(arguments);
     isit_hash(source);
-    hsh_source = take_hash(source);
+    source_hash = take_hash(source);
     isit_reference(arg_3(arguments));
     isit_reference(arg_4(arguments));
     isit_reference(arg_5(arguments));
@@ -799,17 +799,17 @@ objectType hsh_create (listType arguments)
     logFunction(printf("hsh_create(" FMT_U_MEM ", " FMT_X_MEM ", "
                        FMT_X_MEM ", " FMT_X_MEM ", " FMT_X_MEM ", "
                        FMT_X_MEM ")\n",
-                       (memSizeType) dest, (memSizeType) hsh_source,
+                       (memSizeType) dest, (memSizeType) source_hash,
                        (memSizeType) key_create_func,
                        (memSizeType) key_destr_func,
                        (memSizeType) data_create_func,
                        (memSizeType) data_destr_func););
     SET_CATEGORY_OF_OBJ(dest, HASHOBJECT);
     if (TEMP2_OBJECT(source)) {
-      dest->value.hashValue = hsh_source;
+      dest->value.hashValue = source_hash;
       source->value.hashValue = NULL;
     } else {
-      dest->value.hashValue = create_hash(hsh_source,
+      dest->value.hashValue = create_hash(source_hash,
           key_create_func, data_create_func, &err_info);
       if (unlikely(err_info != OKAY_NO_ERROR)) {
         free_hash2(dest->value.hashValue, key_destr_func,
