@@ -766,18 +766,21 @@ objectType hsh_cpy (listType arguments)
             dest_hash->mask = source_hash->mask;
             dest_hash->table_size = source_hash->table_size;
             dest_hash->size = source_hash->size;
+            dest->value.hashValue = dest_hash;
           } /* if */
         } /* if */
         copy_hash(dest_hash->table, source_hash, key_create_func,
                   data_create_func, &err_info);
-        if (unlikely(err_info != OKAY_NO_ERROR)) {
+        if (unlikely(fail_flag || err_info != OKAY_NO_ERROR)) {
           free_hash2(dest->value.hashValue, key_destr_func,
               data_destr_func);
           memset(dest_hash->table, 0,
                  dest_hash->table_size * sizeof(hashElemType));
           dest_hash->size = 0;
-          return raise_with_obj_and_args(SYS_MEM_EXCEPTION,
-                                         hash_exec_object, arguments);
+          if (!fail_flag) {
+            return raise_with_obj_and_args(SYS_MEM_EXCEPTION,
+                                           hash_exec_object, arguments);
+          } /* if */
         } else {
           dest_hash->size = source_hash->size;
         } /* if */
@@ -840,15 +843,18 @@ objectType hsh_create (listType arguments)
     } else {
       dest->value.hashValue = create_hash(source_hash,
           key_create_func, data_create_func, &err_info);
-      if (unlikely(err_info != OKAY_NO_ERROR)) {
+      if (unlikely(fail_flag || err_info != OKAY_NO_ERROR)) {
         if (dest->value.hashValue != NULL) {
           free_hash2(dest->value.hashValue, key_destr_func,
                      data_destr_func);
-          FREE_HASH(dest->value.hashValue, dest->value.hashValue->table_size);
+          FREE_HASH(dest->value.hashValue,
+                    dest->value.hashValue->table_size);
           dest->value.hashValue = NULL;
         } /* if */
-        return raise_with_obj_and_args(SYS_MEM_EXCEPTION,
-                                       hash_exec_object, arguments);
+        if (!fail_flag) {
+          return raise_with_obj_and_args(SYS_MEM_EXCEPTION,
+                                         hash_exec_object, arguments);
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("hsh_create --> " FMT_X_MEM "\n",
