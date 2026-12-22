@@ -178,10 +178,17 @@ const func string: getMetaData (in string: stri, inout integer: pos) is func
     while subPos <= length(stri) and stri[subPos] >= '0' and stri[subPos] <= '9' do
       incr(subPos);
     end while;
-    if subPos > 1 and stri[subPos] = ' ' then
+    if subPos > pos and subPos <= length(stri) and stri[subPos] = ' ' then
       length := integer(stri[pos .. pred(subPos)]);
-      metaData := stri[succ(subPos) .. pos + length - 2];
-      pos +:= length;
+      if length >= subPos - pos + 2 and pred(pos + length) <= length(stri) and
+          stri[pred(pos + length)] = '\n' then
+        metaData := stri[succ(subPos) .. pos + length - 2];
+        pos +:= length;
+      else
+        pos := succ(length(stri));
+      end if;
+    else
+      pos := succ(length(stri));
     end if;
   end func;
 
@@ -526,7 +533,7 @@ const proc: writeHead (inout file: outFile, in var tarHeader: header) is func
       end if;
     end if;
     linkPath8 := toUtf8(header.linkPath);
-    if length(filePath8) > 100 then
+    if length(linkPath8) > 100 then
       longNameHead.name     := "././@LongLink";
       longNameHead.mode     := 0;
       longNameHead.uid      := 0;
