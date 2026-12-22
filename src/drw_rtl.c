@@ -386,7 +386,8 @@ rtlArrayType drwGetPixelArray (const_winType sourceWindow)
     } /* if */
     logFunction(printf("drwGetPixelArray --> " FMT_U_MEM
                        " (height=" FMT_U_MEM ")\n",
-                       (memSizeType) imageArray, arraySize(imageArray)););
+                       (memSizeType) imageArray,
+                       imageArray != NULL ? arraySize(imageArray) : 0););
     return imageArray;
   } /* drwGetPixelArray */
 
@@ -431,10 +432,16 @@ bstriType drwGetPixelDataFromArray (const const_rtlArrayType image)
           for (line = height; line > 0; line--, curr_line++) {
             arr_line = curr_line->value.arrayValue;
             if (unlikely(width != arraySize(arr_line))) {
+              logError(printf("drwGetPixelDataFromArray(" FMT_U_MEM
+                              " (height=" FMT_U_MEM ", width="
+                              FMT_U_MEM ")): Mismatched width ("
+                              FMT_U_MEM ") found.\n",
+                              (memSizeType) image, height, width,
+                              arraySize(arr_line)););
               FREE_BSTRI(result, height * width * sizeof(int32Type));
               raise_error(RANGE_ERROR);
               result = NULL;
-              line = 0;
+              line = 0; /* leave for-loop */
             } else {
               memcpy_to_pixel(pixel_elem, (intType *) arr_line->arr, width);
               pixel_elem += width;
@@ -489,6 +496,12 @@ winType drwGetPixmapFromPixels (const const_rtlArrayType image)
           for (line = height; line > 0; line--, curr_line++) {
             arr_line = curr_line->value.arrayValue;
             if (unlikely(width != arraySize(arr_line))) {
+              logError(printf("drwGetPixmapFromPixels(" FMT_U_MEM
+                              " (height=" FMT_U_MEM ", width="
+                              FMT_U_MEM ")): Mismatched width ("
+                              FMT_U_MEM ") found.\n",
+                              (memSizeType) image, height, width,
+                              arraySize(arr_line)););
               free(image_data);
               raise_error(RANGE_ERROR);
               return NULL;

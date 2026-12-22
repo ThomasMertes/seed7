@@ -746,6 +746,12 @@ objectType drw_get_pixel_data_from_array (listType arguments)
           for (line = height; line > 0; line--, curr_line++) {
             arr_line = take_array(curr_line);
             if (unlikely(width != arraySize(arr_line))) {
+              logError(printf("drw_get_pixel_data_from_array(" FMT_U_MEM
+                              " (height=" FMT_U_MEM ", width="
+                              FMT_U_MEM ")): Mismatched width ("
+                              FMT_U_MEM ") found.\n",
+                              (memSizeType) arr_image, height, width,
+                              arraySize(arr_line)););
               FREE_BSTRI(result, height * width * sizeof(int32Type));
               return raise_exception(SYS_RNG_EXCEPTION);
             } else {
@@ -834,6 +840,12 @@ objectType drw_get_pixmap_from_pixels (listType arguments)
           for (line = height; line > 0; line--, curr_line++) {
             arr_line = take_array(curr_line);
             if (unlikely(width != arraySize(arr_line))) {
+              logError(printf("drw_get_pixmap_from_pixels(" FMT_U_MEM
+                              " (height=" FMT_U_MEM ", width="
+                              FMT_U_MEM ")): Mismatched width ("
+                              FMT_U_MEM ") found.\n",
+                              (memSizeType) arr_image, height, width,
+                              arraySize(arr_line)););
               free(image_data);
               return raise_exception(SYS_RNG_EXCEPTION);
             } else {
