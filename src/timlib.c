@@ -113,16 +113,16 @@ objectType tim_from_timestamp (listType arguments)
     isit_int(arg_9(arguments));
     isit_bool(arg_10(arguments));
     is_dst = take_bool(arg_10(arguments)) == SYS_TRUE_OBJECT;
-    timFromIntTimestamp(arg_1(arguments)->value.intValue,
-                       &arg_2(arguments)->value.intValue,
-                       &arg_3(arguments)->value.intValue,
-                       &arg_4(arguments)->value.intValue,
-                       &arg_5(arguments)->value.intValue,
-                       &arg_6(arguments)->value.intValue,
-                       &arg_7(arguments)->value.intValue,
-                       &arg_8(arguments)->value.intValue,
-                       &arg_9(arguments)->value.intValue,
-                       &is_dst);
+    timFromTimestamp(arg_1(arguments)->value.intValue,
+                     &arg_2(arguments)->value.intValue,
+                     &arg_3(arguments)->value.intValue,
+                     &arg_4(arguments)->value.intValue,
+                     &arg_5(arguments)->value.intValue,
+                     &arg_6(arguments)->value.intValue,
+                     &arg_7(arguments)->value.intValue,
+                     &arg_8(arguments)->value.intValue,
+                     &arg_9(arguments)->value.intValue,
+                     &is_dst);
     if (is_dst) {
       arg_10(arguments)->value.objValue = SYS_TRUE_OBJECT;
     } else {

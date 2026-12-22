@@ -660,7 +660,7 @@ objectType int_hashcode (listType arguments)
 
   { /* int_hashcode */
     isit_int(arg_1(arguments));
-    return bld_int_temp(take_int(arg_1(arguments)));
+    return bld_int_temp(integerHashCode(take_int(arg_1(arguments))));
   } /* int_hashcode */
 
 

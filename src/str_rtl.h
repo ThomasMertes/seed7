@@ -34,11 +34,11 @@
  *  A corresponding macro is inlined by the compiler. If this macro
  *  is changed the code in the compiler must be changed as well.
  */
-#define hashCode(stri) (intType) ((stri)->size == 0 ? 0 : \
-                                     ((stri)->mem[0] << 5 ^ \
-                                      (stri)->mem[(stri)->size >> 1] << 3 ^ \
-                                      (stri)->mem[(stri)->size - 1] << 1 ^ \
-                                      (stri)->size))
+#define stringHashCode(stri) (intType) ((stri)->size == 0 ? 0 : \
+                                           ((stri)->mem[0] << 5 ^ \
+                                            (stri)->mem[(stri)->size >> 1] << 3 ^ \
+                                            (stri)->mem[(stri)->size - 1] << 1 ^ \
+                                            (stri)->size))
 
 #define ustringHashCode(ustri, length) (intType) ((uintType) ((ustri)[0]) << 5 ^ \
                                                   (uintType) ((ustri)[(length) >> 1]) << 3 ^ \

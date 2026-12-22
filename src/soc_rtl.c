@@ -91,6 +91,7 @@ typedef socklen_t sockLenType;
 #define cast_buffer_len(len)          len
 #define ADDRLEN_NEGATIVE(len) 0
 #define INVALID_SOCKET (-1)
+#define VERIFY_MAXIMUM_FD_NUMBER 1
 
 #elif SOCKET_LIB == WINSOCK_SOCKETS
 
@@ -101,6 +102,7 @@ static boolType initialized = FALSE;
 #define cast_send_recv_data(data_ptr) ((char *) (data_ptr))
 #define cast_buffer_len(len)          ((int) (len))
 #define ADDRLEN_NEGATIVE(len) (len) < 0
+#define VERIFY_MAXIMUM_FD_NUMBER 0
 #ifndef SHUT_RDWR
 #define SHUT_RDWR SD_BOTH
 #endif
@@ -476,6 +478,16 @@ static boolType socketInputReady (socketNumberType inSocket, intType seconds,
                       inSocket, seconds, micro_seconds););
       raise_error(RANGE_ERROR);
       inputReady = FALSE;
+#if VERIFY_MAXIMUM_FD_NUMBER
+    } else if (unlikely(inSocket < 0 || inSocket >= FD_SETSIZE)) {
+      logError(printf("socketInputReady(%d, " FMT_D ", " FMT_D "): "
+                      "Socket number %s %d.\n",
+                      inSocket, seconds, micro_seconds,
+                      inSocket >= FD_SETSIZE ? ">=" : "<",
+                      inSocket >= FD_SETSIZE ? FD_SETSIZE : 0););
+      raise_error(FILE_ERROR);
+      inputReady = FALSE;
+#endif
     } else {
       FD_ZERO(&readfds);
       FD_SET((os_socketType) inSocket, &readfds);

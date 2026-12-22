@@ -34,7 +34,7 @@ const proc: tim_prototypes (inout file: c_prog) is func
 
   begin
     declareExtern(c_prog, "void        timAwait (intType, intType, intType, intType, intType, intType, intType, intType);");
-    declareExtern(c_prog, "void        timFromIntTimestamp (intType, intType *, intType *, intType *, intType *, intType *, intType *, intType *, intType *, boolType *);");
+    declareExtern(c_prog, "void        timFromTimestamp (intType, intType *, intType *, intType *, intType *, intType *, intType *, intType *, intType *, boolType *);");
     declareExtern(c_prog, "void        timNow (intType *, intType *, intType *, intType *, intType *, intType *, intType *, intType *, boolType *);");
     declareExtern(c_prog, "void        timSetLocalTZ (intType, intType, intType, intType, intType, intType, intType *, boolType *);");
   end func;
@@ -70,7 +70,7 @@ const proc: process (TIM_FROM_TIMESTAMP, in reference: function,
 
   begin
     setDiagnosticLine(c_expr);
-    c_expr.expr &:= "timFromIntTimestamp(";
+    c_expr.expr &:= "timFromTimestamp(";
     process_expr(params[1], c_expr);
     c_expr.expr &:= ", &(";
     process_expr(params[2], c_expr);

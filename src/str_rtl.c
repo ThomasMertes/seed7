@@ -2942,7 +2942,7 @@ boolType strGt (const const_striType stri1, const const_striType stri2)
 intType strHashCode (const const_striType stri)
 
   { /* strHashCode */
-    return hashCode(stri);
+    return stringHashCode(stri);
   } /* strHashCode */
 
 
@@ -2955,7 +2955,7 @@ intType strHashCode (const const_striType stri)
 intType strHashCodeValue (const rtlValueUnion aValue)
 
   { /* strHashCodeValue */
-    return strHashCode(aValue.striValue);
+    return stringHashCode(aValue.striValue);
   } /* strHashCodeValue */
 
 
@@ -3184,7 +3184,7 @@ striType strHeadTemp (const striType stri, const intType stop)
 #endif
       head->size = headSize;
     } /* if */
-    logFunction(printf("strHead --> \"%s\"\n",
+    logFunction(printf("strHeadTemp --> \"%s\"\n",
                        striAsUnquotedCStri(head)););
     return head;
   } /* strHeadTemp */
@@ -4243,7 +4243,7 @@ intType strRChIPos (const const_striType mainStri, const charType searched,
     if (likely(fromIndex >= 1)) {
       if (unlikely((uintType) fromIndex > mainStri->size)) {
         logError(printf("strRChIPos(\"%s\", '\\" FMT_U32 ";', " FMT_D "): "
-                        "fromIndex <= 0.\n",
+                        "fromIndex > length(stri).\n",
                         striAsUnquotedCStri(mainStri), searched, fromIndex););
         raise_error(RANGE_ERROR);
       } else {
@@ -4579,7 +4579,7 @@ intType strRIPos (const const_striType mainStri, const const_striType searched,
       if (unlikely((uintType) fromIndex > mainStri->size)) {
         logError(printf("strRIPos(\"%s\", ",
                         striAsUnquotedCStri(mainStri));
-                 printf("\"%s\", " FMT_D "): fromIndex <= 0.\n",
+                 printf("\"%s\", " FMT_D "): fromIndex > length(stri).\n",
                         striAsUnquotedCStri(searched), fromIndex););
         raise_error(RANGE_ERROR);
       } else {
@@ -5325,7 +5325,6 @@ striType strTrim (const const_striType stri)
     logFunction(printf("strTrim(\"%s\")",
                        striAsUnquotedCStri(stri));
                 fflush(stdout););
-    striSize = stri->size;
     striSize = stri->size;
     if (striSize >= 1) {
       while (start < striSize && stri->mem[start] <= ' ') {

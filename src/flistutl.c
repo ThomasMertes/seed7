@@ -595,6 +595,13 @@ void heapStatistic (void)
           (unsigned int) sizeof_nameCacheEntryRecord);
       bytes_used += count.name_cache * sizeof_nameCacheEntryRecord;
     } /* if */
+    if (count.id_cache != 0) {
+      printf(F_U_MEM(9) " bytes in %8lu idCache records of     %4u bytes\n",
+          count.id_cache * sizeof_idCacheEntryRecord,
+          count.id_cache,
+          (unsigned int) sizeof_idCacheEntryRecord);
+      bytes_used += count.id_cache * sizeof_idCacheEntryRecord;
+    } /* if */
     if (count.parseError != 0) {
       printf(F_U_MEM(9) " bytes in %8lu parse errors of        %4u bytes\n",
           count.parseError * SIZ_REC(parseErrorRecord),
@@ -769,6 +776,7 @@ static memSizeType compute_hs (void)
         (memSizeType) count.loclist        * SIZ_REC(locListRecord) +
         (memSizeType) count.infil          * SIZ_REC(inFileRecord) +
         (memSizeType) count.name_cache     * sizeof_nameCacheEntryRecord +
+        (memSizeType) count.id_cache       * sizeof_idCacheEntryRecord +
         (memSizeType) count.parseError     * SIZ_REC(parseErrorRecord) +
         (memSizeType) count.prog           * SIZ_REC(progRecord) +
         (memSizeType) count.polldata       * sizeof_pollRecord +

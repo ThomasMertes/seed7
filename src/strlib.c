@@ -972,7 +972,7 @@ objectType str_hashcode (listType arguments)
                 printf(")\n"););
     isit_stri(arg_1(arguments));
     stri = take_stri(arg_1(arguments));
-    return bld_int_temp(hashCode(stri));
+    return bld_int_temp(stringHashCode(stri));
   } /* str_hashcode */
 
 

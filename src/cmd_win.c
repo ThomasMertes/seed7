@@ -64,6 +64,7 @@
 
 #if DO_HEAP_STATISTIC
 size_t sizeof_nameCacheEntryRecord = 0;
+size_t sizeof_idCacheEntryRecord = 0;
 #endif
 
 #ifndef PATH_MAX
@@ -341,19 +342,50 @@ striType getExecutablePath (const const_striType arg_0)
 
   {
     os_charType buffer[PATH_MAX];
+    memSizeType pathLength;
+    os_striType pathBuffer;
+    memSizeType pathBufferSize;
     errInfoType err_info = OKAY_NO_ERROR;
     striType executablePath;
 
   /* getExecutablePath */
-    if (unlikely(GetModuleFileNameW(NULL, buffer, PATH_MAX) == 0)) {
+    pathLength = GetModuleFileNameW(NULL, buffer, PATH_MAX);
+    if (unlikely(pathLength == 0)) {
       raise_error(FILE_ERROR);
       executablePath = NULL;
-    } else {
+    } else if (pathLength < PATH_MAX) {
       executablePath = cp_from_os_path(buffer, &err_info);
       if (unlikely(executablePath == NULL)) {
         raise_error(err_info);
       } /* if */
+    } else {
+      executablePath = NULL;
+      pathBufferSize = 2 * PATH_MAX;
+      do {
+        if (unlikely(!ALLOC_OS_STRI(pathBuffer, pathBufferSize))) {
+          err_info = MEMORY_ERROR;
+        } else {
+          pathLength = GetModuleFileNameW(NULL, pathBuffer, pathBufferSize);
+          if (unlikely(pathLength == 0)) {
+            err_info = FILE_ERROR;
+          } else if (pathLength < pathBufferSize) {
+            executablePath = cp_from_os_path(pathBuffer, &err_info);
+          } else {
+            pathBufferSize *= 2;
+            if (unlikely(pathBufferSize > MAX_OS_STRI_LEN ||
+                         pathBufferSize > UINT32TYPE_MAX)) {
+              err_info = MEMORY_ERROR;
+            } /* if */
+          } /* if */
+          FREE_OS_STRI(pathBuffer);
+        } /* if */
+      } while (executablePath == NULL && err_info == OKAY_NO_ERROR);
+      if (unlikely(err_info != OKAY_NO_ERROR)) {
+        raise_error(err_info);
+      } /* if */
     } /* if */
+    logFunction(printf("getExecutablePath --> \"%s\"\n",
+                       striAsUnquotedCStri(executablePath)););
     return executablePath;
   } /* getExecutablePath */
 
@@ -385,7 +417,15 @@ os_striType *getEnvironment (void)
       } while (length != 0);
       logMessage(printf("numElems: " FMT_U_MEM "\n", numElems););
       env = (os_striType *) malloc(numElems * sizeof(os_striType));
-      if (env != NULL) {
+      if (unlikely(env == NULL)) {
+        if (FreeEnvironmentStringsW(envBuffer) == 0) {
+          logError(printf("getEnvironment: FreeEnvironmentStrings() failed.\n"););
+        } /* if */
+      } else {
+        /* In a non-empty environment env[0] points to envBuffer.*/
+        /* This allows freeEnvironment() to free envBuffer.      */
+        /* The last env[n] is NULL and all previous env[n]       */
+        /* elements refer to positions inside envBuffer.         */
         currPos = envBuffer;
         do {
           env[currIdx] = currPos;
@@ -398,10 +438,13 @@ os_striType *getEnvironment (void)
                      printf("env[" FMT_U_MEM "]: \"" FMT_S_OS "\"\n",
                             currIdx, env[currIdx]);
                    });
-      } /* if */
-      if (env == NULL || env[0] == NULL) {
-        if (FreeEnvironmentStringsW(envBuffer) == 0) {
-          logError(printf("getEnvironment: FreeEnvironmentStrings() failed.\n"););
+        if (env[0] == NULL) {
+          /* This is an empty environment. In an empty environment */
+          /* the first element of envBuffer is an empty string.    */
+          /* Since env[0] is NULL envBuffer must be freed here.    */
+          if (FreeEnvironmentStringsW(envBuffer) == 0) {
+            logError(printf("getEnvironment: FreeEnvironmentStrings() failed.\n"););
+          } /* if */
         } /* if */
       } /* if */
     } /* if */
@@ -440,7 +483,7 @@ os_striType wgetenv (const const_os_striType name)
     } else {
       if (ALLOC_UTF16(value, value_size - 1)) {
         if (GetEnvironmentVariableW(name, value, value_size) != value_size - 1) {
-          FREE_OS_STRI(value);
+          UNALLOC_UTF16(value, value_size - 1);
           value = NULL;
         } /* if */
       } /* if */
@@ -459,7 +502,7 @@ int wsetenv (const const_os_striType name, const const_os_striType value,
     int result;
 
   /* wsetenv */
-    logFunction(printf("wsetenv(\"" FMT_S_OS "\", \"" FMT_S_OS "\", &d)\n",
+    logFunction(printf("wsetenv(\"" FMT_S_OS "\", \"" FMT_S_OS "\", %d)\n",
                        name, value, overwrite););
     result = !SetEnvironmentVariableW(name, value);
     return result;
@@ -1285,7 +1328,7 @@ void winCopySymlink (const const_os_striType sourcePath,
               info.reparseData.ReparseDataLength;
           reparseData = (REPARSE_DATA_BUFFER7 *) malloc(dataBufferLength);
           if (unlikely(reparseData == NULL)) {
-            *err_info = FILE_ERROR;
+            *err_info = MEMORY_ERROR;
           } else {
             if (unlikely(DeviceIoControl(fileHandle,
                                          FSCTL_GET_REPARSE_POINT, NULL, 0,
@@ -1392,15 +1435,21 @@ static striType getNameFromSid (PSID sid, errInfoType *err_info)
     striType name;
 
   /* getNameFromSid */
-    if (unlikely(!setupWellKnownSids())) {
+    if (unlikely(sid == NULL || !IsValidSid(sid))) {
+      logError(printf("getNameFromSid: "
+                      "Called with invalid sid " FMT_U_MEM ".\n",
+                      (memSizeType) sid););
+      *err_info = FILE_ERROR;
+      name = NULL;
+    } else if (unlikely(!setupWellKnownSids())) {
       *err_info = MEMORY_ERROR;
       name = NULL;
-    } else if (memcmp(sid, administratorSid, sizeof(SID)) == 0) {
+    } else if (EqualSid(sid, administratorSid)) {
       name = cstri_to_stri("root");
       if (unlikely(name == NULL)) {
         *err_info = MEMORY_ERROR;
       } /* if */
-    } else if (memcmp(sid, worldSid, sizeof(SID)) == 0) {
+    } else if (EqualSid(sid, worldSid)) {
       name = cstri_to_stri("world");
       if (unlikely(name == NULL)) {
         *err_info = MEMORY_ERROR;
@@ -1417,6 +1466,9 @@ static striType getNameFromSid (PSID sid, errInfoType *err_info)
                         (uint32Type) GetLastError()););
         if (AcctName != NULL) {
           GlobalFree(AcctName);
+        } /* if */
+        if (DomainName != NULL) {
+          GlobalFree(DomainName);
         } /* if */
         *err_info = MEMORY_ERROR;
         name = NULL;
@@ -1459,7 +1511,7 @@ static PSID getSidFromName (const const_striType name, errInfoType *err_info)
     if (likely(accountName != NULL)) {
       if (unlikely(!setupWellKnownSids())) {
         *err_info = MEMORY_ERROR;
-      } else if (memcmp(accountName, L"root\0", 5 * sizeof(os_charType)) == 0) {
+      } else if (os_stri_strcmp(accountName, L"root") == 0) {
         numberOfBytesForSid = GetLengthSid(administratorSid);
         sid = (PSID) malloc(numberOfBytesForSid);
         if (unlikely(sid == NULL)) {
@@ -1467,7 +1519,7 @@ static PSID getSidFromName (const const_striType name, errInfoType *err_info)
         } else {
           memcpy(sid, administratorSid, numberOfBytesForSid);
         } /* if */
-      } else if (memcmp(accountName, L"world\0", 6 * sizeof(os_charType)) == 0) {
+      } else if (os_stri_strcmp(accountName, L"world") == 0) {
         numberOfBytesForSid = GetLengthSid(worldSid);
         sid = (PSID) malloc(numberOfBytesForSid);
         if (unlikely(sid == NULL)) {
@@ -2314,13 +2366,16 @@ striType cmdUser (void)
     striType user;
 
   /* cmdUser */
-    if (unlikely(OpenThreadToken(GetCurrentThread(), TOKEN_QUERY, FALSE, &hToken) == 0 &&
-                 OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &hToken) == 0)) {
-      logError(printf("cmdUser: OpenThreadToken() and OpenProcessToken() failed."););
+    if (unlikely(OpenThreadToken(GetCurrentThread(), TOKEN_QUERY,
+                                 FALSE, &hToken) == 0 &&
+                 OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY,
+                                  &hToken) == 0)) {
+      logError(printf("cmdUser: OpenThreadToken() and OpenProcessToken() failed.\n"););
       raise_error(FILE_ERROR);
       user = NULL;
     } else {
-      if (unlikely(GetTokenInformation(hToken, TokenUser, NULL, 0, &dwSize) != 0 ||
+      if (unlikely(GetTokenInformation(hToken, TokenUser, NULL,
+                                       0, &dwSize) != 0 ||
                    ERROR_INSUFFICIENT_BUFFER != GetLastError())) {
         logError(printf("cmdUser: GetTokenInformation() "
                         "should fail with ERROR_INSUFFICIENT_BUFFER.\n"
@@ -2334,8 +2389,9 @@ striType cmdUser (void)
           raise_error(MEMORY_ERROR);
           user = NULL;
         } else {
-          if (GetTokenInformation(hToken, TokenUser, ptu, dwSize, &dwSize) == 0) {
-            logError(printf("cmdUser: GetNamedSecurityInfoW() failed:\n"
+          if (unlikely(GetTokenInformation(hToken, TokenUser, ptu,
+                                           dwSize, &dwSize) == 0)) {
+            logError(printf("cmdUser: GetTokenInformation() failed:\n"
                             "lastError=" FMT_U32 "\n",
                             (uint32Type) GetLastError()););
             LocalFree((HLOCAL) ptu);
@@ -2350,6 +2406,9 @@ striType cmdUser (void)
           } /* if */
         } /* if */
       } /* if */
+      CloseHandle(hToken);
     } /* if */
+    logFunction(printf("cmdUser() --> \"%s\"\n",
+                       striAsUnquotedCStri(user)););
     return user;
   } /* cmdUser */

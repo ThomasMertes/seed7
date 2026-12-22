@@ -30,11 +30,11 @@
 /********************************************************************/
 
 time_t unchecked_mkutc (struct tm *timeptr);
-void timFromTimestamp (time_t timestamp,
+void timFromOsTimestamp (time_t timestamp,
     intType *year, intType *month, intType *day, intType *hour,
     intType *minute, intType *second, intType *micro_sec, intType *timeZone,
     boolType *isDst);
-void timFromIntTimestamp (intType timestamp,
+void timFromTimestamp (intType timestamp,
     intType *year, intType *month, intType *day, intType *hour,
     intType *minute, intType *second, intType *micro_sec, intType *timeZone,
     boolType *isDst);
@@ -62,4 +62,4 @@ boolType assignTime (const_cstriType isoDate, intType *year, intType *month,
     intType *microSecond, boolType *isTime);
 boolType assignIsoDuration (const const_ustriType isoDuration,
     intType *year, intType *month, intType *day, intType *hour,
-    intType *minute, intType *second, intType *micro_second);
+    intType *minute, intType *second, intType *microSecond);

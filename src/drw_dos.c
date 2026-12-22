@@ -144,6 +144,10 @@ intType gkbClickedYpos (void)
 void drawClose (void)
 
   { /* drawClose */
+    if (emptyWindow != NULL) {
+      FREE_RECORD2(emptyWindow, winRecord, count.win, count.win_bytes);
+      emptyWindow = NULL;
+    } /* if */
   } /* drawClose */
 
 
@@ -292,6 +296,7 @@ winType drwCapture (intType left, intType upper,
     intType width, intType height)
 
   { /* drwCapture */
+    raise_error(GRAPHIC_ERROR);
     return NULL;
   } /* drwCapture */
 
@@ -312,7 +317,7 @@ bstriType drwGetPixelData (const_winType source_window)
 
   /* drwGetPixelData */
     if (unlikely(!ALLOC_EMPTY_BSTRI(result))) {
-      raise_error(RANGE_ERROR);
+      raise_error(MEMORY_ERROR);
     } else {
       result->size = 0;
     } /* if */
@@ -325,6 +330,7 @@ winType drwGetPixmap (const_winType source_window, intType left, intType upper,
     intType width, intType height)
 
   { /* drwGetPixmap */
+    raise_error(GRAPHIC_ERROR);
     return NULL;
   } /* drwGetPixmap */
 
@@ -342,6 +348,7 @@ winType drwImage (int32Type *image_data, memSizeType width, memSizeType height,
     boolType hasAlphaChannel)
 
   { /* drwImage */
+    raise_error(GRAPHIC_ERROR);
     return NULL;
   } /* drwImage */
 
@@ -358,6 +365,7 @@ void drwPLine (const_winType actual_window,
 winType drwNewPixmap (intType width, intType height)
 
   { /* drwNewPixmap */
+    raise_error(GRAPHIC_ERROR);
     return NULL;
   } /* drwNewPixmap */
 

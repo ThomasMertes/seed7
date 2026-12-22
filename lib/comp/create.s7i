@@ -272,7 +272,10 @@ const proc: process_sct_create_declaration (in type: object_type,
     c_expr.expr &:= diagnosticLine;
     c_expr.expr &:= "a->usage_count = 1;\n";
     c_expr.expr &:= diagnosticLine;
-    c_expr.expr &:= "a->type_num = b->type_num;\n";
+    # Set the type_num to the actual type supported by this function. */
+    c_expr.expr &:= "a->type_num = ";
+    c_expr.expr &:= str(typeNumber(object_type));
+    c_expr.expr &:= ";\n";
     for elementIndex range 0 to pred(structSize) do
       select_value := select_value_from_rtlObjectStruct(typeData.struct_element_type[object_type][elementIndex]);
       c_expr.expr &:= diagnosticLine;

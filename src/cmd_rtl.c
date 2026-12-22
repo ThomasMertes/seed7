@@ -598,6 +598,7 @@ static void copy_dir (const const_os_striType from_name,
     size_t new_size;
     os_striType resized_path;
     boolType init_path = TRUE;
+    errInfoType cleanup_err;
 
   /* copy_dir */
     logFunction(printf("copy_dir(\"" FMT_S_OS "\", \"" FMT_S_OS "\")\n",
@@ -672,7 +673,7 @@ static void copy_dir (const const_os_striType from_name,
                      current_entry->d_name[2] == '\0')));
         } /* while */
         if (unlikely(*err_info != OKAY_NO_ERROR)) {
-          remove_dir(to_name, err_info);
+          remove_dir(to_name, &cleanup_err);
         } /* if */
         if (from_path != NULL) {
           FREE_OS_STRI(from_path);
@@ -1666,7 +1667,7 @@ static os_striType getOsCwd (const os_striType buffer, memSizeType buffer_size,
       } /* if */
     } /* if */
 #ifdef OS_GETCWD_RETURNS_SLASH
-    {
+    if (os_cwd != NULL) {
       os_charType *ch;
 
       for (ch = os_cwd; *ch != 0; ch++) {
@@ -2310,6 +2311,7 @@ striType createCommandLine (const const_striType command,
     memSizeType pos;
     striType escapedParameter;
     memSizeType commandLineSize;
+    striType commandOsPath;
     striType osPath;
     striType stdinPath = NULL;
     striType stdoutPath = NULL;
@@ -2328,17 +2330,16 @@ striType createCommandLine (const const_striType command,
                 printf(", \"%s\", %d)\n",
                        striAsUnquotedCStri(redirectStderr),
                        *err_info););
-    osPath = toOsPath(command, err_info);
-    if (unlikely(osPath == NULL)) {
+    commandOsPath = toOsPath(command, err_info);
+    if (unlikely(commandOsPath == NULL)) {
       logError(printf("createCommandLine: toOsPath(\"%s\", %d) failed.\n",
                       striAsUnquotedCStri(command), *err_info););
       commandLine = NULL;
     } else {
-      escapedCommand = escapeCommand(osPath, err_info);
-      FREE_STRI(osPath);
+      escapedCommand = escapeCommand(commandOsPath, err_info);
       if (unlikely(escapedCommand == NULL)) {
         logError(printf("createCommandLine: escapeCommand(\"%s\", %d) failed.\n",
-                        striAsUnquotedCStri(osPath), *err_info););
+                        striAsUnquotedCStri(commandOsPath), *err_info););
         commandLine = NULL;
       } else if (unlikely(numberOfParameters >
                           MAX_MEMSIZETYPE / sizeof(striType))) {
@@ -2363,7 +2364,8 @@ striType createCommandLine (const const_striType command,
                             err_info);
             parameterArray[pos] = escapedParameter;
             if (likely(escapedParameter != NULL)) {
-              if (unlikely(escapedParameter->size >
+              if (unlikely(commandLineSize > MAX_STRI_LEN - 1 ||
+                           escapedParameter->size >
                            MAX_STRI_LEN - commandLineSize - 1)) {
                 *err_info = MEMORY_ERROR;
               } else {
@@ -2376,8 +2378,16 @@ striType createCommandLine (const const_striType command,
             if (likely(osPath != NULL)) {
               stdinPath = escapeParameter(osPath, err_info);
               if (likely(stdinPath != NULL)) {
-                commandLineSize += STRLEN(REDIRECT_FILEDES_0) + 2 +
+                if (unlikely(commandLineSize > MAX_STRI_LEN -
+                             STRLEN(REDIRECT_FILEDES_0) - 2 ||
+                             stdinPath->size >
+                             MAX_STRI_LEN - commandLineSize -
+                             STRLEN(REDIRECT_FILEDES_0) - 2)) {
+                  *err_info = MEMORY_ERROR;
+                } else {
+                  commandLineSize += STRLEN(REDIRECT_FILEDES_0) + 2 +
                                      stdinPath->size;
+                } /* if */
               } /* if */
               FREE_STRI(osPath);
             } /* if */
@@ -2387,8 +2397,16 @@ striType createCommandLine (const const_striType command,
             if (likely(osPath != NULL)) {
               stdoutPath = escapeParameter(osPath, err_info);
               if (likely(stdoutPath != NULL)) {
-                commandLineSize += STRLEN(REDIRECT_FILEDES_1) + 2 +
+                if (unlikely(commandLineSize > MAX_STRI_LEN -
+                             STRLEN(REDIRECT_FILEDES_1) - 2 ||
+                             stdoutPath->size >
+                             MAX_STRI_LEN - commandLineSize -
+                             STRLEN(REDIRECT_FILEDES_1) - 2)) {
+                  *err_info = MEMORY_ERROR;
+                } else {
+                  commandLineSize += STRLEN(REDIRECT_FILEDES_1) + 2 +
                                      stdoutPath->size;
+                } /* if */
               } /* if */
               FREE_STRI(osPath);
             } /* if */
@@ -2398,8 +2416,16 @@ striType createCommandLine (const const_striType command,
             if (likely(osPath != NULL)) {
               stderrPath = escapeParameter(osPath, err_info);
               if (likely(stderrPath != NULL)) {
-                commandLineSize += STRLEN(REDIRECT_FILEDES_2) + 2 +
+                if (unlikely(commandLineSize > MAX_STRI_LEN -
+                             STRLEN(REDIRECT_FILEDES_2) - 2 ||
+                             stderrPath->size >
+                             MAX_STRI_LEN - commandLineSize -
+                             STRLEN(REDIRECT_FILEDES_2) - 2)) {
+                  *err_info = MEMORY_ERROR;
+                } else {
+                  commandLineSize += STRLEN(REDIRECT_FILEDES_2) + 2 +
                                      stderrPath->size;
+                } /* if */
               } /* if */
               FREE_STRI(osPath);
             } /* if */
@@ -2491,6 +2517,7 @@ striType createCommandLine (const const_striType command,
       if (escapedCommand != NULL) {
         FREE_STRI(escapedCommand);
       } /* if */
+      FREE_STRI(commandOsPath);
     } /* if */
     logFunction(printf("createCommandLine -> \"%s\" (err_info=%d)\n",
                        striAsUnquotedCStri(commandLine),
@@ -3596,7 +3623,7 @@ void cmdGetATime (const const_striType filePath,
     if (unlikely(os_path == NULL)) {
 #if MAP_ABSOLUTE_PATH_TO_DRIVE_LETTERS
       if (likely(path_info == PATH_IS_EMULATED_ROOT)) {
-        timFromTimestamp(0,
+        timFromOsTimestamp(0,
             year, month, day, hour,
             min, sec, micro_sec, time_zone, is_dst);
       } else
@@ -3617,7 +3644,7 @@ void cmdGetATime (const const_striType filePath,
       } else {
         logMessage(printf("cmdGetATime: st_atime=" FMT_T "\n",
                           stat_buf.st_atime););
-        timFromTimestamp(stat_buf.st_atime,
+        timFromOsTimestamp(stat_buf.st_atime,
             year, month, day, hour,
             min, sec, micro_sec, time_zone, is_dst);
       } /* if */
@@ -3695,7 +3722,7 @@ void cmdGetATimeOfSymlink (const const_striType filePath,
       } else {
         logMessage(printf("cmdGetATimeOfSymlink: st_atime=" FMT_T "\n",
                           stat_buf.st_atime););
-        timFromTimestamp(stat_buf.st_atime,
+        timFromOsTimestamp(stat_buf.st_atime,
             year, month, day, hour,
             min, sec, micro_sec, time_zone, is_dst);
       } /* if */
@@ -3742,7 +3769,7 @@ void cmdGetCTime (const const_striType filePath,
     if (unlikely(os_path == NULL)) {
 #if MAP_ABSOLUTE_PATH_TO_DRIVE_LETTERS
       if (likely(path_info == PATH_IS_EMULATED_ROOT)) {
-        timFromTimestamp(0,
+        timFromOsTimestamp(0,
             year, month, day, hour,
             min, sec, micro_sec, time_zone, is_dst);
       } else
@@ -3767,7 +3794,7 @@ void cmdGetCTime (const const_striType filePath,
       } else {
         logMessage(printf("cmdGetCTime: st_ctime=" FMT_T "\n",
                           stat_buf.st_ctime););
-        timFromTimestamp(stat_buf.st_ctime,
+        timFromOsTimestamp(stat_buf.st_ctime,
             year, month, day, hour,
             min, sec, micro_sec, time_zone, is_dst);
       } /* if */
@@ -3976,7 +4003,7 @@ void cmdGetMTime (const const_striType filePath,
     if (unlikely(os_path == NULL)) {
 #if MAP_ABSOLUTE_PATH_TO_DRIVE_LETTERS
       if (likely(path_info == PATH_IS_EMULATED_ROOT)) {
-        timFromTimestamp(0,
+        timFromOsTimestamp(0,
             year, month, day, hour,
             min, sec, micro_sec, time_zone, is_dst);
       } else
@@ -3999,7 +4026,7 @@ void cmdGetMTime (const const_striType filePath,
       } else {
         logMessage(printf("cmdGetMTime: st_mtime=" FMT_T "\n",
                           stat_buf.st_mtime););
-        timFromTimestamp(stat_buf.st_mtime,
+        timFromOsTimestamp(stat_buf.st_mtime,
             year, month, day, hour,
             min, sec, micro_sec, time_zone, is_dst);
       } /* if */
@@ -4077,7 +4104,7 @@ void cmdGetMTimeOfSymlink (const const_striType filePath,
       } else {
         logMessage(printf("cmdGetMTimeOfSymlink: st_mtime=" FMT_T "\n",
                           stat_buf.st_mtime););
-        timFromTimestamp(stat_buf.st_mtime,
+        timFromOsTimestamp(stat_buf.st_mtime,
             year, month, day, hour,
             min, sec, micro_sec, time_zone, is_dst);
       } /* if */
@@ -4914,7 +4941,7 @@ void cmdSetFileMode (const const_striType filePath, const const_setType mode)
  *  @exception RANGE_ERROR 'filePath' does not use the standard path
  *             representation or it cannot be converted to the system
  *             path type.
- *  @exception RANGE_ERROR 'aTime' is invalid or cannot be
+ *  @exception RANGE_ERROR 'mTime' is invalid or cannot be
  *             converted to the system file time.
  *  @exception FILE_ERROR The file described with 'filePath' does not
  *             exist, or a system function returns an error.

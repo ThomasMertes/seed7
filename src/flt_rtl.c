@@ -208,13 +208,11 @@ double setMantissaAndExponent (int64Type intMantissa, int binaryExponent)
 
   {
     double mantissa;
-    int exponent;
     double doubleValue;
 
   /* setMantissaAndExponent */
     mantissa = (double) intMantissa;
-    exponent = binaryExponent;
-    doubleValue = fltLdexp(mantissa, exponent);
+    doubleValue = fltLdexp(mantissa, binaryExponent);
     return doubleValue;
   } /* setMantissaAndExponent */
 
@@ -686,7 +684,7 @@ floatType fltExp (floatType exponent)
     floatType power;
 
   /* fltExp */
-    logFunction(printf("fltExp(" FMT_E ", *)\n", exponent););
+    logFunction(printf("fltExp(" FMT_E ")\n", exponent););
 #if !EXP_OF_NAN_OKAY
     if (unlikely(os_isnan(exponent))) {
       power = NOT_A_NUMBER;
@@ -716,7 +714,7 @@ floatType fltExpM1 (floatType exponent)
     floatType power;
 
   /* fltExpM1 */
-    logFunction(printf("fltExpM1(" FMT_E ", *)\n", exponent););
+    logFunction(printf("fltExpM1(" FMT_E ")\n", exponent););
     power = fltExp(exponent) - 1;
     logFunction(printf("fltExpM1 --> " FMT_E "\n", power););
     return power;

@@ -2159,8 +2159,10 @@ static sqlStmtType sqlPrepare (databaseType database,
               err_info = DATABASE_ERROR;
               sqlite3_finalize(ppStmt);
               preparedStmt = NULL;
-            } else if (unlikely(!ALLOC_RECORD2(preparedStmt, preparedStmtRecordLite,
-                                           count.prepared_stmt, count.prepared_stmt_bytes))) {
+            } else if (unlikely(!ALLOC_RECORD2(preparedStmt,
+                                               preparedStmtRecordLite,
+                                               count.prepared_stmt,
+                                               count.prepared_stmt_bytes))) {
               err_info = MEMORY_ERROR;
               sqlite3_finalize(ppStmt);
             } else {

@@ -102,6 +102,10 @@ static memSizeType free_helem (const const_rtlHashElemType old_helem,
 
 
 
+/**
+ *  Free a hash table.
+ *  This function uses old_hash->size and stops when no elements remain.
+ */
 static void free_hash (const const_rtlHashType old_hash,
     const destrFuncType key_destr_func, const destrFuncType data_destr_func)
 
@@ -133,6 +137,36 @@ static void free_hash (const const_rtlHashType old_hash,
     } /* if */
     logFunction(printf("free_hash -->\n"););
   } /* free_hash */
+
+
+
+/**
+ *  Free a hash table in case old_hash->size is wrong.
+ */
+static void free_hash2 (const const_rtlHashType old_hash,
+    const destrFuncType key_destr_func, const destrFuncType data_destr_func)
+
+  {
+    const rtlHashElemType *table;
+    unsigned int number;
+
+  /* free_hash2 */
+    logFunction(printf("free_hash2(" FMT_X_MEM ", " FMT_X_MEM ", "
+                                    FMT_X_MEM ")\n",
+                       (memSizeType) old_hash,
+                       (memSizeType) key_destr_func,
+                       (memSizeType) data_destr_func););
+    if (old_hash != NULL) {
+      table = old_hash->table;
+      for (number = 0; number < old_hash->table_size; number++) {
+        if (table[number] != NULL) {
+          free_helem(table[number], key_destr_func, data_destr_func);
+        } /* if */
+      } /* for */
+      FREE_RTL_HASH(old_hash, old_hash->table_size);
+    } /* if */
+    logFunction(printf("free_hash2 -->\n"););
+  } /* free_hash2 */
 
 
 
@@ -748,7 +782,7 @@ void hshCpy (rtlHashType *const dest, const const_rtlHashType source,
           key_create_func, data_create_func, &err_info);
     } /* if */
     if (unlikely(err_info != OKAY_NO_ERROR)) {
-      free_hash(*dest, key_destr_func, data_destr_func);
+      free_hash2(*dest, key_destr_func, data_destr_func);
       *dest = NULL;
       raise_error(MEMORY_ERROR);
     } /* if */
@@ -778,7 +812,7 @@ rtlHashType hshCreate (const const_rtlHashType source,
     result = create_hash(source,
         key_create_func, data_create_func, &err_info);
     if (unlikely(err_info != OKAY_NO_ERROR)) {
-      free_hash(result, key_destr_func, data_destr_func);
+      free_hash2(result, key_destr_func, data_destr_func);
       result = NULL;
       raise_error(MEMORY_ERROR);
     } /* if */

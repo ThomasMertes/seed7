@@ -91,6 +91,10 @@ static memSizeType free_helem (hashElemType old_helem, objectType key_destr_func
 
 
 
+/**
+ *  Free a hash table.
+ *  This function uses old_hash->size and stops when no elements remain.
+ */
 static void free_hash (hashType old_hash, objectType key_destr_func,
     objectType data_destr_func)
 
@@ -103,22 +107,44 @@ static void free_hash (hashType old_hash, objectType key_destr_func,
     logFunction(printf("free_hash(" FMT_X_MEM " (size=" FMT_U_MEM "), ...)\n",
                        (memSizeType) old_hash,
                        old_hash == NULL ? 0 : old_hash->size););
-    if (old_hash != NULL) {
-      to_free = old_hash->size;
-      if (to_free != 0) {
-        number = old_hash->table_size;
-        table = old_hash->table;
+    to_free = old_hash->size;
+    if (to_free != 0) {
+      number = old_hash->table_size;
+      table = old_hash->table;
+      do {
         do {
-          do {
-            number--;
-          } while (table[number] == NULL);
-          to_free -= free_helem(table[number], key_destr_func, data_destr_func);
-        } while (to_free != 0);
-      } /* if */
-      FREE_HASH(old_hash, old_hash->table_size);
+          number--;
+        } while (table[number] == NULL);
+        to_free -= free_helem(table[number], key_destr_func, data_destr_func);
+      } while (to_free != 0);
     } /* if */
     logFunction(printf("free_hash -->\n"););
   } /* free_hash */
+
+
+
+/**
+ *  Free a hash table in case old_hash->size is wrong.
+ */
+static void free_hash2 (hashType old_hash, objectType key_destr_func,
+    objectType data_destr_func)
+
+  {
+    hashElemType *table;
+    unsigned int number;
+
+  /* free_hash2 */
+    logFunction(printf("free_hash2(" FMT_X_MEM " (size=" FMT_U_MEM "), ...)\n",
+                       (memSizeType) old_hash,
+                       old_hash == NULL ? 0 : old_hash->size););
+    table = old_hash->table;
+    for (number = 0; number < old_hash->table_size; number++) {
+      if (table[number] != NULL) {
+        free_helem(table[number], key_destr_func, data_destr_func);
+      } /* if */
+    } /* if */
+    logFunction(printf("free_hash2 -->\n"););
+  } /* free_hash2 */
 
 
 
@@ -207,15 +233,44 @@ static hashElemType create_helem (hashElemType source_helem,
 
 
 
+static void copy_hash (hashElemType *dest_hash_table,
+    hashType source_hash, objectType key_create_func,
+    objectType data_create_func, errInfoType *err_info)
+
+  {
+    unsigned int number;
+    hashElemType *source_helem;
+    hashElemType *dest_helem;
+
+  /* copy_hash */
+    number = source_hash->table_size;
+    source_helem = &source_hash->table[0];
+    dest_helem = dest_hash_table;
+    while (number > 0) {
+      while (number > 0 && *source_helem == NULL) {
+        *dest_helem = NULL;
+        number--;
+        source_helem++;
+        dest_helem++;
+      } /* while */
+      if (number > 0 && *source_helem != NULL) {
+        *dest_helem = create_helem(*source_helem, key_create_func,
+                                   data_create_func, err_info);
+        number--;
+        source_helem++;
+        dest_helem++;
+      } /* if */
+    } /* while */
+  } /* copy_hash */
+
+
+
 static hashType create_hash (hashType source_hash,
     objectType key_create_func, objectType data_create_func,
     errInfoType *err_info)
 
   {
     unsigned int table_size;
-    unsigned int number;
-    hashElemType *source_helem;
-    hashElemType *dest_helem;
     hashType dest_hash;
 
   /* create_hash */
@@ -230,24 +285,8 @@ static hashType create_hash (hashType source_hash,
       if (source_hash->size == 0) {
         memset(dest_hash->table, 0, table_size * sizeof(hashElemType));
       } else {
-        number = table_size;
-        source_helem = &source_hash->table[0];
-        dest_helem = &dest_hash->table[0];
-        while (number > 0) {
-          while (number > 0 && *source_helem == NULL) {
-            *dest_helem = NULL;
-            number--;
-            source_helem++;
-            dest_helem++;
-          } /* while */
-          if (number > 0 && *source_helem != NULL) {
-            *dest_helem = create_helem(*source_helem, key_create_func,
-                                       data_create_func, err_info);
-            number--;
-            source_helem++;
-            dest_helem++;
-          } /* if */
-        } /* while */
+        copy_hash(dest_hash->table, source_hash, key_create_func,
+                  data_create_func, err_info);
       } /* if */
     } /* if */
     logFunction(printf("create_hash --> " FMT_X_MEM "\n",
@@ -674,8 +713,9 @@ objectType hsh_cpy (listType arguments)
   {
     objectType dest;
     objectType source;
-    hashType hsh_dest;
-    hashType hsh_source;
+    hashType dest_hash;
+    hashType source_hash;
+    hashType new_hash;
     objectType key_create_func;
     objectType key_destr_func;
     objectType data_create_func;
@@ -694,10 +734,10 @@ objectType hsh_cpy (listType arguments)
     isit_reference(arg_4(arguments));
     isit_reference(arg_5(arguments));
     isit_reference(arg_6(arguments));
-    hsh_dest = take_hash(dest);
-    hsh_source = take_hash(source);
+    dest_hash = take_hash(dest);
+    source_hash = take_hash(source);
     /* The following check avoids an error for: aHash := aHash; */
-    if (hsh_dest != hsh_source) {
+    if (dest_hash != source_hash) {
       key_create_func  = take_reference(arg_3(arguments));
       key_destr_func   = take_reference(arg_4(arguments));
       data_create_func = take_reference(arg_5(arguments));
@@ -706,19 +746,40 @@ objectType hsh_cpy (listType arguments)
       isit_not_null(key_destr_func);
       isit_not_null(data_create_func);
       isit_not_null(data_destr_func);
-      free_hash(hsh_dest, key_destr_func, data_destr_func);
+      free_hash(dest_hash, key_destr_func, data_destr_func);
       if (TEMP2_OBJECT(source)) {
-        dest->value.hashValue = hsh_source;
+        FREE_HASH(dest_hash, dest_hash->table_size);
+        dest->value.hashValue = source_hash;
         source->value.hashValue = NULL;
       } else {
-        dest->value.hashValue = create_hash(hsh_source,
-            key_create_func, data_create_func, &err_info);
+        if (dest_hash->table_size != source_hash->table_size) {
+          if (unlikely(!ALLOC_HASH(new_hash, source_hash->table_size))) {
+            memset(dest_hash->table, 0,
+                   dest_hash->table_size * sizeof(hashElemType));
+            dest_hash->size = 0;
+            return raise_with_obj_and_args(SYS_MEM_EXCEPTION,
+                                           hash_exec_object, arguments);
+          } else {
+            FREE_HASH(dest_hash, dest_hash->table_size);
+            dest_hash = new_hash;
+            dest_hash->bits = source_hash->bits;
+            dest_hash->mask = source_hash->mask;
+            dest_hash->table_size = source_hash->table_size;
+            dest_hash->size = source_hash->size;
+          } /* if */
+        } /* if */
+        copy_hash(dest_hash->table, source_hash, key_create_func,
+                  data_create_func, &err_info);
         if (unlikely(err_info != OKAY_NO_ERROR)) {
-          free_hash(dest->value.hashValue, key_destr_func,
+          free_hash2(dest->value.hashValue, key_destr_func,
               data_destr_func);
-          dest->value.hashValue = NULL;
+          memset(dest_hash->table, 0,
+                 dest_hash->table_size * sizeof(hashElemType));
+          dest_hash->size = 0;
           return raise_with_obj_and_args(SYS_MEM_EXCEPTION,
                                          hash_exec_object, arguments);
+        } else {
+          dest_hash->size = source_hash->size;
         } /* if */
       } /* if */
     } /* if */
@@ -738,7 +799,7 @@ objectType hsh_create (listType arguments)
   {
     objectType dest;
     objectType source;
-    hashType hsh_source;
+    hashType source_hash;
     objectType key_create_func;
     objectType key_destr_func;
     objectType data_create_func;
@@ -750,7 +811,7 @@ objectType hsh_create (listType arguments)
     dest   = arg_1(arguments);
     source = arg_2(arguments);
     isit_hash(source);
-    hsh_source = take_hash(source);
+    source_hash = take_hash(source);
     isit_reference(arg_3(arguments));
     isit_reference(arg_4(arguments));
     isit_reference(arg_5(arguments));
@@ -767,22 +828,25 @@ objectType hsh_create (listType arguments)
     logFunction(printf("hsh_create(" FMT_U_MEM ", " FMT_X_MEM ", "
                        FMT_X_MEM ", " FMT_X_MEM ", " FMT_X_MEM ", "
                        FMT_X_MEM ")\n",
-                       (memSizeType) dest, (memSizeType) hsh_source,
+                       (memSizeType) dest, (memSizeType) source_hash,
                        (memSizeType) key_create_func,
                        (memSizeType) key_destr_func,
                        (memSizeType) data_create_func,
                        (memSizeType) data_destr_func););
     SET_CATEGORY_OF_OBJ(dest, HASHOBJECT);
     if (TEMP2_OBJECT(source)) {
-      dest->value.hashValue = hsh_source;
+      dest->value.hashValue = source_hash;
       source->value.hashValue = NULL;
     } else {
-      dest->value.hashValue = create_hash(hsh_source,
+      dest->value.hashValue = create_hash(source_hash,
           key_create_func, data_create_func, &err_info);
       if (unlikely(err_info != OKAY_NO_ERROR)) {
-        free_hash(dest->value.hashValue, key_destr_func,
-            data_destr_func);
-        dest->value.hashValue = NULL;
+        if (dest->value.hashValue != NULL) {
+          free_hash2(dest->value.hashValue, key_destr_func,
+                     data_destr_func);
+          FREE_HASH(dest->value.hashValue, dest->value.hashValue->table_size);
+          dest->value.hashValue = NULL;
+        } /* if */
         return raise_with_obj_and_args(SYS_MEM_EXCEPTION,
                                        hash_exec_object, arguments);
       } /* if */
@@ -820,7 +884,10 @@ objectType hsh_destr (listType arguments)
                        (memSizeType) old_hash,
                        (memSizeType) key_destr_func,
                        (memSizeType) data_destr_func););
-    free_hash(old_hash, key_destr_func, data_destr_func);
+    if (old_hash != NULL) {
+      free_hash(old_hash, key_destr_func, data_destr_func);
+      FREE_HASH(old_hash, old_hash->table_size);
+    } /* if */
     arg_1(arguments)->value.hashValue = NULL;
     SET_UNUSED_FLAG(arg_1(arguments));
     return SYS_EMPTY_OBJECT;
@@ -1150,7 +1217,10 @@ objectType hsh_gen_hash (listType arguments)
       } /* while */
       logFunction(printf("hsh_gen_hash -->\n"););
       if (unlikely(err_info != OKAY_NO_ERROR)) {
-        free_hash(aHashMap, key_destr_func, data_destr_func);
+        if (aHashMap != NULL) {
+          free_hash(aHashMap, key_destr_func, data_destr_func);
+          FREE_HASH(aHashMap, aHashMap->table_size);
+        } /* if */
         return raise_with_obj_and_args(SYS_RNG_EXCEPTION,
                                        hash_exec_object, arguments);
       } else {

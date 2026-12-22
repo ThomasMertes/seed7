@@ -128,9 +128,20 @@ void timAwait (intType year, intType month, intType day, intType hour,
           /* Act as if poll() has been successful. */
           poll_result = 0;
         } else {
-          timeout_value = (await_second - time_val.tv_sec) * 1000 +
-                          (micro_sec - (intType) time_val.tv_usec) / 1000;
-          poll_result = poll(NULL, 0, timeout_value);
+          if (unlikely(await_second - time_val.tv_sec > (INT_MAX - 1000) / 1000)) {
+            logError(printf("timAwait(" F_D(04) "-" F_D(02) "-" F_D(02) " "
+                                        F_D(02) ":" F_D(02) ":" F_D(02) "."
+                                        F_D(06) ", " FMT_D "): "
+                                      "Timeout value too big.\n",
+                            year, month, day, hour, min, sec, micro_sec,
+                            time_zone););
+            raise_error(RANGE_ERROR);
+            poll_result = 0;
+          } else {
+            timeout_value = (int) ((await_second - time_val.tv_sec) * 1000 +
+                                   (micro_sec - (intType) time_val.tv_usec) / 1000);
+            poll_result = poll(NULL, 0, timeout_value);
+          } /* if */
         } /* if */
       } while (unlikely(poll_result == -1 && errno == EINTR));
     } /* if */

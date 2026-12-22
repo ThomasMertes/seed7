@@ -39,6 +39,7 @@
 #include "time.h"
 #include "string.h"
 #include "errno.h"
+#include "ctype.h"
 
 #include "common.h"
 #include "big_drv.h"
@@ -79,6 +80,8 @@
 #define MINIMUM_TIMESTAMP_YEAR -292277022657
 #define MAXIMUM_TIMESTAMP_YEAR  292277026596
 
+#define isLeapYear(year) (((year) % 4 == 0 && (year) % 100 != 0) || (year) % 400 == 0)
+
 static const int monthDays[2][12] = {
     {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31},
     {31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}};
@@ -109,11 +112,7 @@ time_t unchecked_mkutc (struct tm *timeptr)
                        timeptr->tm_year, timeptr->tm_mon, timeptr->tm_mday,
                        timeptr->tm_hour, timeptr->tm_min, timeptr->tm_sec););
     real_year = 1900 + timeptr->tm_year;
-    if ((real_year % 4 == 0 && real_year % 100 != 0) || real_year % 400 == 0) {
-      leap_year = 1;
-    } else {
-      leap_year = 0;
-    } /* if */
+    leap_year = isLeapYear(real_year);
     year_before = real_year - 1;
     if (year_before < 0) {
       /* Year_before is divided and truncated towards minus infinite. */
@@ -148,7 +147,7 @@ time_t unchecked_mkutc (struct tm *timeptr)
  *  @param timestamp Unix timestamp to be converted.
  *  @return the local time that corresponds to the timestamp.
  */
-void timFromTimestamp (time_t timestamp,
+void timFromOsTimestamp (time_t timestamp,
     intType *year, intType *month, intType *day, intType *hour,
     intType *minute, intType *second, intType *micro_sec, intType *timeZone,
     boolType *isDst)
@@ -159,8 +158,8 @@ void timFromTimestamp (time_t timestamp,
 #endif
     struct tm *local_time;
 
-  /* timFromTimestamp */
-    logFunction(printf("timFromTimestamp(" FMT_T ")\n", timestamp););
+  /* timFromOsTimestamp */
+    logFunction(printf("timFromOsTimestamp(" FMT_T ")\n", timestamp););
 #if defined USE_LOCALTIME_R
     local_time = localtime_r(&timestamp, &tm_result);
 #elif defined USE_LOCALTIME_S
@@ -173,7 +172,7 @@ void timFromTimestamp (time_t timestamp,
     local_time = localtime(&timestamp);
 #endif
     if (unlikely(local_time == NULL)) {
-      logError(printf("timFromTimestamp(" FMT_T "): "
+      logError(printf("timFromOsTimestamp(" FMT_T "): "
                       "One of localtime/localtime_r/localtime_s failed:\n"
                       "errno=%d\nerror: %s\n",
                       timestamp, errno, strerror(errno)););
@@ -191,7 +190,7 @@ void timFromTimestamp (time_t timestamp,
       /* Under Linux this never happens, but Windows has this problem. */
       if (unlikely(*timeZone < -12 * 60)) {
         *timeZone += 24 * 60;
-        if (*day < monthDays[(*year % 4 == 0 && *year % 100 != 0) || *year % 400 == 0][*month - 1]) {
+        if (*day < monthDays[isLeapYear(*year)][*month - 1]) {
           (*day)++;
         } else if (*month < 12) {
           (*month)++;
@@ -207,7 +206,7 @@ void timFromTimestamp (time_t timestamp,
           (*day)--;
         } else if (*month > 1) {
           (*month)--;
-          *day = monthDays[(*year % 4 == 0 && *year % 100 != 0) || *year % 400 == 0][*month - 1];
+          *day = monthDays[isLeapYear(*year)][*month - 1];
         } else {
           (*year)--;
           *month = 12;
@@ -216,13 +215,43 @@ void timFromTimestamp (time_t timestamp,
       } /* if */
       *isDst     = local_time->tm_isdst > 0;
     } /* if */
-    logFunction(printf("timFromTimestamp(" FMT_T ", "
+    logFunction(printf("timFromOsTimestamp(" FMT_T ", "
+                       F_D(04) "-" F_D(02) "-" F_D(02) " "
+                       F_D(02) ":" F_D(02) ":" F_D(02) "." F_D(06) " "
+                       FMT_D " %d) -->\n",
+                       timestamp, *year, *month, *day, *hour, *minute, *second,
+                       *micro_sec, *timeZone, *isDst););
+  } /* timFromOsTimestamp */
+
+
+
+#if TIME_T_SIZE == INTTYPE_SIZE && TIME_T_SIGNED
+/**
+ *  Convert a timestamp into a time from the local time zone.
+ *  The timestamp is expressed in seconds since the Unix Epoch.
+ *  The Unix Epoch (1970-01-01 00:00:00 UTC) corresponds to 0.
+ *  @param timestamp Unix timestamp to be converted.
+ *  @return the local time that corresponds to the timestamp.
+ */
+void timFromTimestamp (intType timestamp,
+    intType *year, intType *month, intType *day, intType *hour,
+    intType *minute, intType *second, intType *micro_sec, intType *timeZone,
+    boolType *isDst)
+
+  { /* timFromTimestamp */
+    logFunction(printf("timFromTimestamp(" FMT_D ")\n", timestamp););
+    timFromOsTimestamp((time_t) timestamp, year, month, day,
+                       hour, minute, second, micro_sec,
+                       timeZone, isDst);
+    logFunction(printf("timFromTimestamp(" FMT_D ", "
                        F_D(04) "-" F_D(02) "-" F_D(02) " "
                        F_D(02) ":" F_D(02) ":" F_D(02) "." F_D(06) " "
                        FMT_D " %d) -->\n",
                        timestamp, *year, *month, *day, *hour, *minute, *second,
                        *micro_sec, *timeZone, *isDst););
   } /* timFromTimestamp */
+
+#else
 
 
 
@@ -233,7 +262,7 @@ void timFromTimestamp (time_t timestamp,
  *  @param timestamp Unix timestamp to be converted.
  *  @return the local time that corresponds to the timestamp.
  */
-void timFromIntTimestamp (intType timestamp,
+static void timFromIntTimestamp (intType timestamp,
     intType *year, intType *month, intType *day, intType *hour,
     intType *minute, intType *second, intType *micro_sec, intType *timeZone,
     boolType *isDst)
@@ -268,7 +297,7 @@ void timFromIntTimestamp (intType timestamp,
         *hour += 24;
       } /* if */
     } /* if */
-    monthLength = monthDays[(*year % 4 == 0 && *year % 100 != 0) || *year % 400 == 0][*month - 1];
+    monthLength = monthDays[isLeapYear(*year)][*month - 1];
     while (*day > monthLength) {
       *day -= monthLength;
       if (*month < 12) {
@@ -277,7 +306,7 @@ void timFromIntTimestamp (intType timestamp,
         *month = 1;
         (*year)++;
       } /* if */
-      monthLength = monthDays[(*year % 4 == 0 && *year % 100 != 0) || *year % 400 == 0][*month - 1];
+      monthLength = monthDays[isLeapYear(*year)][*month - 1];
     } /* while */
     while (*day < 1) {
       if (*month > 1) {
@@ -286,7 +315,7 @@ void timFromIntTimestamp (intType timestamp,
         *month = 12;
         (*year)--;
       } /* if */
-      *day += monthDays[(*year % 4 == 0 && *year % 100 != 0) || *year % 400 == 0][*month - 1];
+      *day += monthDays[isLeapYear(*year)][*month - 1];
     } /* while */
     logFunction(printf("timFromIntTimestamp(" FMT_D ", "
                        F_D(04) "-" F_D(02) "-" F_D(02) " "
@@ -295,6 +324,40 @@ void timFromIntTimestamp (intType timestamp,
                        timestamp, *year, *month, *day, *hour, *minute, *second,
                        *micro_sec, *timeZone, *isDst););
   } /* timFromIntTimestamp */
+
+
+
+/**
+ *  Convert a timestamp into a time from the local time zone.
+ *  The timestamp is expressed in seconds since the Unix Epoch.
+ *  The Unix Epoch (1970-01-01 00:00:00 UTC) corresponds to 0.
+ *  @param timestamp Unix timestamp to be converted.
+ *  @return the local time that corresponds to the timestamp.
+ */
+void timFromTimestamp (intType timestamp,
+    intType *year, intType *month, intType *day, intType *hour,
+    intType *minute, intType *second, intType *micro_sec, intType *timeZone,
+    boolType *isDst)
+
+  { /* timFromTimestamp */
+    logFunction(printf("timFromTimestamp(" FMT_D ")\n", timestamp););
+    if (timestamp < TIME_T_MIN || timestamp > TIME_T_MAX) {
+      timFromIntTimestamp(timestamp, year, month, day,
+                          hour, minute, second, micro_sec,
+                          timeZone, isDst);
+    } else {
+      timFromOsTimestamp((time_t) timestamp, year, month, day,
+                         hour, minute, second, micro_sec,
+                         timeZone, isDst);
+    } /* if */
+    logFunction(printf("timFromTimestamp(" FMT_D ", "
+                       F_D(04) "-" F_D(02) "-" F_D(02) " "
+                       F_D(02) ":" F_D(02) ":" F_D(02) "." F_D(06) " "
+                       FMT_D " %d) -->\n",
+                       timestamp, *year, *month, *day, *hour, *minute, *second,
+                       *micro_sec, *timeZone, *isDst););
+  } /* timFromTimestamp */
+#endif
 
 
 
@@ -342,11 +405,7 @@ void timUtcFromTimestamp (timeStampType timestamp,
                     DAYS_FROM_0_TO_1970;
         } /* if */
         yearDay = daysSince1970_01_01 - dayJan1;
-        if ((currentYear % 4 == 0 && currentYear % 100 != 0) || currentYear % 400 == 0) {
-          leapYear = 1;
-        } else {
-          leapYear = 0;
-        } /* if */
+        leapYear = isLeapYear(currentYear);
         if (yearDay >= (leapYear ? 366 : 365)) {
           /* Add at least one year. Underestimate the added number */
           /* of years, by assuming that every year is a leap year. */
@@ -372,11 +431,7 @@ void timUtcFromTimestamp (timeStampType timestamp,
         } /* if */
       } while (yearDay < 0);
     } /* if */
-    if ((currentYear % 4 == 0 && currentYear % 100 != 0) || currentYear % 400 == 0) {
-      leapYear = 1;
-    } else {
-      leapYear = 0;
-    } /* if */
+    leapYear = isLeapYear(currentYear);
     for (monthIdx = 0; monthIdx < 12 && yearDay >= yearDays[leapYear][monthIdx]; monthIdx++) ;
     *year = currentYear;
     *month = monthIdx;
@@ -403,7 +458,7 @@ timeStampType timToTimestamp (intType year, intType month, intType day,
     intType hour, intType minute, intType second, intType timeZone)
 
   {
-    int leap_year;
+    int leapYear;
     timeStampType previousYear;
     timeStampType timestamp;
 
@@ -412,15 +467,11 @@ timeStampType timToTimestamp (intType year, intType month, intType day,
                                          F_D(02) ":" F_D(02) ":" F_D(02) " "
                                          FMT_D ")\n",
                        year, month, day, hour, minute, second, timeZone););
-    if ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0) {
-      leap_year = 1;
-    } else {
-      leap_year = 0;
-    } /* if */
+    leapYear = isLeapYear(year);
     if (unlikely(year <= MINIMUM_TIMESTAMP_YEAR ||
                  year >= MAXIMUM_TIMESTAMP_YEAR ||
                  month < 1 || month > 12 || day < 1 ||
-                 day > monthDays[leap_year][month - 1] ||
+                 day > monthDays[leapYear][month - 1] ||
                  hour < 0 || hour >= 24 ||
                  minute < 0 || minute >= 60 ||
                  second < 0 || second >= 60)) {
@@ -447,7 +498,7 @@ timeStampType timToTimestamp (intType year, intType month, intType day,
       } /* if */
       timestamp = (((timestamp -
                   (timeStampType) DAYS_FROM_0_TO_1970 +
-                  yearDays[leap_year][month - 1] +
+                  yearDays[leapYear][month - 1] +
                   (timeStampType) day - 1) * 24 +
                   (timeStampType) hour) * 60 +
                   (timeStampType) minute) * 60 +
@@ -496,7 +547,7 @@ time_t timToOsTimestamp (intType year, intType month, intType day,
     } else {
       osTimestamp = (time_t) timestamp;
     } /* if */
-    logFunction(printf("timToOsTimestamp --> " FMT_T "\n", timestamp););
+    logFunction(printf("timToOsTimestamp --> " FMT_T "\n", osTimestamp););
     return osTimestamp;
   } /* timToOsTimestamp */
 #endif
@@ -514,94 +565,55 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
 
   {
     timeStampType timestamp;
-    time_t osTimestamp;
-#if defined USE_LOCALTIME_R || defined USE_LOCALTIME_S
-    struct tm tm_result;
-#endif
-    struct tm *local_time;
-    time_t timeZoneReference;
+    struct tm local_tm;
+    struct tm std_local_tm;
+    time_t utc_time;
+    time_t std_utc_time;
 
   /* timSetLocalTZ */
     logFunction(printf("timSetLocalTZ(" F_D(04) "-" F_D(02) "-" F_D(02) " "
                                         F_D(02) ":" F_D(02) ":" F_D(02) ")\n",
                        year, month, day, hour, minute, second););
-    osTimestamp = 0;
-#if defined USE_LOCALTIME_R
-    local_time = localtime_r(&osTimestamp, &tm_result);
-#elif defined USE_LOCALTIME_S
-    if (localtime_s(&tm_result, &osTimestamp) != 0) {
-      local_time = NULL;
-    } else {
-      local_time = &tm_result;
-    } /* if */
-#else
-    local_time = localtime(&osTimestamp);
-#endif
-    if (unlikely(local_time == NULL)) {
-      logError(printf("timSetLocalTZ: "
-                      "One of localtime/localtime_r/localtime_s(" FMT_T ") failed:\n"
-                      "errno=%d\nerror: %s\n",
-                      osTimestamp, errno, strerror(errno)););
+    timestamp = timToTimestamp(year, month, day, hour, minute, second, 0);
+    if (unlikely(timestamp == TIMESTAMPTYPE_MIN)) {
+      logError(printf("timSetLocalTZ: Time " F_D(04) "-" F_D(02) "-" F_D(02) " "
+                                             F_D(02) ":" F_D(02) ":" F_D(02)
+                      " not in allowed range.\n",
+                      year, month, day, hour, minute, second););
       raise_error(RANGE_ERROR);
     } else {
-      timeZoneReference = unchecked_mkutc(local_time) / 60;
-      logMessage(printf("timSetLocalTZ: timeZoneReference: " FMT_T "\n",
-                        timeZoneReference););
-      timestamp = timToTimestamp(year, month, day, hour, minute, second, 0);
-      if (unlikely(timestamp == TIMESTAMPTYPE_MIN)) {
-        logError(printf("timSetLocalTZ: Time " F_D(04) "-" F_D(02) "-" F_D(02) " "
-                                               F_D(02) ":" F_D(02) ":" F_D(02)
-                        " not in allowed range.\n",
-                        year, month, day, hour, minute, second););
-        raise_error(RANGE_ERROR);
-      } else if (unlikely(
-          (timeZoneReference >= 0 && (timestamp < TIME_T_MIN + timeZoneReference * 60 ||
-                                      timestamp > TIME_T_MAX)) ||
-          (timeZoneReference < 0 && (timestamp < TIME_T_MIN ||
-                                     timestamp > TIME_T_MAX + timeZoneReference * 60)))) {
-        *timeZone = timeZoneReference;
-        *isDst    = 0;
-      } else {
-        /* printf("timestamp: " FMT_D64 "\n", timestamp); */
-        osTimestamp = (time_t) timestamp - timeZoneReference * 60;
-        /* printf("osTimestamp: %ld\n", osTimestamp); */
-#if !LOCALTIME_WORKS_SIGNED
-        if (osTimestamp < 0) {
-          *timeZone = timeZoneReference;
-          *isDst    = 0;
-        } else {
-#endif
-#if defined USE_LOCALTIME_R
-          local_time = localtime_r(&osTimestamp, &tm_result);
-#elif defined USE_LOCALTIME_S
-          if (localtime_s(&tm_result, &osTimestamp) != 0) {
-            local_time = NULL;
-          } else {
-            local_time = &tm_result;
+      memset(&local_tm, 0, sizeof(struct tm));
+      local_tm.tm_year  = (int) (year - 1900);
+      local_tm.tm_mon   = (int) (month - 1);
+      local_tm.tm_mday  = (int) day;
+      local_tm.tm_hour  = (int) hour;
+      local_tm.tm_min   = (int) minute;
+      local_tm.tm_sec   = (int) second;
+      local_tm.tm_isdst = -1;
+      utc_time = mktime(&local_tm);
+      if (utc_time != (time_t) -1) {
+        if (local_tm.tm_isdst > 0) {
+          /* Check if standard time (tm_isdst = 0) produces the exact same wall-clock time */
+          memset(&std_local_tm, 0, sizeof(struct tm));
+          std_local_tm.tm_year  = (int) (year - 1900);
+          std_local_tm.tm_mon   = (int) (month - 1);
+          std_local_tm.tm_mday  = (int) day;
+          std_local_tm.tm_hour  = (int) hour;
+          std_local_tm.tm_min   = (int) minute;
+          std_local_tm.tm_sec   = (int) second;
+          std_local_tm.tm_isdst = 0;
+          std_utc_time = mktime(&std_local_tm);
+          if (std_utc_time != (time_t) -1 &&
+              std_local_tm.tm_isdst == 0 &&
+              std_local_tm.tm_mday == day &&
+              std_local_tm.tm_hour == hour &&
+              std_local_tm.tm_min == minute) {
+            local_tm = std_local_tm;
+            utc_time = std_utc_time;
           } /* if */
-#else
-          local_time = localtime(&osTimestamp);
-#endif
-          if (unlikely(local_time == NULL)) {
-            logError(printf("timSetLocalTZ: One of "
-                            "localtime/localtime_r/localtime_s(" FMT_T ") failed:\n"
-                            "errno=%d\nerror: %s\n",
-                            osTimestamp, errno, strerror(errno)););
-            raise_error(RANGE_ERROR);
-          } else {
-            *timeZone = ((intType) unchecked_mkutc(local_time) - (intType) osTimestamp) / 60;
-            /* Correct timeZone values that are outside the allowed range.   */
-            /* Under Linux this never happens, but Windows has this problem. */
-            if (unlikely(*timeZone < -12 * 60)) {
-              *timeZone += 24 * 60;
-            } else if (unlikely(*timeZone > 14 * 60)) {
-              *timeZone -= 24 * 60;
-            } /* if */
-            *isDst    = local_time->tm_isdst > 0;
-          } /* if */
-#if !LOCALTIME_WORKS_SIGNED
         } /* if */
-#endif
+        *isDst = local_tm.tm_isdst > 0;
+        *timeZone = (intType) ((timestamp - (timeStampType) utc_time) / 60);
       } /* if */
     } /* if */
     logFunction(printf("timSetLocalTZ(" F_D(04) "-" F_D(02) "-" F_D(02) " "
@@ -614,7 +626,7 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
 
 /**
  *  Assign year, month and day from the number of days since 1900-01-01.
- *  This functions works correct for the whole range of daysSince1900_01_01.
+ *  This functions works correctly for the whole range of daysSince1900_01_01.
  */
 void dateFromDaysSince1900 (int32Type daysSince1900_01_01,
     intType *year, intType *month, intType *day)
@@ -649,11 +661,7 @@ void dateFromDaysSince1900 (int32Type daysSince1900_01_01,
                     DAYS_FROM_0_TO_1900;
         } /* if */
         yearDay = daysSince1900_01_01 - dayJan1;
-        if ((currentYear % 4 == 0 && currentYear % 100 != 0) || currentYear % 400 == 0) {
-          leapYear = 1;
-        } else {
-          leapYear = 0;
-        } /* if */
+        leapYear = isLeapYear(currentYear);
         if (yearDay >= (leapYear ? 366 : 365)) {
           /* Add at least one year. Underestimate the added number */
           /* of years, by assuming that every year is a leap year. */
@@ -677,11 +685,7 @@ void dateFromDaysSince1900 (int32Type daysSince1900_01_01,
         } /* if */
       } while (yearDay < 0);
     } /* if */
-    if ((currentYear % 4 == 0 && currentYear % 100 != 0) || currentYear % 400 == 0) {
-      leapYear = 1;
-    } else {
-      leapYear = 0;
-    } /* if */
+    leapYear = isLeapYear(currentYear);
     for (monthIdx = 0; monthIdx < 12 && yearDay >= yearDays[leapYear][monthIdx]; monthIdx++) ;
     *year = currentYear;
     *month = monthIdx;
@@ -695,17 +699,11 @@ void dateFromDaysSince1900 (int32Type daysSince1900_01_01,
 boolType dateIsOkay (intType year, intType month, intType day)
 
   {
-    int leap_year;
     boolType isOkay;
 
   /* dateIsOkay */
-    if ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0) {
-      leap_year = 1;
-    } else {
-      leap_year = 0;
-    } /* if */
     isOkay = month >= 1 && month <= 12 && day >= 1 &&
-             day <= monthDays[leap_year][month - 1];
+             day <= monthDays[isLeapYear(year)][month - 1];
     logFunction(printf("dateIsOkay(" F_D(04) "-" F_D(02) "-" F_D(02) ") --> %d\n",
                        year, month, day, isOkay););
     return isOkay;
@@ -713,11 +711,33 @@ boolType dateIsOkay (intType year, intType month, intType day)
 
 
 
+static int getOneOrTwoDigitDecimal (const_cstriType *striPtr)
+
+  {
+    const_cstriType stri;
+    int number;
+
+  /* getOneOrTwoDigitDecimal */
+    stri = *striPtr;
+    if (isdigit((unsigned char) (stri)[1])) {
+      number = 10 * ((stri)[0] - '0') + ((stri)[1] - '0');
+      *striPtr += 2;
+    } else {
+      number = (stri)[0] - '0';
+      (*striPtr)++;
+    } /* if */
+    return number;
+  } /* getOneOrTwoDigitDecimal */
+
+
+
 /**
  *  Assign date and time from a string with the given 'isoDate'.
- *  Possible formats for 'isoData' are "yyyy-mm-dd hh:mm:ss.uuuuuu",
+ *  Possible formats for 'isoDate' are "yyyy-mm-dd hh:mm:ss.uuuuuu",
  *  "yyyy-mm-dd hh:mm:ss", "yyyy-mm-dd hh:mm", "yyyy-mm-dd hh",
  *  "yyyy-mm-dd", "yyyy-mm", "hh:mm:ss.uuuuuu", "hh:mm:ss" and "hh:mm".
+ *  Formats with fewer decimal places like "y-m-d h:m:s.u" are
+ *  supported as well.
  *  @param isoDate String with an ISO date/time.
  */
 boolType assignTime (const_cstriType isoDate, intType *year, intType *month,
@@ -725,73 +745,170 @@ boolType assignTime (const_cstriType isoDate, intType *year, intType *month,
     intType *microSecond, boolType *isTime)
 
   {
-    int numAssigned;
-    memSizeType microsecStriLen;
-    char microsecStri[6 + NULL_TERMINATION_LEN];
-    boolType okay = FALSE;
+    const_cstriType stri;
+    const_cstriType numStri;
+    boolType negative;
+    memSizeType numDigits;
+    char decimalBuffer[DECIMAL_DIGITS_IN_INTTYPE + NULL_TERMINATION_LEN];
+    boolType roundUp = FALSE;
+    intType yearNum = 0;
+    intType monthNum = 1;
+    intType dayNum = 1;
+    intType hourNum = 0;
+    intType minuteNum = 0;
+    intType secondNum = 0;
+    intType microSecondNum = 0;
+    boolType okay;
 
   /* assignTime */
-    numAssigned = sscanf(isoDate,
-                         FMT_D "-" FMT_U "-" FMT_U " "
-                         FMT_U ":" FMT_U ":" FMT_U ".%6s",
-                         year, month, day, hour, minute, second,
-                         microsecStri);
-    if (numAssigned >= 2) {
+    logFunction(printf("assignTime(\"%s\", *)\n", isoDate););
+    stri = isoDate;
+    negative = stri[0] == '-';
+    if (negative) {
+      stri++;
+    } /* if */
+    numStri = stri;
+    stri += strspn(stri, "0123456789");
+    numDigits = (memSizeType) (stri - numStri);
+    if (numDigits == 0 || numDigits > DECIMAL_DIGITS_IN_INTTYPE) {
+      okay = FALSE;
+    } else if (stri[0] == '-' && isdigit((unsigned char) stri[1])) {
       *isTime = FALSE;
-      if (numAssigned == 7) {
-        microsecStriLen = (memSizeType) strlen(microsecStri);
-        if (microsecStriLen < 6) {
-          memset(&microsecStri[microsecStriLen], '0', 6 - microsecStriLen);
-          microsecStri[6] = '\0';
+      memcpy(decimalBuffer, numStri, numDigits);
+      decimalBuffer[numDigits] = '\0';
+      okay = sscanf(decimalBuffer, FMT_D, &yearNum) == 1;
+      if (okay) {
+        if (negative) {
+          yearNum = -yearNum;
         } /* if */
-        okay = sscanf((const char *) microsecStri, FMT_D, microSecond) == 1;
-      } else {
-        okay = TRUE;
-        *microSecond = 0;
-        if (numAssigned <= 5) {
-          *second = 0;
-          if (numAssigned <= 4) {
-            *minute = 0;
-            if (numAssigned <= 3) {
-              *hour = 0;
-              if (numAssigned <= 2) {
-                *day = 1;
+        stri++;
+        monthNum = getOneOrTwoDigitDecimal(&stri);
+        if (stri[0] == '-' && isdigit((unsigned char) stri[1])) {
+          stri++;
+          dayNum = getOneOrTwoDigitDecimal(&stri);
+          if (stri[0] == ' ' && isdigit((unsigned char) stri[1])) {
+            stri++;
+            hourNum = getOneOrTwoDigitDecimal(&stri);
+            if (stri[0] == ':' && isdigit((unsigned char) stri[1])) {
+              stri++;
+              minuteNum = getOneOrTwoDigitDecimal(&stri);
+              if (stri[0] == ':' && isdigit((unsigned char) stri[1])) {
+                stri++;
+                secondNum = getOneOrTwoDigitDecimal(&stri);
+                if (stri[0] == '.' && isdigit((unsigned char) stri[1])) {
+                  stri++;
+                  numStri = stri;
+                  stri += strspn(stri, "0123456789");
+                  numDigits = (memSizeType) (stri - numStri);
+                  if (numDigits > 6) {
+                    roundUp = numStri[6] >= '5';
+                    memcpy(decimalBuffer, numStri, 6);
+                  } else if (numDigits == 6) {
+                    memcpy(decimalBuffer, numStri, 6);
+                  } else {
+                    memcpy(decimalBuffer, numStri, numDigits);
+                    memset(&decimalBuffer[numDigits], '0', 6 - numDigits);
+                  } /* if */
+                  decimalBuffer[6] = '\0';
+                  okay = sscanf(decimalBuffer, FMT_D, &microSecondNum) == 1;
+                } /* if */
               } /* if */
             } /* if */
           } /* if */
         } /* if */
       } /* if */
-    } else {
-      numAssigned = sscanf(isoDate,
-                           FMT_U ":" FMT_U ":" FMT_U ".%6s",
-                           hour, minute, second, microsecStri);
-      if (numAssigned >= 2) {
-        *year        = 0;
-        *month       = 1;
-        *day         = 1;
-        *microSecond = 0;
-        *isTime = TRUE;
-        if (numAssigned == 4) {
-          microsecStriLen = (memSizeType) strlen(microsecStri);
-          if (microsecStriLen < 6) {
-            memset(&microsecStri[microsecStriLen], '0', 6 - microsecStriLen);
-            microsecStri[6] = '\0';
+    } else if (stri[0] == ':' && isdigit((unsigned char) stri[1]) &&
+               numDigits <= 2 && !negative) {
+      *isTime = TRUE;
+      okay = TRUE;
+      hourNum = getOneOrTwoDigitDecimal(&numStri);
+      stri++;
+      minuteNum = getOneOrTwoDigitDecimal(&stri);
+      if (stri[0] == ':' && isdigit((unsigned char) stri[1])) {
+        stri++;
+        secondNum = getOneOrTwoDigitDecimal(&stri);
+        if (stri[0] == '.' && isdigit((unsigned char) stri[1])) {
+          stri++;
+          numStri = stri;
+          stri += strspn((const char *) stri, "0123456789");
+          numDigits = (memSizeType) (stri - numStri);
+          if (numDigits > 6) {
+            roundUp = numStri[6] >= '5';
+            memcpy(decimalBuffer, numStri, 6);
+          } else if (numDigits == 6) {
+            memcpy(decimalBuffer, numStri, 6);
+          } else {
+            memcpy(decimalBuffer, numStri, numDigits);
+            memset(&decimalBuffer[numDigits], '0', 6 - numDigits);
           } /* if */
-          okay = sscanf((const char *) microsecStri, FMT_D, microSecond) == 1;
-        } else {
-          okay = TRUE;
-          *microSecond = 0;
-          if (numAssigned <= 2) {
-            *second = 0;
+          decimalBuffer[6] = '\0';
+          okay = sscanf(decimalBuffer, FMT_D, &microSecondNum) == 1;
+        } /* if */
+      } /* if */
+    } else {
+      okay = FALSE;
+    } /* if */
+    okay &= stri[0] == '\0';
+    okay &= dateIsOkay(yearNum, monthNum, dayNum) &&
+            hourNum   >= 0 && hourNum   <= 23 &&
+            minuteNum >= 0 && minuteNum <= 59 &&
+            secondNum >= 0 && secondNum <= 59 &&
+            microSecondNum >= 0 && microSecondNum <= 999999;
+    if (okay && roundUp) {
+      microSecondNum++;
+      if (microSecondNum == 1000000) {
+        microSecondNum = 0;
+        secondNum++;
+        if (secondNum == 60) {
+          secondNum = 0;
+          minuteNum++;
+          if (minuteNum == 60) {
+            minuteNum = 0;
+            hourNum++;
+            if (hourNum == 24) {
+              hourNum = 0;
+              dayNum++;
+              if (dayNum > monthDays[isLeapYear(yearNum)][monthNum - 1]) {
+                dayNum = 1;
+                monthNum++;
+                if (monthNum > 12) {
+                  monthNum = 1;
+                  /* The number of digits assigned to yearNum */
+                  /* is limited to DECIMAL_DIGITS_IN_INTTYPE  */
+                  /* digits. The maximum assigned to yearNum  */
+                  /* is 10^DECIMAL_DIGITS_IN_INTTYPE - 1.     */
+                  /* Since yearNum is encoded with base 2     */
+                  /* (and not with decimal encoding)          */
+                  /* incrementing yearNum cannot overflow.    */
+                  yearNum++;
+                } /* if */
+              } /* if */
+            } /* if */
           } /* if */
         } /* if */
       } /* if */
     } /* if */
-    logFunction(printf("assignTime(" F_D(04) "-" F_D(02) "-" F_D(02) " "
-                                     F_D(02) ":" F_D(02) ":" F_D(02) "."
-                                     F_D(06) ", %d) --> %d\n",
-                       *year, *month, *day, *hour, *minute, *second,
-                       *microSecond, *isTime, okay););
+    if (okay) {
+      *year        = yearNum;
+      *month       = monthNum;
+      *day         = dayNum;
+      *hour        = hourNum;
+      *minute      = minuteNum;
+      *second      = secondNum;
+      *microSecond = microSecondNum;
+    } /* if */
+    logFunction(if (okay) {
+                  printf("assignTime(\"%s\", "
+                         F_D(04) "-" F_D(02) "-" F_D(02) " "
+                         F_D(02) ":" F_D(02) ":" F_D(02) "."
+                         F_D(06) ", %d) --> %d\n",
+                         isoDate, *year, *month, *day,
+                         *hour, *minute, *second,
+                         *microSecond, *isTime, okay);
+                } else {
+                  printf("assignTime(\"%s\", *) --> %d\n",
+                         isoDate, okay);
+                });
     return okay;
   } /* assignTime */
 
@@ -799,7 +916,7 @@ boolType assignTime (const_cstriType isoDate, intType *year, intType *month,
 
 boolType assignIsoDuration (const const_ustriType isoDuration,
     intType *year, intType *month, intType *day, intType *hour,
-    intType *minute, intType *second, intType *micro_second)
+    intType *minute, intType *second, intType *microSecond)
   {
     const_ustriType stri;
     const_ustriType numStri;
@@ -809,17 +926,18 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
     boolType roundUp = FALSE;
     memSizeType microsecStriLen;
     char microsecStri[6 + NULL_TERMINATION_LEN];
+    intType yearDuration = 0;
+    intType monthDuration = 0;
+    intType dayDuration = 0;
+    intType hourDuration = 0;
+    intType minuteDuration = 0;
+    intType secondDuration = 0;
+    intType microSecondDuration = 0;
     boolType okay = TRUE;
 
   /* assignIsoDuration */
-    logFunction(printf("assignIsoDuration(\"%s\")\n", isoDuration););
-    *year         = 0;
-    *month        = 0;
-    *day          = 0;
-    *hour         = 0;
-    *minute       = 0;
-    *second       = 0;
-    *micro_second = 0;
+    logFunction(printf("assignIsoDuration(\"%s\", *)\n",
+                       isoDuration););
     stri = isoDuration;
     if (*stri != 'P') {
       okay = FALSE;
@@ -836,7 +954,7 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
           switch (*stri) {
             case 'Y':
               if (datePart) {
-                okay &= sscanf((const char *) numStri, FMT_D "Y", year) == 1;
+                okay &= sscanf((const char *) numStri, FMT_D "Y", &yearDuration) == 1;
                 aUnitIsPresent = okay;
                 stri++;
               } else {
@@ -845,16 +963,16 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
               break;
             case 'M':
               if (datePart) {
-                okay &= sscanf((const char *) numStri, FMT_D "M", month) == 1;
+                okay &= sscanf((const char *) numStri, FMT_D "M", &monthDuration) == 1;
               } else {
-                okay &= sscanf((const char *) numStri, FMT_D "M", minute) == 1;
+                okay &= sscanf((const char *) numStri, FMT_D "M", &minuteDuration) == 1;
               } /* if */
               aUnitIsPresent = okay;
               stri++;
               break;
             case 'D':
               if (datePart) {
-                okay &= sscanf((const char *) numStri, FMT_D "D", day) == 1;
+                okay &= sscanf((const char *) numStri, FMT_D "D", &dayDuration) == 1;
                 aUnitIsPresent = okay;
                 stri++;
               } else {
@@ -873,7 +991,7 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
               if (datePart) {
                 okay = FALSE;
               } else {
-                okay &= sscanf((const char *) numStri, FMT_D "H", hour) == 1;
+                okay &= sscanf((const char *) numStri, FMT_D "H", &hourDuration) == 1;
                 aUnitIsPresent = okay;
                 stri++;
               } /* if */
@@ -882,7 +1000,7 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
               if (datePart) {
                 okay = FALSE;
               } else {
-                okay &= sscanf((const char *) numStri, FMT_D "S", second) == 1;
+                okay &= sscanf((const char *) numStri, FMT_D "S", &secondDuration) == 1;
                 aUnitIsPresent = okay;
                 stri++;
               } /* if */
@@ -892,7 +1010,7 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
                 okay = FALSE;
               } else {
                 negativeSeconds = *numStri == '-';
-                okay &= sscanf((const char *) numStri, FMT_D ".", second) == 1;
+                okay &= sscanf((const char *) numStri, FMT_D ".", &secondDuration) == 1;
                 if (okay) {
                   stri++;
                   numStri = stri;
@@ -907,18 +1025,25 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
                     } else if (microsecStriLen == 6) {
                       memcpy(microsecStri, numStri, 6);
                     } else {
-                      memset(microsecStri, '0', 6 - microsecStriLen);
-                      memcpy(&microsecStri[6 - microsecStriLen],
-                              numStri, microsecStriLen);
+                      memcpy(microsecStri, numStri, microsecStriLen);
+                      memset(&microsecStri[microsecStriLen], '0', 6 - microsecStriLen);
                     } /* if */
                     microsecStri[6] = '\0';
-                    okay &= sscanf((const char *) microsecStri, FMT_D "S", micro_second) == 1;
+                    okay &= sscanf((const char *) microsecStri, FMT_D, &microSecondDuration) == 1;
                     if (okay) {
                       if (roundUp) {
-                        (*micro_second)++;
+                        microSecondDuration++;
+                        if (microSecondDuration == 1000000) {
+                          microSecondDuration = 0;
+                          if (negativeSeconds) {
+                            secondDuration--;
+                          } else {
+                            secondDuration++;
+                          } /* if */
+                        } /* if */
                       } /* if */
                       if (negativeSeconds) {
-                        *micro_second = -*micro_second;
+                        microSecondDuration = -microSecondDuration;
                       } /* if */
                       if (*stri == 'S' && stri[1] == '\0') {
                         aUnitIsPresent = okay;
@@ -943,7 +1068,26 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
     if (!aUnitIsPresent) {
       okay = FALSE;
     } /* if */
-    logFunction(printf("assignIsoDuration(\"%s\") --> %d\n",
-                       isoDuration, okay););
+    if (okay) {
+      *year        = yearDuration;
+      *month       = monthDuration;
+      *day         = dayDuration;
+      *hour        = hourDuration;
+      *minute      = minuteDuration;
+      *second      = secondDuration;
+      *microSecond = microSecondDuration;
+    } /* if */
+    logFunction(if (okay) {
+                  printf("assignIsoDuration(\"%s\", "
+                         F_D(04) "-" F_D(02) "-" F_D(02) " "
+                         F_D(02) ":" F_D(02) ":" F_D(02) "."
+                         F_D(06) ") --> %d\n",
+                         isoDuration, *year, *month, *day,
+                         *hour, *minute, *second,
+                         *microSecond, okay);
+                } else {
+                  printf("assignIsoDuration(\"%s\", *) --> %d\n",
+                         isoDuration, okay);
+                });
     return okay;
   } /* assignIsoDuration */

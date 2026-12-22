@@ -1535,7 +1535,7 @@ static memSizeType wstri_expand (strElemType *const dest_stri,
     stri = dest_stri;
     for (; len > 0; stri++, wstri++, len--) {
       ch1 = *wstri;
-      if (unlikely(ch1 >= 0xD800 && ch1 <= 0xDBFF)) {
+      if (unlikely(ch1 >= 0xD800 && ch1 <= 0xDBFF && len >= 2)) {
         ch2 = wstri[1];
         if (likely(ch2 >= 0xDC00 && ch2 <= 0xDFFF)) {
           *stri = ((((strElemType) ch1 - 0xD800) << 10) +

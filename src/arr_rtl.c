@@ -127,10 +127,12 @@ static void rtl_qsort_array (rtlObjectType *begin_sort, rtlObjectType *end_sort,
         do {
           less_elem++;
           cmp = cmp_func(less_elem->value, compare_elem);
-        } while (cmp < 0);
-        memmove(&less_elem[1], less_elem, (memSizeType)
-                (middle_elem - less_elem) * sizeof(rtlObjectType));
-        less_elem->value = compare_elem;
+        } while (cmp < 0 && less_elem != middle_elem);
+        if (less_elem != middle_elem) {
+          memmove(&less_elem[1], less_elem, (memSizeType)
+                  (middle_elem - less_elem) * sizeof(rtlObjectType));
+          less_elem->value = compare_elem;
+        } /* if */
       } /* for */
     } else {
       middle_elem = &begin_sort[((memSizeType)(end_sort - begin_sort)) >> 1];
@@ -143,7 +145,7 @@ static void rtl_qsort_array (rtlObjectType *begin_sort, rtlObjectType *end_sort,
         do {
           less_elem++;
           cmp = cmp_func(less_elem->value, compare_elem);
-        } while (cmp < 0);
+        } while (cmp < 0 && less_elem != end_sort);
         do {
           greater_elem--;
           cmp = cmp_func(greater_elem->value, compare_elem);
@@ -191,10 +193,12 @@ static void rtl_qsort_array_reverse (rtlObjectType *begin_sort, rtlObjectType *e
         do {
           greater_elem++;
           cmp = cmp_func(greater_elem->value, compare_elem);
-        } while (cmp > 0);
-        memmove(&greater_elem[1], greater_elem, (memSizeType)
-                (middle_elem - greater_elem) * sizeof(rtlObjectType));
-        greater_elem->value = compare_elem;
+        } while (cmp > 0 && greater_elem != middle_elem);
+        if (greater_elem != middle_elem) {
+          memmove(&greater_elem[1], greater_elem, (memSizeType)
+                  (middle_elem - greater_elem) * sizeof(rtlObjectType));
+          greater_elem->value = compare_elem;
+        } /* if */
       } /* for */
     } else {
       middle_elem = &begin_sort[((memSizeType)(end_sort - begin_sort)) >> 1];
@@ -207,7 +211,7 @@ static void rtl_qsort_array_reverse (rtlObjectType *begin_sort, rtlObjectType *e
         do {
           greater_elem++;
           cmp = cmp_func(greater_elem->value, compare_elem);
-        } while (cmp > 0);
+        } while (cmp > 0 && greater_elem != end_sort);
         do {
           less_elem--;
           cmp = cmp_func(less_elem->value, compare_elem);
@@ -1415,10 +1419,19 @@ void arrInsert (rtlArrayType *arr_to, intType position, rtlValueUnion element)
                            (*arr_to)->max_position : (intType) 0,
                        position, element.genericValue););
     arr1 = *arr_to;
-    if (unlikely(position < arr1->min_position ||
-                 position > arr1->max_position + 1)) {
-      logError(printf("arrInsert(arr1, " FMT_D ", *): "
+    if (unlikely(arr1->max_position == MAX_MEM_INDEX)) {
+      logError(printf("arrInsert(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D ", *): "
+                      "Array cannot be enlarged.\n",
+                      arr1->min_position, arr1->max_position,
+                      position););
+      raise_error(MEMORY_ERROR);
+    } else if (unlikely(position < arr1->min_position ||
+                        position > arr1->max_position + 1)) {
+      logError(printf("arrInsert(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D ", *): "
                       "Index out of range (" FMT_D " .. " FMT_D ").\n",
+                      arr1->min_position, arr1->max_position,
                       position, arr1->min_position, arr1->max_position + 1););
       raise_error(INDEX_ERROR);
     } else {
@@ -1483,18 +1496,26 @@ void arrInsertArray (rtlArrayType *arr_to, intType position,
                        elements != NULL ?
                            elements->max_position : (intType) 0););
     arr1 = *arr_to;
-    if (unlikely(position < arr1->min_position ||
-                 position > arr1->max_position + 1)) {
-      logError(printf("arrInsertArray(arr1, " FMT_D ", *): "
+    elements_size = arraySize(elements);
+    if (unlikely(arr1->max_position > (intType) (MAX_MEM_INDEX - elements_size))) {
+      logError(printf("arrInsertArray(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D ", *): "
+                      "Array cannot be enlarged.\n",
+                      arr1->min_position, arr1->max_position,
+                      position););
+      raise_error(MEMORY_ERROR);
+    } else if (unlikely(position < arr1->min_position ||
+                        position > arr1->max_position + 1)) {
+      logError(printf("arrInsertArray(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D ", *): "
                       "Index out of range (" FMT_D " .. " FMT_D ").\n",
+                      arr1->min_position, arr1->max_position,
                       position, arr1->min_position, arr1->max_position + 1););
       raise_error(INDEX_ERROR);
     } else {
-      elements_size = arraySize(elements);
       if (elements_size != 0) {
         arr1_size = arraySize(arr1);
-        if (unlikely(arr1_size > MAX_RTL_ARR_LEN - elements_size ||
-                     arr1->max_position > (intType) (MAX_MEM_INDEX - elements_size))) {
+        if (unlikely(arr1_size > MAX_RTL_ARR_LEN - elements_size)) {
           raise_error(MEMORY_ERROR);
         } else {
           new_size = arr1_size + elements_size;
@@ -1560,18 +1581,26 @@ void arrInsertArrayTemp (rtlArrayType *arr_to, intType position,
                        position, (memSizeType) elements,
                        elements->min_position, elements->max_position););
     arr1 = *arr_to;
-    if (unlikely(position < arr1->min_position ||
-                 position > arr1->max_position + 1)) {
-      logError(printf("arrInsertArrayTemp(arr1, " FMT_D ", *): "
+    elements_size = arraySize(elements);
+    if (unlikely(arr1->max_position > (intType) (MAX_MEM_INDEX - elements_size))) {
+      logError(printf("arrInsertArrayTemp(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D ", *): "
+                      "Array cannot be enlarged.\n",
+                      arr1->min_position, arr1->max_position,
+                      position););
+      raise_error(MEMORY_ERROR);
+    } else if (unlikely(position < arr1->min_position ||
+                        position > arr1->max_position + 1)) {
+      logError(printf("arrInsertArrayTemp(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D ", *): "
                       "Index out of range (" FMT_D " .. " FMT_D ").\n",
+                      arr1->min_position, arr1->max_position,
                       position, arr1->min_position, arr1->max_position + 1););
       raise_error(INDEX_ERROR);
     } else {
-      elements_size = arraySize(elements);
       if (elements_size != 0) {
         arr1_size = arraySize(arr1);
-        if (unlikely(arr1_size > MAX_RTL_ARR_LEN - elements_size ||
-                     arr1->max_position > (intType) (MAX_MEM_INDEX - elements_size))) {
+        if (unlikely(arr1_size > MAX_RTL_ARR_LEN - elements_size)) {
           raise_error(MEMORY_ERROR);
         } else {
           new_size = arr1_size + elements_size;
@@ -2142,12 +2171,23 @@ rtlValueUnion arrRemove (rtlArrayType *arr_to, intType position)
                            (*arr_to)->max_position : (intType) 0,
                        position););
     arr1 = *arr_to;
+    arr1_size = arraySize(arr1);
     if (unlikely(position < arr1->min_position ||
                  position > arr1->max_position)) {
-      logError(printf("arrRemove(arr1, " FMT_D "): "
+      logError(printf("arrRemove(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D "): "
                       "Index out of range (" FMT_D " .. " FMT_D ").\n",
+                      arr1->min_position, arr1->max_position,
                       position, arr1->min_position, arr1->max_position););
       raise_error(INDEX_ERROR);
+      result.genericValue = 0;
+    } else if (unlikely(arr1_size == 1 && position == MIN_MEM_INDEX)) {
+      logError(printf("arrRemove(arr1 (array[" FMT_D " .. "
+                      FMT_D "]), " FMT_D "): "
+                      "Cannot create an empty array with minimum index.\n",
+                      arr1->min_position, arr1->max_position,
+                      position););
+      raise_error(RANGE_ERROR);
       result.genericValue = 0;
     } else {
       array_pointer = arr1->arr;
@@ -2155,7 +2195,6 @@ rtlValueUnion arrRemove (rtlArrayType *arr_to, intType position)
       memmove(&array_pointer[position - arr1->min_position],
           &array_pointer[position - arr1->min_position + 1],
           (arraySize2(position, arr1->max_position) - 1) * sizeof(rtlObjectType));
-      arr1_size = arraySize(arr1);
       if (unlikely(!REALLOC_RTL_ARRAY(resized_arr1, arr1, arr1_size - 1))) {
         /* A realloc, which shrinks memory, usually succeeds. */
         /* The probability that this code path is executed is */
@@ -2217,15 +2256,21 @@ rtlArrayType arrRemoveArray (rtlArrayType *arr_to, intType position, intType len
                        position, length););
     arr1 = *arr_to;
     if (unlikely(length < 0)) {
-      logError(printf("arrRemoveArray(arr1, " FMT_D ", " FMT_D "): "
-                      "Length is negative.\n", position, length););
+      logError(printf("arrRemoveArray(arr1 (array[" FMT_D " .. "
+                       FMT_D "]), " FMT_D ", " FMT_D "): "
+                      "Length is negative.\n",
+                      arr1->min_position, arr1->max_position,
+                      position, length););
       raise_error(RANGE_ERROR);
       result = NULL;
     } else if (unlikely(position < arr1->min_position ||
                         position > arr1->max_position)) {
-      logError(printf("arrRemoveArray(arr1, " FMT_D "): "
+      logError(printf("arrRemoveArray(arr1 (array[" FMT_D " .. "
+                       FMT_D "]), " FMT_D ", " FMT_D "): "
                       "Index out of range (" FMT_D " .. " FMT_D ").\n",
-                      position, arr1->min_position, arr1->max_position););
+                      arr1->min_position, arr1->max_position,
+                      position, length, arr1->min_position,
+                      arr1->max_position););
       raise_error(INDEX_ERROR);
       result = NULL;
     } else {
@@ -2237,7 +2282,17 @@ rtlArrayType arrRemoveArray (rtlArrayType *arr_to, intType position, intType len
       if (result_size > arraySize2(position, arr1->max_position)) {
         result_size = arraySize2(position, arr1->max_position);
       } /* if */
-      if (unlikely(!ALLOC_RTL_ARRAY(result, result_size))) {
+      arr1_size = arraySize(arr1);
+      if (unlikely((result_size == 0 && arr1->min_position == MIN_MEM_INDEX) ||
+                   (arr1_size == result_size && position == MIN_MEM_INDEX))) {
+        logError(printf("arrRemoveArray(arr1 (array[" FMT_D " .. "
+                        FMT_D "]), " FMT_D ", " FMT_D "): "
+                        "Cannot create an empty array with minimum index.\n",
+                        arr1->min_position, arr1->max_position,
+                        position, length););
+        raise_error(RANGE_ERROR);
+        return NULL;
+      } else if (unlikely(!ALLOC_RTL_ARRAY(result, result_size))) {
         raise_error(MEMORY_ERROR);
         return NULL;
       } else {
@@ -2249,7 +2304,6 @@ rtlArrayType arrRemoveArray (rtlArrayType *arr_to, intType position, intType len
         memmove(&array_pointer[arrayIndex(arr1, position)],
                 &array_pointer[arrayIndex(arr1, position) + result_size],
                 (arraySize2(position, arr1->max_position) - result_size) * sizeof(rtlObjectType));
-        arr1_size = arraySize(arr1);
         if (unlikely(!REALLOC_RTL_ARRAY(resized_arr1, arr1, arr1_size - result_size))) {
           /* A realloc, which shrinks memory, usually succeeds. */
           /* The probability that this code path is executed is */
@@ -2517,7 +2571,7 @@ rtlArrayType arrSubarrTemp (rtlArrayType *arr_temp, intType start, intType lengt
             result->min_position = arr1->min_position;
             result->max_position = arrayMaxPos(arr1->min_position, result_size);
             start_idx = arrayIndex(arr1, start);
-            stop_idx = arrayIndex(arr1, start + length - 1);
+            stop_idx = arrayIndex(arr1, start + (length - 1));
             memcpy(result->arr, &arr1->arr[start_idx],
                    (size_t) (result_size * sizeof(rtlObjectType)));
             memmove(&arr1->arr[start_idx], &arr1->arr[stop_idx + 1],
@@ -2757,7 +2811,7 @@ rtlArrayType arrSubarrFixLenTemp (rtlArrayType *arr_temp, intType start, intType
           result->min_position = arr1->min_position;
           result->max_position = arrayMaxPos(arr1->min_position, result_size);
           start_idx = arrayIndex(arr1, start);
-          stop_idx = arrayIndex(arr1, start + length - 1);
+          stop_idx = arrayIndex(arr1, start + (length - 1));
           memcpy(result->arr, &arr1->arr[start_idx],
                  (size_t) (result_size * sizeof(rtlObjectType)));
           memmove(&arr1->arr[start_idx], &arr1->arr[stop_idx + 1],

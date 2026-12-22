@@ -319,14 +319,14 @@ const func boolean: checkCommentOpen is func
                     "(* Unclosed comment") and
         checkError1("(* a\n\
                     \(* b",
-                    UNCLOSED_COMMENT, 2, 0,
-                    "Unclosed comment",
-                    "(* b") and
-        checkError2("(* a\n\
-                    \(* b",
                     UNCLOSED_COMMENT, 1, 0,
                     "Unclosed comment",
-                    "(* a") then
+                    "(* a") and
+        checkError2("(* a\n\
+                    \(* b",
+                    EOF_ENCOUNTERED, 2, 4,
+                    "\"END OF FILE\" encountered",
+                    "(* b") then
       okay := TRUE;
     else
       writeln(" *** UNCLOSED_COMMENT not reported correctly.");
@@ -3009,7 +3009,12 @@ const func boolean: checkDeclFailed is func
                     \  end func;\n",
                     DECL_FAILED, 4, 0,
                     "Declaration of \"sum\" failed",
-                    "    var integer: sum is number;") then
+                    "    var integer: sum is number;") and
+        checkError1("$ include \"seed7_05.s7i\";\n\
+                    \const integer: .() is 1;\n",
+                    DECL_FAILED, 2, 25,
+                    "Declaration with empty name failed",
+                    "const integer: .() is 1;") then
       okay := TRUE;
     else
       writeln(" *** DECL_FAILED not reported correctly.");

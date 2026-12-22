@@ -188,26 +188,28 @@ static boolType stdinReady (void)
     hKeyboard = GetStdHandle(STD_INPUT_HANDLE);
     if (hKeyboard != INVALID_HANDLE_VALUE &&
         GetNumberOfConsoleInputEvents(hKeyboard, &numEvents) != 0) {
-      /* printf("numEvents: %lu\n", (unsigned long) numEvents); */
-      if (unlikely(numEvents > MAX_MEMSIZETYPE / sizeof(INPUT_RECORD))) {
-        events = NULL;
-      } else {
-        events = malloc(numEvents * sizeof(INPUT_RECORD));
-      } /* if */
-      if (unlikely(events == NULL)) {
-        raise_error(MEMORY_ERROR);
-      } else {
-        if (PeekConsoleInputW(hKeyboard, events, numEvents, &numEventsRead) != 0) {
-          for (idx = 0; idx < numEventsRead; idx++) {
-            /* printf("EventType: %d\n", events[idx].EventType); */
-            if (events[idx].EventType == KEY_EVENT &&
-                events[idx].Event.KeyEvent.bKeyDown &&
-                events[idx].Event.KeyEvent.wVirtualKeyCode == VK_RETURN) {
-              result = TRUE;
-            } /* if */
-          } /* for */
+      if (numEvents != 0) {
+        /* printf("numEvents: %lu\n", (unsigned long) numEvents); */
+        if (unlikely(numEvents > MAX_MEMSIZETYPE / sizeof(INPUT_RECORD))) {
+          events = NULL;
+        } else {
+          events = malloc(numEvents * sizeof(INPUT_RECORD));
         } /* if */
-        free(events);
+        if (unlikely(events == NULL)) {
+          raise_error(MEMORY_ERROR);
+        } else {
+          if (PeekConsoleInputW(hKeyboard, events, numEvents, &numEventsRead) != 0) {
+            for (idx = 0; idx < numEventsRead; idx++) {
+              /* printf("EventType: %d\n", events[idx].EventType); */
+              if (events[idx].EventType == KEY_EVENT &&
+                  events[idx].Event.KeyEvent.bKeyDown &&
+                  events[idx].Event.KeyEvent.wVirtualKeyCode == VK_RETURN) {
+                result = TRUE;
+              } /* if */
+            } /* for */
+          } /* if */
+          free(events);
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("stdinReady --> %d\n", result););

@@ -254,7 +254,8 @@ static boolType hasNextCheck (const poll_based_pollType pollData, short eventsTo
 
   /* hasNextCheck */
     pos = pollData->iterPos;
-    while ((pollData->pollFds[pos].events & eventsToCheck) == 0) {
+    while (pos < pollData->size &&
+           (pollData->pollFds[pos].events & eventsToCheck) == 0) {
       pos++;
     } /* while */
     hasNext = pos < pollData->size;
@@ -296,7 +297,8 @@ static rtlValueUnion nextCheck (const poll_based_pollType pollData,
 
   /* nextCheck */
     pos = pollData->iterPos;
-    while ((pollData->pollFds[pos].events & eventsToCheck) == 0) {
+    while (pos < pollData->size &&
+           (pollData->pollFds[pos].events & eventsToCheck) == 0) {
       pos++;
     } /* while */
     if (pos < pollData->size) {

@@ -42,6 +42,7 @@
 #include "objutl.h"
 #include "traceutl.h"
 #include "runerr.h"
+#include "numutl.h"
 #include "big_drv.h"
 
 #undef EXTERN
@@ -1058,6 +1059,21 @@ objectType big_to_bstri_le (listType arguments)
         bigToBStriLe(take_bigint(arg_1(arguments)),
                      take_bool(arg_2(arguments)) == SYS_TRUE_OBJECT));
   } /* big_to_bstri_le */
+
+
+
+/**
+ *  Convert a bigInteger number to a double.
+ *  By default the type floatType is double precision.
+ *  @return the bigInteger as double
+ */
+objectType big_to_double (listType arguments)
+
+  { /* big_to_double */
+    isit_bigint(arg_1(arguments));
+    return bld_float_temp(
+        bigIntToDouble(take_bigint(arg_1(arguments))));
+  } /* big_to_double */
 
 
 

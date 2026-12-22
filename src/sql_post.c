@@ -3405,9 +3405,9 @@ static void sqlColumnTime (sqlStmtType sqlStatement, intType column,
               timestamp = getTimestamp1970(timestamp, micro_second);
               *time_zone = 0;
               *is_dst = 0;
-              timFromIntTimestamp((intType) timestamp, year, month, day,
-                                  hour, minute, second, &dummy_micro_second,
-                                  time_zone, is_dst);
+              timFromTimestamp((intType) timestamp, year, month, day,
+                               hour, minute, second, &dummy_micro_second,
+                               time_zone, is_dst);
               break;
             default:
               logError(printf("sqlColumnTime: Column " FMT_D " has the unknown type %s.\n",

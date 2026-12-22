@@ -324,25 +324,30 @@ boolType resize (winType resizeWindow, unsigned int width, unsigned int height)
                        (memSizeType) resizeWindow, width, height););
     x11Window = (x11_winType) resizeWindow;
     if (x11Window != NULL && x11Window->backup != 0) {
-      if (x11Window->backupWidth < width || x11Window->backupHeight < height) {
-        newWidth = x11Window->backupWidth > width ? x11Window->backupWidth : width;
-        newHeight = x11Window->backupHeight > height ? x11Window->backupHeight : height;
-        newBackup = XCreatePixmap(mydisplay, x11Window->window,
-            newWidth, newHeight,
-            (unsigned int) DefaultDepth(mydisplay, myscreen));
-        XSetForeground(mydisplay, mygc, (unsigned long) x11Window->clear_col);
-        XFillRectangle(mydisplay, newBackup, mygc, 0, 0, newWidth, newHeight);
-        XCopyArea(mydisplay, x11Window->backup, newBackup, mygc,
-                  0, 0, x11Window->backupWidth, x11Window->backupHeight, 0, 0);
-        XFreePixmap(mydisplay, x11Window->backup);
-        x11Window->backup = newBackup;
-        x11Window->backupWidth = newWidth;
-        x11Window->backupHeight = newHeight;
+      if (x11Window->width != width || x11Window->height != height) {
+        if (x11Window->resizeReturnsKey) {
+          sendResizeNotification = TRUE;
+        } /* if */
+        if (x11Window->backupWidth < width || x11Window->backupHeight < height) {
+          newWidth = x11Window->backupWidth > width ? x11Window->backupWidth : width;
+          newHeight = x11Window->backupHeight > height ? x11Window->backupHeight : height;
+          newBackup = XCreatePixmap(mydisplay, x11Window->window,
+              newWidth, newHeight,
+              (unsigned int) DefaultDepth(mydisplay, myscreen));
+          /* XCreatePixmap() never returns 0. */
+          XSetForeground(mydisplay, mygc, (unsigned long) x11Window->clear_col);
+          XFillRectangle(mydisplay, newBackup, mygc, 0, 0, newWidth, newHeight);
+          XCopyArea(mydisplay, x11Window->backup, newBackup, mygc,
+                    0, 0, x11Window->backupWidth, x11Window->backupHeight, 0, 0);
+          XFreePixmap(mydisplay, x11Window->backup);
+          x11Window->backup = newBackup;
+          x11Window->backupWidth = newWidth;
+          x11Window->backupHeight = newHeight;
+        } /* if */
+        logMessage(printf("resize: change size to %u, %u.\n", width, height););
+        x11Window->width = width;
+        x11Window->height = height;
       } /* if */
-      sendResizeNotification = x11Window->resizeReturnsKey &&
-          (x11Window->width != width || x11Window->height != height);
-      x11Window->width = width;
-      x11Window->height = height;
     } /* if */
     logFunction(printf("resize --> %d\n", sendResizeNotification););
     return sendResizeNotification;
@@ -1101,13 +1106,15 @@ static rtlArrayType getBorderFromFrameExtents (Window window)
     rtlArrayType border;
 
   /* getBorderFromFrameExtents */
-    logFunction(printf("getFrameExtents(%lu)\n", window);)
+    logFunction(printf("getBorderFromFrameExtents(%lu)\n", window);)
     extents = getFrameExtents(window);
-    if (likely(extents != NULL)) {
+    if (unlikely(extents == NULL)) {
+      /* GRAPHIC_ERROR has been raised. */
+      border = NULL;
+    } else {
       if (unlikely(!ALLOC_RTL_ARRAY(border, 4))) {
         XFree(extents);
         raise_error(MEMORY_ERROR);
-        border = NULL;
       } else {
         border->min_position = 1;
         border->max_position = 4;
@@ -1424,6 +1431,9 @@ void drwFree (winType old_window)
                        old_window != NULL ?
                            (unsigned long) to_window(old_window) : 0L););
     if (is_pixmap(old_window)) {
+      if (to_clip_mask(old_window) != 0) {
+        XFreePixmap(mydisplay, to_clip_mask(old_window));
+      } /* if */
       if (to_window(old_window) != 0) {
         XFreePixmap(mydisplay, to_window(old_window));
       } else {
@@ -1607,23 +1617,25 @@ bstriType drwGetPixelData (const_winType sourceWindow)
     } else {
       width = to_width(sourceWindow);
       height = to_height(sourceWindow);
-      if (to_backup(sourceWindow) != 0) {
-        image = XGetImage(mydisplay, to_backup(sourceWindow),
-                          0, 0, width, height, (unsigned long) -1, ZPixmap);
-      } else if (to_window(sourceWindow) != 0) {
-        image = XGetImage(mydisplay, to_window(sourceWindow),
-                          0, 0, width, height, (unsigned long) -1, ZPixmap);
-      } else {
-        image = NULL;
-      } /* if */
-      if (unlikely(image == NULL)) {
-        logError(printf("drwGetPixelData(" FMT_U_MEM "): XGetImage failed\n",
-                        (memSizeType) sourceWindow););
-        raise_error(GRAPHIC_ERROR);
+      if (unlikely(height != 0 &&
+                   width > MAX_BSTRI_LEN / sizeof(int32Type) / height)) {
+        raise_error(MEMORY_ERROR);
         result = NULL;
       } else {
         result_size = (memSizeType) width * (memSizeType) height * sizeof(int32Type);
-        if (unlikely(!ALLOC_BSTRI_SIZE_OK(result, result_size))) {
+        if (to_backup(sourceWindow) != 0) {
+          image = XGetImage(mydisplay, to_backup(sourceWindow),
+                            0, 0, width, height, (unsigned long) -1, ZPixmap);
+        } else {
+          image = XGetImage(mydisplay, to_window(sourceWindow),
+                            0, 0, width, height, (unsigned long) -1, ZPixmap);
+        } /* if */
+        if (unlikely(image == NULL)) {
+          logError(printf("drwGetPixelData(" FMT_U_MEM "): XGetImage failed\n",
+                          (memSizeType) sourceWindow););
+          raise_error(GRAPHIC_ERROR);
+          result = NULL;
+        } else if (unlikely(!ALLOC_BSTRI_SIZE_OK(result, result_size))) {
           XDestroyImage(image);
           raise_error(MEMORY_ERROR);
         } else {
@@ -2192,7 +2204,7 @@ winType drwOpenSubWindow (winType parent_window, intType xPos, intType yPos,
               "", "",
               None, /* argv, argc, */ NULL, 0, &myhint);
 
-          if (to_window(parent_window) == 0) {
+          if (parent_window == emptyWindow) {
             /* The parent of this window is the empty window (root window). */
             omitWindowDecorationsAndTaskbarEntry(newWindow);
           } else {
@@ -2449,7 +2461,7 @@ void drwPolyLine (const_winType actual_window,
     intType x, intType y, bstriType point_list, intType col)
 
   {
-    int numPoints;
+    memSizeType numPoints;
     XPoint *points;
     XPoint startBackup;
 
@@ -2458,27 +2470,28 @@ void drwPolyLine (const_winType actual_window,
                        ", " FMT_U_MEM ", " F_X(08) ")\n",
                        (memSizeType) actual_window, x, y,
                        (memSizeType) point_list, col););
-    if (unlikely(!inShortRange(x) || !inShortRange(y))) {
+    numPoints = point_list->size / sizeof(XPoint);
+    if (unlikely(!inShortRange(x) || !inShortRange(y) ||
+                 numPoints > INT_MAX)) {
       logError(printf("drwPolyLine(" FMT_U_MEM ", " FMT_D ", " FMT_D
                       ", " FMT_U_MEM ", " F_X(08) "): "
                       "Raises RANGE_ERROR\n",
                       (memSizeType) actual_window, x, y,
                       (memSizeType) point_list, col););
       raise_error(RANGE_ERROR);
-    } else {
-      numPoints = (int) (point_list->size / sizeof(XPoint));
-      if (numPoints != 0) {
-        points = (XPoint *) point_list->mem;
-        memcpy(&startBackup, &points[0], sizeof(XPoint));
-        points[0].x += (short int) x;
-        points[0].y += (short int) y;
-        XSetForeground(mydisplay, mygc, (unsigned long) col);
-        XDrawLines(mydisplay, to_window(actual_window), mygc, points, numPoints, CoordModePrevious);
-        if (to_backup(actual_window) != 0) {
-          XDrawLines(mydisplay, to_backup(actual_window), mygc, points, numPoints, CoordModePrevious);
-        } /* if */
-        memcpy(&points[0], &startBackup, sizeof(XPoint));
+    } else if (numPoints != 0) {
+      points = (XPoint *) point_list->mem;
+      memcpy(&startBackup, &points[0], sizeof(XPoint));
+      points[0].x += (short int) x;
+      points[0].y += (short int) y;
+      XSetForeground(mydisplay, mygc, (unsigned long) col);
+      XDrawLines(mydisplay, to_window(actual_window), mygc, points,
+                 (int) numPoints, CoordModePrevious);
+      if (to_backup(actual_window) != 0) {
+        XDrawLines(mydisplay, to_backup(actual_window), mygc, points,
+                   (int) numPoints, CoordModePrevious);
       } /* if */
+      memcpy(&points[0], &startBackup, sizeof(XPoint));
     } /* if */
   } /* drwPolyLine */
 
@@ -2488,7 +2501,7 @@ void drwFPolyLine (const_winType actual_window,
     intType x, intType y, bstriType point_list, intType col)
 
   {
-    int numPoints;
+    memSizeType numPoints;
     XPoint *points;
     XPoint startBackup;
 
@@ -2497,31 +2510,32 @@ void drwFPolyLine (const_winType actual_window,
                        ", " FMT_U_MEM ", " F_X(08) ")\n",
                        (memSizeType) actual_window, x, y,
                        (memSizeType) point_list, col););
-    if (unlikely(!inShortRange(x) || !inShortRange(y))) {
+    numPoints = point_list->size / sizeof(XPoint);
+    if (unlikely(!inShortRange(x) || !inShortRange(y) ||
+                 numPoints > INT_MAX)) {
       logError(printf("drwFPolyLine(" FMT_U_MEM ", " FMT_D ", " FMT_D
                       ", " FMT_U_MEM ", " F_X(08) "): "
                       "Raises RANGE_ERROR\n",
                       (memSizeType) actual_window, x, y,
                       (memSizeType) point_list, col););
       raise_error(RANGE_ERROR);
-    } else {
-      numPoints = (int) (point_list->size / sizeof(XPoint));
-      if (numPoints != 0) {
-        points = (XPoint *) point_list->mem;
-        memcpy(&startBackup, &points[0], sizeof(XPoint));
-        points[0].x += (short int) x;
-        points[0].y += (short int) y;
-        XSetForeground(mydisplay, mygc, (unsigned long) col);
-        XDrawLines(mydisplay, to_window(actual_window), mygc, points, numPoints, CoordModePrevious);
-        XFillPolygon(mydisplay, to_window(actual_window), mygc, points, numPoints,
-            Nonconvex, CoordModePrevious);
-        if (to_backup(actual_window) != 0) {
-          XDrawLines(mydisplay, to_backup(actual_window), mygc, points, numPoints, CoordModePrevious);
-          XFillPolygon(mydisplay, to_backup(actual_window), mygc, points, numPoints,
-              Nonconvex, CoordModePrevious);
-        } /* if */
-        memcpy(&points[0], &startBackup, sizeof(XPoint));
+    } else if (numPoints != 0) {
+      points = (XPoint *) point_list->mem;
+      memcpy(&startBackup, &points[0], sizeof(XPoint));
+      points[0].x += (short int) x;
+      points[0].y += (short int) y;
+      XSetForeground(mydisplay, mygc, (unsigned long) col);
+      XDrawLines(mydisplay, to_window(actual_window), mygc, points,
+                 (int) numPoints, CoordModePrevious);
+      XFillPolygon(mydisplay, to_window(actual_window), mygc, points,
+                   (int) numPoints, Nonconvex, CoordModePrevious);
+      if (to_backup(actual_window) != 0) {
+        XDrawLines(mydisplay, to_backup(actual_window), mygc, points,
+                   (int) numPoints, CoordModePrevious);
+        XFillPolygon(mydisplay, to_backup(actual_window), mygc, points,
+                     (int) numPoints, Nonconvex, CoordModePrevious);
       } /* if */
+      memcpy(&points[0], &startBackup, sizeof(XPoint));
     } /* if */
   } /* drwFPolyLine */
 
@@ -2593,37 +2607,44 @@ void drwPutScaled (const_winType destWindow, intType xDest, intType yDest,
       /* is used to describe an empty pixmap. In this case     */
       /* nothing should be done.                               */
 #ifdef HAS_XRENDER_EXTENSION
-      double xScale = (double) to_width(pixmap) / (double) width;
-      double yScale = (double) to_height(pixmap) / (double) height;
-      XTransform transform = {{
-          { XDoubleToFixed(1.0), XDoubleToFixed(0.0), XDoubleToFixed(0.0) },
-          { XDoubleToFixed(0.0), XDoubleToFixed(1.0), XDoubleToFixed(0.0) },
-          { XDoubleToFixed(0.0), XDoubleToFixed(0.0), XDoubleToFixed(1.0) }
-        }};
-      XRenderPictureAttributes pictureAttributes;
-      /* The assignments below are done, because the Watcom C compiler */
-      /* cannot handle variables in the initialization of transform.   */
-      transform.matrix[0][0] = XDoubleToFixed(xScale);
-      transform.matrix[1][1] = XDoubleToFixed(yScale);
-      memset(&pictureAttributes, 0, sizeof(pictureAttributes));
-      picture = XRenderCreatePicture(mydisplay, to_window(pixmap),
-                                     XRenderFindVisualFormat(mydisplay, default_visual),
-                                     CPSubwindowMode, &pictureAttributes);
-      dest = XRenderCreatePicture(mydisplay, to_backup(destWindow) != 0 ?
-                                  to_backup(destWindow) : to_window(destWindow),
-                                  XRenderFindVisualFormat(mydisplay, default_visual),
-                                  CPSubwindowMode, &pictureAttributes);
-      XRenderSetPictureTransform(mydisplay, picture, &transform);
-      XRenderComposite(mydisplay, PictOpOver, picture, 0, dest,
-                       0, 0, /* source (x, y) */ 0, 0, /* mask (x, y) */
-                       (int) xDest, (int) yDest,
-                       (unsigned int) width, (unsigned int) height);
-      XRenderFreePicture(mydisplay, picture);
-      XRenderFreePicture(mydisplay, dest);
-      if (to_backup(destWindow) != 0) {
-        XCopyArea(mydisplay, to_backup(destWindow), to_window(destWindow),
-                  mygc, (int) xDest, (int) yDest, (unsigned int) width,
-                  (unsigned int) height, (int) xDest, (int) yDest);
+      XRenderPictFormat *pictureFormat;
+      pictureFormat = XRenderFindVisualFormat(mydisplay, default_visual);
+      if (unlikely(pictureFormat == NULL)) {
+        raise_error(GRAPHIC_ERROR);
+      } else {
+        double xScale = (double) to_width(pixmap) / (double) width;
+        double yScale = (double) to_height(pixmap) / (double) height;
+        XTransform transform = {{
+            { XDoubleToFixed(1.0), XDoubleToFixed(0.0), XDoubleToFixed(0.0) },
+            { XDoubleToFixed(0.0), XDoubleToFixed(1.0), XDoubleToFixed(0.0) },
+            { XDoubleToFixed(0.0), XDoubleToFixed(0.0), XDoubleToFixed(1.0) }
+          }};
+        XRenderPictureAttributes pictureAttributes;
+        /* The assignments below are done, because the Watcom C compiler */
+        /* cannot handle variables in the initialization of transform.   */
+        transform.matrix[0][0] = XDoubleToFixed(xScale);
+        transform.matrix[1][1] = XDoubleToFixed(yScale);
+        memset(&pictureAttributes, 0, sizeof(pictureAttributes));
+        picture = XRenderCreatePicture(mydisplay, to_window(pixmap),
+                                       pictureFormat, CPSubwindowMode,
+                                       &pictureAttributes);
+        dest = XRenderCreatePicture(mydisplay, to_backup(destWindow) != 0 ?
+                                        to_backup(destWindow) :
+                                        to_window(destWindow),
+                                    pictureFormat, CPSubwindowMode,
+                                    &pictureAttributes);
+        XRenderSetPictureTransform(mydisplay, picture, &transform);
+        XRenderComposite(mydisplay, PictOpOver, picture, 0, dest,
+                         0, 0, /* source (x, y) */ 0, 0, /* mask (x, y) */
+                         (int) xDest, (int) yDest,
+                         (unsigned int) width, (unsigned int) height);
+        XRenderFreePicture(mydisplay, picture);
+        XRenderFreePicture(mydisplay, dest);
+        if (to_backup(destWindow) != 0) {
+          XCopyArea(mydisplay, to_backup(destWindow), to_window(destWindow),
+                    mygc, (int) xDest, (int) yDest, (unsigned int) width,
+                    (unsigned int) height, (int) xDest, (int) yDest);
+        } /* if */
       } /* if */
 #endif
     } /* if */
@@ -2824,21 +2845,24 @@ intType drwRgbColor (intType redLight, intType greenLight, intType blueLight)
         new_num_pixels = num_pixels + pixel_incr;
         new_pixels = (unsigned long *) realloc(pixels, new_num_pixels * sizeof(unsigned long));
         if (new_pixels == NULL) {
-          printf("malloc pixels %u failed for (%lu, %lu, %lu)\n",
-              new_num_pixels, (unsigned long) redLight, (unsigned long) greenLight, (unsigned long) blueLight);
+          logError(printf("malloc pixels %u failed for (%lu, %lu, %lu)\n",
+                          new_num_pixels, (unsigned long) redLight,
+                          (unsigned long) greenLight,
+                          (unsigned long) blueLight););
+          pixel_incr /= 2;
         } else {
-          memset(&new_pixels[num_pixels], 0, pixel_incr * sizeof(unsigned long));
-          if (XAllocColorCells(mydisplay, cmap, 0, NULL, 0, &new_pixels[num_pixels], pixel_incr) == 0) {
-            /*            printf("XAllocColorCells(... &new_pixels[%d], %d) not okay\n",
-                          num_pixels, pixel_incr); */
+          pixels = new_pixels;
+          memset(&pixels[num_pixels], 0, pixel_incr * sizeof(unsigned long));
+          if (XAllocColorCells(mydisplay, cmap, 0, NULL, 0, &pixels[num_pixels], pixel_incr) == 0) {
+            logError(printf("XAllocColorCells(... &pixels[%d], %d) not okay\n",
+                            num_pixels, pixel_incr););
             pixel_incr /= 2;
           } else {
-            pixels = new_pixels;
             num_pixels = new_num_pixels;
           } /* if */
         } /* if */
       } while (new_pixels != NULL && act_pixel >= num_pixels && pixel_incr >= 1);
-      printf("num_pixels: %u\n", num_pixels);
+      logMessage(printf("num_pixels: %u\n", num_pixels););
     } /* if */
     if (act_pixel < num_pixels) {
       col.pixel = pixels[act_pixel];
@@ -3083,11 +3107,14 @@ void drwSetSize (winType actual_window, intType width, intType height)
                       "Illegal window dimensions\n",
                       width, height););
       raise_error(RANGE_ERROR);
+    } else if (unlikely(is_pixmap(actual_window))) {
+      logError(printf("drwSetSize(" FMT_U_MEM ", " FMT_D ", " FMT_D "): "
+                      "Window is pixmap\n",
+                      (memSizeType) actual_window, width, height););
+      raise_error(RANGE_ERROR);
     } else {
       XResizeWindow(mydisplay, to_window(actual_window),
                     (unsigned int) width, (unsigned int) height);
-      to_var_width(actual_window) = (unsigned int) width;
-      to_var_height(actual_window) = (unsigned int) height;
     } /* if */
   } /* drwSetSize */
 
@@ -3106,10 +3133,12 @@ void drwSetTransparentColor (winType pixmap, intType col)
                        (memSizeType) pixmap, col);
                 printf("pixmap=" FMT_U_MEM "\n",
                        pixmap != NULL ? to_window(pixmap) : (memSizeType) 0););
-    /* A pixmap value of NULL or a pixmap with a window of 0 */
-    /* is used to describe an empty pixmap. In this case     */
-    /* nothing should be done.                               */
-    if (pixmap != NULL && to_window(pixmap) != 0) {
+    if (unlikely(!is_pixmap(pixmap))) {
+      logError(printf("drwSetTransparentColor(" FMT_U_MEM ", " F_X(08) "): "
+                      "Window is not a pixmap\n",
+                      (memSizeType) pixmap, col););
+      raise_error(RANGE_ERROR);
+    } else {
       if (to_clip_mask(pixmap) == 0) {
         to_var_clip_mask(pixmap) = XCreatePixmap(mydisplay,
             to_window(pixmap), to_width(pixmap), to_height(pixmap), 1);

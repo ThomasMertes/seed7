@@ -133,6 +133,8 @@ const proc: int_prototypes (inout file: c_prog) is func
     declareExtern(c_prog, "intType     intBytesLe2UInt (const const_striType);");
     declareExtern(c_prog, "intType     intCmp (intType, intType);");
     declareExtern(c_prog, "intType     intCmpValue (const rtlValueUnion, const rtlValueUnion);");
+    declareExtern(c_prog, "intType     intHashCode (intType);");
+    declareExtern(c_prog, "intType     intHashCodeValue (const rtlValueUnion);");
     declareExtern(c_prog, "intType     intLog10 (intType);");
     declareExtern(c_prog, "intType     intLog2 (intType);");
     declareExtern(c_prog, "intType     intLowestSetBit (intType);");
@@ -3830,10 +3832,29 @@ const proc: process (INT_GT, in reference: function,
 const proc: process (INT_HASHCODE, in reference: function,
     in ref_list: params, inout expr_type: c_expr) is func
 
+  local
+    var reference: evaluatedParam is NIL;
+    var string: number_name is "";
   begin
-    c_expr.expr &:= "(";
-    process_expr(params[1], c_expr);
-    c_expr.expr &:= ")";
+    if getConstant(params[1], INTOBJECT, evaluatedParam) then
+      incr(count.optimizations);
+      c_expr.expr &:= integerLiteral(hashCode(getValue(evaluatedParam, integer)));
+    elsif config.inlineFunctions then
+      incr(count.inlinedFunctions);
+      c_expr.expr &:= "(";
+      number_name := getParameterAsVariable("intType", "tmp_", params[1], c_expr);
+      c_expr.expr &:= "(intType) (((((uint64Type) (";
+      c_expr.expr &:= number_name;
+      c_expr.expr &:= ")) ^ ((uint64Type) (";
+      c_expr.expr &:= number_name;
+      c_expr.expr &:= ") >> 33)) * 0xbf58476d1ce4e5b9U";
+      c_expr.expr &:= ccConf.INT64TYPE_LITERAL_SUFFIX;
+      c_expr.expr &:= ")) >> 49)";
+    else
+      c_expr.expr &:= "intHashCode(";
+      process_expr(params[1], c_expr);
+      c_expr.expr &:= ")";
+    end if;
   end func;
 
 

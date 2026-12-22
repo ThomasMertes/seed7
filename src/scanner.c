@@ -66,37 +66,37 @@ static void scan_comment (void)
   {
     register int character;
     lineNumType start_line;
+    memSizeType counter = 1;
 
   /* scan_comment */
     logFunction(printf("scan_comment\n"););
     start_line = in_file.line;
     character = next_character();
     do {
-      do {
-        while (std_comment_char(character)) {
-          character = next_character();
-        } /* while */
-        if (character == '(') {
-          character = next_character();
-          if (character == '*') {
-            scan_comment();
-            character = in_file.character;
-          } /* if */
-        } else if (character == '\n') {
-          SKIP_CR_SP(character);
-          INCR_LINE_COUNT(in_file.line);
-          symbol.syNumberInLine = 0;
-        } /* if */
-      } while (character != '*' && character != EOF);
-      if (character != EOF) {
+      while (std_comment_char(character)) {
         character = next_character();
+      } /* while */
+      if (character == '*') {
+        character = next_character();
+        if (character == ')') {
+          counter--;
+          character = next_character();
+        } /* if */
+      } else if (character == '(') {
+        character = next_character();
+        if (character == '*') {
+          counter++;
+          character = next_character();
+        } /* if */
+      } else if (character == '\n') {
+        SKIP_CR_SP(character);
+        INCR_LINE_COUNT(in_file.line);
+        symbol.syNumberInLine = 0;
       } /* if */
-    } while (character != ')' && character != EOF);
-    if (character == EOF) {
-      in_file.character = EOF;
+    } while (counter != 0 && character != EOF);
+    in_file.character = character;
+    if (counter != 0) {
       err_at_line(UNCLOSED_COMMENT, start_line);
-    } else {
-      in_file.character = next_character();
     } /* if */
 #if WITH_STATISTIC
     comment_count++;
