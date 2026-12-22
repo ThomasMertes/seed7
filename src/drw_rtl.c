@@ -430,8 +430,15 @@ bstriType drwGetPixelDataFromArray (const const_rtlArrayType image)
           pixel_elem = (int32Type *) result->mem;
           for (line = height; line > 0; line--, curr_line++) {
             arr_line = curr_line->value.arrayValue;
-            memcpy_to_pixel(pixel_elem, (intType *) arr_line->arr, width);
-            pixel_elem += width;
+            if (unlikely(width != arraySize(arr_line))) {
+              FREE_BSTRI(result, height * width * sizeof(int32Type));
+              raise_error(RANGE_ERROR);
+              result = NULL;
+              line = 0;
+            } else {
+              memcpy_to_pixel(pixel_elem, (intType *) arr_line->arr, width);
+              pixel_elem += width;
+            } /* if */
           } /* for */
         } /* if */
       } /* if */
@@ -481,8 +488,14 @@ winType drwGetPixmapFromPixels (const const_rtlArrayType image)
           pixel_elem = image_data;
           for (line = height; line > 0; line--, curr_line++) {
             arr_line = curr_line->value.arrayValue;
-            memcpy_to_pixel(pixel_elem, (intType *) arr_line->arr, width);
-            pixel_elem += width;
+            if (unlikely(width != arraySize(arr_line))) {
+              free(image_data);
+              raise_error(RANGE_ERROR);
+              return NULL;
+            } else {
+              memcpy_to_pixel(pixel_elem, (intType *) arr_line->arr, width);
+              pixel_elem += width;
+            } /* if */
           } /* for */
           result = drwImage(image_data, width, height, TRUE);
           free(image_data);

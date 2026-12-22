@@ -745,11 +745,16 @@ objectType drw_get_pixel_data_from_array (listType arguments)
           pixel_elem = (int32Type *) result->mem;
           for (line = height; line > 0; line--, curr_line++) {
             arr_line = take_array(curr_line);
-            curr_column = &arr_line->arr[0];
-            for (column = width; column > 0; column--, curr_column++) {
-              *pixel_elem = (int32Type) take_int(curr_column);
-              pixel_elem++;
-            } /* for */
+            if (unlikely(width != arraySize(arr_line))) {
+              FREE_BSTRI(result, height * width * sizeof(int32Type));
+              return raise_exception(SYS_RNG_EXCEPTION);
+            } else {
+              curr_column = &arr_line->arr[0];
+              for (column = width; column > 0; column--, curr_column++) {
+                *pixel_elem = (int32Type) take_int(curr_column);
+                pixel_elem++;
+              } /* for */
+            } /* if */
           } /* for */
         } /* if */
       } /* if */
@@ -828,11 +833,16 @@ objectType drw_get_pixmap_from_pixels (listType arguments)
           pixel_elem = image_data;
           for (line = height; line > 0; line--, curr_line++) {
             arr_line = take_array(curr_line);
-            curr_column = &arr_line->arr[0];
-            for (column = width; column > 0; column--, curr_column++) {
-              *pixel_elem = (int32Type) take_int(curr_column);
-              pixel_elem++;
-            } /* for */
+            if (unlikely(width != arraySize(arr_line))) {
+              free(image_data);
+              return raise_exception(SYS_RNG_EXCEPTION);
+            } else {
+              curr_column = &arr_line->arr[0];
+              for (column = width; column > 0; column--, curr_column++) {
+                *pixel_elem = (int32Type) take_int(curr_column);
+                pixel_elem++;
+              } /* for */
+            } /* if */
           } /* for */
           result = drwImage(image_data, width, height, TRUE);
           free(image_data);
