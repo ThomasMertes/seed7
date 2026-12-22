@@ -127,8 +127,8 @@ static void rtl_qsort_array (rtlObjectType *begin_sort, rtlObjectType *end_sort,
         do {
           less_elem++;
           cmp = cmp_func(less_elem->value, compare_elem);
-        } while (cmp < 0 && less_elem != end_sort);
-        if (less_elem != end_sort) {
+        } while (cmp < 0 && less_elem != middle_elem);
+        if (less_elem != middle_elem) {
           memmove(&less_elem[1], less_elem, (memSizeType)
                   (middle_elem - less_elem) * sizeof(rtlObjectType));
           less_elem->value = compare_elem;
@@ -193,8 +193,8 @@ static void rtl_qsort_array_reverse (rtlObjectType *begin_sort, rtlObjectType *e
         do {
           greater_elem++;
           cmp = cmp_func(greater_elem->value, compare_elem);
-        } while (cmp > 0 && greater_elem != end_sort);
-        if (greater_elem != end_sort) {
+        } while (cmp > 0 && greater_elem != middle_elem);
+        if (greater_elem != middle_elem) {
           memmove(&greater_elem[1], greater_elem, (memSizeType)
                   (middle_elem - greater_elem) * sizeof(rtlObjectType));
           greater_elem->value = compare_elem;

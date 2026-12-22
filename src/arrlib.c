@@ -85,8 +85,8 @@ static void qsort_array (objectType begin_sort, objectType end_sort,
           isit_int2(cmp_obj);
           cmp = take_int(cmp_obj);
           FREE_OBJECT(cmp_obj);
-        } while (cmp < 0 && less_elem != end_sort);
-        if (less_elem != end_sort) {
+        } while (cmp < 0 && less_elem != middle_elem);
+        if (less_elem != middle_elem) {
           memmove(&less_elem[1], less_elem,
                   (memSizeType) (middle_elem - less_elem) * sizeof(objectRecord));
           *less_elem = compare_elem;
@@ -160,8 +160,8 @@ static void qsort_array_reverse (objectType begin_sort, objectType end_sort,
           isit_int2(cmp_obj);
           cmp = take_int(cmp_obj);
           FREE_OBJECT(cmp_obj);
-        } while (cmp > 0 && greater_elem != end_sort);
-        if (greater_elem != end_sort) {
+        } while (cmp > 0 && greater_elem != middle_elem);
+        if (greater_elem != middle_elem) {
           memmove(&greater_elem[1], greater_elem,
                   (memSizeType) (middle_elem - greater_elem) * sizeof(objectRecord));
           *greater_elem = compare_elem;
