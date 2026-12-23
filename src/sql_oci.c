@@ -1178,35 +1178,38 @@ static void showSqltNumber (memSizeType dataLen, const uint8Type *ociNumberData)
 
   /* showSqltNumber */
     printf("dataLen: " FMT_U_MEM ", \"", dataLen);
-    for (pos = 0; pos < SIZEOF_SQLT_NUM; pos++) {
-      printf("%02x", ociNumberData[pos]);
-    } /* for */
-    printf("\", ");
     if (dataLen > SIZEOF_SQLT_NUM) {
       dataLen = SIZEOF_SQLT_NUM;
     } /* if */
-    if (ociNumberData[0] >= 128) {
-      /* Positive number */
-      printf("exponent: %d", (int) ociNumberData[0] - 193);  /* Range -65 to 62 */
-      if (dataLen != 0) {
-        printf(", (%02d", (int) ociNumberData[1] - 1);
-        for (pos = 1; pos < dataLen - 1 && ociNumberData[pos + 1] - 1 != -1; pos++) {
-          printf(" %02d", (int) ociNumberData[pos + 1] - 1);
-        } /* for */
-        printf(")");
+    for (pos = 0; pos < dataLen; pos++) {
+      printf("%02x", ociNumberData[pos]);
+    } /* for */
+    printf("\"");
+    if (dataLen != 0) {
+      printf(", ");
+      if (ociNumberData[0] >= 128) {
+        /* Positive number */
+        printf("exponent: %d", (int) ociNumberData[0] - 193);  /* Range -65 to 62 */
+        if (dataLen > 1) {
+          printf(", (%02d", (int) ociNumberData[1] - 1);
+          for (pos = 1; pos < dataLen - 1 && (int) ociNumberData[pos + 1] - 1 != -1; pos++) {
+            printf(" %02d", (int) ociNumberData[pos + 1] - 1);
+          } /* for */
+          printf(")");
+        } /* if */
+        printf(", positive");
+      } else {
+        /* Negative number */
+        printf("exponent: %d", 62 - (int) ociNumberData[0]);  /* Range -65 to 62 */
+        if (dataLen > 1) {
+          printf(", (%02d", 101 - (int) ociNumberData[1]);
+          for (pos = 1; pos < dataLen - 1 && 101 - (int) ociNumberData[pos + 1] != -1; pos++) {
+            printf(" %02d", 101 - (int) ociNumberData[pos + 1]);
+          } /* for */
+          printf(")");
+        } /* if */
+        printf(", negative");
       } /* if */
-      printf(", positive");
-    } else {
-      /* Negative number */
-      printf("exponent: %d", 62 - (int) ociNumberData[0]);  /* Range -65 to 62 */
-      if (dataLen != 0) {
-        printf(", (%02d", 101 - (int) ociNumberData[1]);
-        for (pos = 1; pos < dataLen - 1 && 101 - (int) ociNumberData[pos + 1] != -1; pos++) {
-          printf(" %02d", 101 - (int) ociNumberData[pos + 1]);
-        } /* for */
-        printf(")");
-      } /* if */
-      printf(", negative");
     } /* if */
   } /* showSqltNumber */
 #endif
