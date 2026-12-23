@@ -441,7 +441,7 @@ bstriType drwGetPixelDataFromArray (const const_rtlArrayType image)
               FREE_BSTRI(result, height * width * sizeof(int32Type));
               raise_error(RANGE_ERROR);
               result = NULL;
-              line = 0; /* leave for-loop */
+              line = 1; /* leave for-loop */
             } else {
               memcpy_to_pixel(pixel_elem, (intType *) arr_line->arr, width);
               pixel_elem += width;
