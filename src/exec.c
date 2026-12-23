@@ -1124,7 +1124,7 @@ objectType exec_dynamic (listType expr_list)
         do {
           CLEAR_TEMP_DYNAMIC_FLAG(actual_element->obj);
           SET_TEMP_FLAG(actual_element->obj);
-          temp_list_end = temp_values;
+          temp_list_end = actual_element;
           actual_element = actual_element->next;
         } while (actual_element != NULL);
         free_list2(temp_values, temp_list_end);
