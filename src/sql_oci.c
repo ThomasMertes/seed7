@@ -2125,7 +2125,7 @@ static floatType getFloat (const void *buffer, memSizeType length)
       char charBuf[SIZ_STRI(127)];
     } striBuffer;
     int scale;
-    char cstriBuf[127 + 2 + NULL_TERMINATION_LEN];
+    char cstriBuf[1 + 2 + 2 * (64 + SIZEOF_SQLT_NUM) + NULL_TERMINATION_LEN];
     memSizeType precision;
     memSizeType pos = 0;
     memSizeType destPos = 0;
