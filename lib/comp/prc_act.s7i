@@ -550,6 +550,8 @@ const proc: process_prc_for (in reference: variable, in reference: startExpr,
     var integer: start_value is 0;
     var boolean: constant_end_value is FALSE;
     var integer: end_value is 0;
+    var boolean: constant_step_value is FALSE;
+    var integer: step_value is 0;
     var boolean: raises_exception is FALSE;
     var intRange: variableRange is intRange.value;
     var expr_type: statement is expr_type.value;
@@ -570,35 +572,50 @@ const proc: process_prc_for (in reference: variable, in reference: startExpr,
     end if;
     if incrStep <> NIL then
       if getConstant(incrStep, INTOBJECT, evaluatedParam) then
-        step_name := integerLiteral(getValue(evaluatedParam, integer));
+        constant_step_value := TRUE;
+        step_value := getValue(evaluatedParam, integer);
+        step_name := integerLiteral(step_value);
       else
         step_name := defineTempConstant("intType", "step_", incrStep, statement);
       end if;
+    else
+      constant_step_value := TRUE;
+      step_value := 1;
     end if;
-    if config.for_loop_variable_check and incrStep = NIL then
+    if incrStep = NIL or
+        (constant_step_value and step_value > 0) then
       if constant_end_value then
         if for_to then
-          if end_value = integer.last then
-            warning(DOES_RAISE, "RANGE_ERROR", c_expr);
+          if end_value >= integer.last - (step_value - 1) then
+            warning(INFINITE_FOR_LOOP, c_expr);
             statement.expr &:= raiseError("RANGE_ERROR");
             raises_exception := TRUE;
           end if;
         else
-          if end_value = integer.first then
-            warning(DOES_RAISE, "RANGE_ERROR", c_expr);
+          if end_value <= integer.first + (step_value - 1) then
+            warning(INFINITE_FOR_LOOP, c_expr);
             statement.expr &:= raiseError("RANGE_ERROR");
             raises_exception := TRUE;
           end if;
         end if;
-      else
+      end if;
+      if config.for_loop_variable_check then
         incr(count.rangeChecks);
         statement.expr &:= "if (rngChk(";
         statement.expr &:= end_name;
-        statement.expr &:= "==";
+        if step_value = 1 then
+          statement.expr &:= "==";
+        end if;
         if for_to then
-          statement.expr &:= integerLiteral(integer.last);
+          if step_value > 1 then
+            statement.expr &:= ">=";
+          end if;
+          statement.expr &:= integerLiteral(integer.last - (step_value - 1));
         else
-          statement.expr &:= integerLiteral(integer.first);
+          if step_value > 1 then
+            statement.expr &:= "<=";
+          end if;
+          statement.expr &:= integerLiteral(integer.first + (step_value - 1));
         end if;
         statement.expr &:= "))";
         statement.expr &:= raiseError("RANGE_ERROR");
@@ -620,7 +637,8 @@ const proc: process_prc_for (in reference: variable, in reference: startExpr,
       statement.expr &:= "; (";
       process_expr(variable, statement);
       if for_to then
-        if incrStep = NIL then
+        if incrStep = NIL or
+            (constant_step_value and step_value = 1) then
           statement.expr &:= ")++) {\n";
         else
           statement.expr &:= ")+=";
@@ -628,7 +646,8 @@ const proc: process_prc_for (in reference: variable, in reference: startExpr,
           statement.expr &:= ") {\n";
         end if;
       else
-        if incrStep = NIL then
+        if incrStep = NIL or
+            (constant_step_value and step_value = 1) then
           statement.expr &:= ")--) {\n";
         else
           statement.expr &:= ")-=";
