@@ -1156,13 +1156,23 @@ objectType prc_for_downto_step (listType arguments)
     lower_limit = take_int(arg_6(arguments));
     incr_step = take_int(arg_8(arguments));
     statement = arg_10(arguments);
-    for_variable->value.intValue = upper_limit;
-    while (take_int(for_variable) >= lower_limit && !fail_flag) {
-      evaluate(statement);
-      if (!fail_flag) {
-        for_variable->value.intValue -= incr_step;
-      } /* if */
-    } /* while */
+    if (unlikely(incr_step > 0 &&
+                 lower_limit <= INTTYPE_MIN + (incr_step - 1))) {
+      logError(printf("prc_for_downto_step(var1, " FMT_D ", " FMT_D ", "
+                      FMT_D "): Lower limit %s " FMT_D " not allowed.\n",
+                      upper_limit, lower_limit, incr_step,
+                      incr_step == 1 ? "==" : "<=",
+                      INTTYPE_MIN + (incr_step - 1)););
+      return raise_exception(SYS_RNG_EXCEPTION);
+    } else {
+      for_variable->value.intValue = upper_limit;
+      while (take_int(for_variable) >= lower_limit && !fail_flag) {
+        evaluate(statement);
+        if (!fail_flag) {
+          for_variable->value.intValue -= incr_step;
+        } /* if */
+      } /* while */
+    } /* if */
     return SYS_EMPTY_OBJECT;
   } /* prc_for_downto_step */
 
@@ -1224,13 +1234,23 @@ objectType prc_for_to_step (listType arguments)
     upper_limit = take_int(arg_6(arguments));
     incr_step = take_int(arg_8(arguments));
     statement = arg_10(arguments);
-    for_variable->value.intValue = lower_limit;
-    while (take_int(for_variable) <= upper_limit && !fail_flag) {
-      evaluate(statement);
-      if (!fail_flag) {
-        for_variable->value.intValue += incr_step;
-      } /* if */
-    } /* while */
+    if (unlikely(incr_step > 0 &&
+                 upper_limit >= INTTYPE_MAX - (incr_step - 1))) {
+      logError(printf("prc_for_to_step(var1, " FMT_D ", " FMT_D ", "
+                      FMT_D "): Upper limit %s " FMT_D " not allowed.\n",
+                      lower_limit, upper_limit, incr_step,
+                      incr_step == 1 ? "==" : ">=",
+                      INTTYPE_MAX - (incr_step - 1)););
+      return raise_exception(SYS_RNG_EXCEPTION);
+    } else {
+      for_variable->value.intValue = lower_limit;
+      while (take_int(for_variable) <= upper_limit && !fail_flag) {
+        evaluate(statement);
+        if (!fail_flag) {
+          for_variable->value.intValue += incr_step;
+        } /* if */
+      } /* while */
+    } /* if */
     return SYS_EMPTY_OBJECT;
   } /* prc_for_to_step */
 
