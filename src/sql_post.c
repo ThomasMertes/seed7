@@ -2179,7 +2179,7 @@ static void sqlBindStri (sqlStmtType sqlStatement, intType pos,
             logError(printf("sqlBindStri: Not possible to cast " FMT_U_MEM
                             " to int.\n",
                             length););
-            free(stri8);
+            free_cstri8(stri8, stri);
             err_info = RANGE_ERROR;
           } else {
             resized_stri8 = REALLOC_CSTRI(stri8, length);

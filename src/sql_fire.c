@@ -2013,7 +2013,7 @@ static void sqlBindStri (sqlStmtType sqlStatement, intType pos,
               memset(&sqlvar->sqldata[length], ' ',
                      (memSizeType) sqlvar->sqllen - length);
             } /* if */
-            free(stri8);
+            free_cstri8(stri8, stri);
           } /* if */
           break;
         case SQL_VARYING:
@@ -2033,7 +2033,7 @@ static void sqlBindStri (sqlStmtType sqlStatement, intType pos,
               memset(&sqlvar->sqldata[sizeof(uint16Type) + length], '\0',
                      (memSizeType) sqlvar->sqllen - length);
             } /* if */
-            free(stri8);
+            free_cstri8(stri8, stri);
           } /* if */
           break;
         case SQL_BLOB:
