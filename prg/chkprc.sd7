@@ -1444,12 +1444,27 @@ const func boolean: check_for_int_to_range_error is func
     var boolean: okay is TRUE;
   local
     var integer: number is 0;
+    var integer: maxInt is integer.last;
   begin
     if not raisesRangeError(
           for number range pred(integer.last) to integer.last do
             writeln(number);
           end for
-        ) or not raisesRangeError(
+        ) then
+      writeln(" ***** for integer range to integer.last does not raise RANGE_ERROR. (1)");
+      okay := FALSE;
+    end if;
+
+    if not raisesRangeError(
+          for number range pred(integer.last) to intExpr(integer.last) do
+            writeln(number);
+          end for
+        ) then
+      writeln(" ***** for integer range to integer.last does not raise RANGE_ERROR. (2)");
+      okay := FALSE;
+    end if;
+
+    if not raisesRangeError(
           for number range pred(integer.last) to integer.last step 1 do
             writeln(number);
           end for
@@ -1462,15 +1477,11 @@ const func boolean: check_for_int_to_range_error is func
             writeln(number);
           end for
         ) then
-      writeln(" ***** for integer range to integer.last does not raise RANGE_ERROR. (1)");
+      writeln(" ***** for integer range to integer.last does not raise RANGE_ERROR. (3)");
       okay := FALSE;
     end if;
 
     if not raisesRangeError(
-          for number range pred(integer.last) to intExpr(integer.last) do
-            writeln(number);
-          end for
-        ) or not raisesRangeError(
           for number range pred(integer.last) to intExpr(integer.last) step 1 do
             writeln(number);
           end for
@@ -1483,15 +1494,11 @@ const func boolean: check_for_int_to_range_error is func
             writeln(number);
           end for
         ) then
-      writeln(" ***** for integer range to integer.last does not raise RANGE_ERROR. (2)");
+      writeln(" ***** for integer range to integer.last does not raise RANGE_ERROR. (4)");
       okay := FALSE;
     end if;
 
     if not raisesRangeError(
-          for number range pred(integer.last) to integer.last do
-            writeln(number);
-          end for
-        ) or not raisesRangeError(
           for number range pred(integer.last) to integer.last step intExpr(1) do
             writeln(number);
           end for
@@ -1504,15 +1511,11 @@ const func boolean: check_for_int_to_range_error is func
             writeln(number);
           end for
         ) then
-      writeln(" ***** for integer range to integer.last does not raise RANGE_ERROR. (3)");
+      writeln(" ***** for integer range to integer.last does not raise RANGE_ERROR. (5)");
       okay := FALSE;
     end if;
 
     if not raisesRangeError(
-          for number range pred(integer.last) to intExpr(integer.last) do
-            writeln(number);
-          end for
-        ) or not raisesRangeError(
           for number range pred(integer.last) to intExpr(integer.last) step intExpr(1) do
             writeln(number);
           end for
@@ -1525,7 +1528,7 @@ const func boolean: check_for_int_to_range_error is func
             writeln(number);
           end for
         ) then
-      writeln(" ***** for integer range to integer.last does not raise RANGE_ERROR. (4)");
+      writeln(" ***** for integer range to integer.last does not raise RANGE_ERROR. (6)");
       okay := FALSE;
     end if;
   end func;
@@ -1775,7 +1778,21 @@ const func boolean: check_for_int_downto_range_error is func
           for number range succ(integer.first) downto integer.first do
             writeln(number);
           end for
-        ) or not raisesRangeError(
+        ) then
+      writeln(" ***** for integer range downto integer.first does not raise RANGE_ERROR. (1)");
+      okay := FALSE;
+    end if;
+
+    if not raisesRangeError(
+          for number range succ(integer.first) downto intExpr(integer.first) do
+            writeln(number);
+          end for
+        ) then
+      writeln(" ***** for integer range downto integer.first does not raise RANGE_ERROR. (2)");
+      okay := FALSE;
+    end if;
+
+    if not raisesRangeError(
           for number range succ(integer.first) downto integer.first step 1 do
             writeln(number);
           end for
@@ -1788,15 +1805,11 @@ const func boolean: check_for_int_downto_range_error is func
             writeln(number);
           end for
         ) then
-      writeln(" ***** for integer range downto integer.first does not raise RANGE_ERROR. (1)");
+      writeln(" ***** for integer range downto integer.first does not raise RANGE_ERROR. (3)");
       okay := FALSE;
     end if;
 
     if not raisesRangeError(
-          for number range succ(integer.first) downto intExpr(integer.first) do
-            writeln(number);
-          end for
-        ) or not raisesRangeError(
           for number range succ(integer.first) downto intExpr(integer.first) step 1 do
             writeln(number);
           end for
@@ -1809,15 +1822,11 @@ const func boolean: check_for_int_downto_range_error is func
             writeln(number);
           end for
         ) then
-      writeln(" ***** for integer range downto integer.first does not raise RANGE_ERROR. (2)");
+      writeln(" ***** for integer range downto integer.first does not raise RANGE_ERROR. (4)");
       okay := FALSE;
     end if;
 
     if not raisesRangeError(
-          for number range succ(integer.first) downto integer.first do
-            writeln(number);
-          end for
-        ) or not raisesRangeError(
           for number range succ(integer.first) downto integer.first step intExpr(1) do
             writeln(number);
           end for
@@ -1830,15 +1839,11 @@ const func boolean: check_for_int_downto_range_error is func
             writeln(number);
           end for
         ) then
-      writeln(" ***** for integer range downto integer.first does not raise RANGE_ERROR. (3)");
+      writeln(" ***** for integer range downto integer.first does not raise RANGE_ERROR. (5)");
       okay := FALSE;
     end if;
 
     if not raisesRangeError(
-          for number range succ(integer.first) downto intExpr(integer.first) do
-            writeln(number);
-          end for
-        ) or not raisesRangeError(
           for number range succ(integer.first) downto intExpr(integer.first) step intExpr(1) do
             writeln(number);
           end for
@@ -1851,7 +1856,7 @@ const func boolean: check_for_int_downto_range_error is func
             writeln(number);
           end for
         ) then
-      writeln(" ***** for integer range downto integer.first does not raise RANGE_ERROR. (4)");
+      writeln(" ***** for integer range downto integer.first does not raise RANGE_ERROR. (6)");
       okay := FALSE;
     end if;
 
