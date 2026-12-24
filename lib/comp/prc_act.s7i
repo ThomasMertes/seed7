@@ -554,6 +554,8 @@ const proc: process_prc_for (in reference: variable, in reference: startExpr,
     var integer: step_value is 0;
     var boolean: raises_exception is FALSE;
     var intRange: variableRange is intRange.value;
+    var intRange: endRange is intRange.value;
+    var intRange: stepRange is intRange.value;
     var expr_type: statement is expr_type.value;
   begin
     if getConstant(startExpr, INTOBJECT, evaluatedParam) then
@@ -599,26 +601,83 @@ const proc: process_prc_for (in reference: variable, in reference: startExpr,
           end if;
         end if;
       end if;
-      if config.for_loop_variable_check then
-        incr(count.rangeChecks);
-        statement.expr &:= "if (rngChk(";
-        statement.expr &:= end_name;
-        if step_value = 1 then
-          statement.expr &:= "==";
-        end if;
+      if config.for_loop_variable_check and not raises_exception then
+        endRange := getIntRange(endExpr);
         if for_to then
-          if step_value > 1 then
-            statement.expr &:= ">=";
+          if endRange.maxValue >= integer.last - (step_value - 1)  then
+            incr(count.rangeChecks);
+            statement.expr &:= "if (rngChk(";
+            statement.expr &:= end_name;
+            if step_value = 1 then
+              statement.expr &:= "==";
+            end if;
+            if step_value > 1 then
+              statement.expr &:= ">=";
+            end if;
+            statement.expr &:= integerLiteral(integer.last - (step_value - 1));
+            statement.expr &:= "))";
+            statement.expr &:= raiseError("RANGE_ERROR");
+          else
+            incr(count.noRangeChecks);
           end if;
-          statement.expr &:= integerLiteral(integer.last - (step_value - 1));
         else
-          if step_value > 1 then
-            statement.expr &:= "<=";
+          if endRange.minValue <= integer.first + (step_value - 1) then
+            incr(count.rangeChecks);
+            statement.expr &:= "if (rngChk(";
+            statement.expr &:= end_name;
+            if step_value = 1 then
+              statement.expr &:= "==";
+            end if;
+            if step_value > 1 then
+              statement.expr &:= "<=";
+            end if;
+            statement.expr &:= integerLiteral(integer.first + (step_value - 1));
+            statement.expr &:= "))";
+            statement.expr &:= raiseError("RANGE_ERROR");
+          else
+            incr(count.noRangeChecks);
           end if;
-          statement.expr &:= integerLiteral(integer.first + (step_value - 1));
         end if;
-        statement.expr &:= "))";
-        statement.expr &:= raiseError("RANGE_ERROR");
+      end if;
+    else
+      if config.for_loop_variable_check then
+        endRange := getIntRange(endExpr);
+        stepRange := getIntRange(incrStep);
+        if for_to then
+          if stepRange.maxValue > 0 and
+              endRange.maxValue >= integer.last - pred(stepRange.maxValue)  then
+            incr(count.rangeChecks);
+            statement.expr &:= "if (rngChk(";
+            statement.expr &:= step_name;
+            statement.expr &:= ">0 && ";
+            statement.expr &:= end_name;
+            statement.expr &:= ">=";
+            statement.expr &:= integerLiteral(integer.last);
+            statement.expr &:= "-(";
+            statement.expr &:= step_name;
+            statement.expr &:= "-1)))";
+            statement.expr &:= raiseError("RANGE_ERROR");
+          else
+            incr(count.noRangeChecks);
+          end if;
+        else
+          if stepRange.maxValue > 0 and
+              endRange.minValue <= integer.first + pred(stepRange.maxValue) then
+            incr(count.rangeChecks);
+            statement.expr &:= "if (rngChk(";
+            statement.expr &:= step_name;
+            statement.expr &:= ">0 && ";
+            statement.expr &:= end_name;
+            statement.expr &:= "<=";
+            statement.expr &:= integerLiteral(integer.first);
+            statement.expr &:= "+(";
+            statement.expr &:= step_name;
+            statement.expr &:= "-1)))";
+            statement.expr &:= raiseError("RANGE_ERROR");
+          else
+            incr(count.noRangeChecks);
+          end if;
+        end if;
       end if;
     end if;
     if not raises_exception then
