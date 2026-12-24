@@ -99,6 +99,29 @@ const func type: typeExpr (in type: aValue) is
   return aValue;
 
 
+const proc: DECLARE_RAISES_RANGE_ERROR (in type: aType) is func
+  begin
+
+    const func boolean: raisesRangeError (in func aType: expression) is func
+      result
+        var boolean: raisesRangeError is FALSE;
+      local
+        var aType: exprResult is aType.value;
+      begin
+        block
+          exprResult := expression;
+        exception
+          catch RANGE_ERROR:
+            raisesRangeError := TRUE;
+        end block;
+      end func;
+
+  end func;
+
+
+DECLARE_RAISES_RANGE_ERROR(void);
+
+
 const proc: check_assert is func
   local
     var boolean: okay is TRUE;
@@ -1416,6 +1439,98 @@ const proc: check_repeat is func
   end func;
 
 
+const func boolean: check_for_int_to_range_error is func
+  result
+    var boolean: okay is TRUE;
+  local
+    var integer: number is 0;
+  begin
+    if not raisesRangeError(
+          for number range pred(integer.last) to integer.last do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range pred(integer.last) to integer.last step 1 do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range integer.last - 2 to pred(integer.last) step 2 do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range integer.last - 2 to integer.last step 2 do
+            writeln(number);
+          end for
+        ) then
+      writeln(" ***** for integer range to integer.last does not raise RANGE_ERROR. (1)");
+      okay := FALSE;
+    end if;
+
+    if not raisesRangeError(
+          for number range pred(integer.last) to intExpr(integer.last) do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range pred(integer.last) to intExpr(integer.last) step 1 do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range integer.last - 2 to intExpr(pred(integer.last)) step 2 do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range integer.last - 2 to intExpr(integer.last) step 2 do
+            writeln(number);
+          end for
+        ) then
+      writeln(" ***** for integer range to integer.last does not raise RANGE_ERROR. (2)");
+      okay := FALSE;
+    end if;
+
+    if not raisesRangeError(
+          for number range pred(integer.last) to integer.last do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range pred(integer.last) to integer.last step intExpr(1) do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range integer.last - 2 to pred(integer.last) step intExpr(2) do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range integer.last - 2 to integer.last step intExpr(2) do
+            writeln(number);
+          end for
+        ) then
+      writeln(" ***** for integer range to integer.last does not raise RANGE_ERROR. (3)");
+      okay := FALSE;
+    end if;
+
+    if not raisesRangeError(
+          for number range pred(integer.last) to intExpr(integer.last) do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range pred(integer.last) to intExpr(integer.last) step intExpr(1) do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range integer.last - 2 to intExpr(pred(integer.last)) step intExpr(2) do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range integer.last - 2 to intExpr(integer.last) step intExpr(2) do
+            writeln(number);
+          end for
+        ) then
+      writeln(" ***** for integer range to integer.last does not raise RANGE_ERROR. (4)");
+      okay := FALSE;
+    end if;
+  end func;
+
+
 const proc: check_for_int_to is func
   local
     var boolean: okay is TRUE;
@@ -1637,12 +1752,109 @@ const proc: check_for_int_to is func
       okay := FALSE;
     end if;
 
+    if not check_for_int_to_range_error then
+      okay := FALSE;
+    end if;
+
     if okay then
       writeln("For to statements work correctly.");
     else
       writeln(" ***** For to statements do not work correctly.");
       writeln;
     end if;
+  end func;
+
+
+const func boolean: check_for_int_downto_range_error is func
+  result
+    var boolean: okay is TRUE;
+  local
+    var integer: number is 0;
+  begin
+    if not raisesRangeError(
+          for number range succ(integer.first) downto integer.first do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range succ(integer.first) downto integer.first step 1 do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range integer.first + 2 downto succ(integer.first) step 2 do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range integer.first + 2 downto integer.first step 2 do
+            writeln(number);
+          end for
+        ) then
+      writeln(" ***** for integer range downto integer.first does not raise RANGE_ERROR. (1)");
+      okay := FALSE;
+    end if;
+
+    if not raisesRangeError(
+          for number range succ(integer.first) downto intExpr(integer.first) do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range succ(integer.first) downto intExpr(integer.first) step 1 do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range integer.first + 2 downto intExpr(succ(integer.first)) step 2 do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range integer.first + 2 downto intExpr(integer.first) step 2 do
+            writeln(number);
+          end for
+        ) then
+      writeln(" ***** for integer range downto integer.first does not raise RANGE_ERROR. (2)");
+      okay := FALSE;
+    end if;
+
+    if not raisesRangeError(
+          for number range succ(integer.first) downto integer.first do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range succ(integer.first) downto integer.first step intExpr(1) do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range integer.first + 2 downto succ(integer.first) step intExpr(2) do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range integer.first + 2 downto integer.first step intExpr(2) do
+            writeln(number);
+          end for
+        ) then
+      writeln(" ***** for integer range downto integer.first does not raise RANGE_ERROR. (3)");
+      okay := FALSE;
+    end if;
+
+    if not raisesRangeError(
+          for number range succ(integer.first) downto intExpr(integer.first) do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range succ(integer.first) downto intExpr(integer.first) step intExpr(1) do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range integer.first + 2 downto intExpr(succ(integer.first)) step intExpr(2) do
+            writeln(number);
+          end for
+        ) or not raisesRangeError(
+          for number range integer.first + 2 downto intExpr(integer.first) step intExpr(2) do
+            writeln(number);
+          end for
+        ) then
+      writeln(" ***** for integer range downto integer.first does not raise RANGE_ERROR. (4)");
+      okay := FALSE;
+    end if;
+
   end func;
 
 
@@ -1864,6 +2076,10 @@ const proc: check_for_int_downto is func
     end for;
     if counter <> 15 then
       writeln(" ***** for integer range 16 downto 1 ...  does not work correctly.");
+      okay := FALSE;
+    end if;
+
+    if not check_for_int_downto_range_error then
       okay := FALSE;
     end if;
 
