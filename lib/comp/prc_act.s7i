@@ -604,7 +604,8 @@ const proc: process_prc_for (in reference: variable, in reference: startExpr,
       if config.for_loop_variable_check and not raises_exception then
         endRange := getIntRange(endExpr);
         if for_to then
-          if endRange.maxValue >= integer.last - (step_value - 1)  then
+          if endRange.maxValue >= integer.last - (step_value - 1) or
+              endRange.mayRaiseException then
             incr(count.rangeChecks);
             statement.expr &:= "if (rngChk(";
             statement.expr &:= end_name;
@@ -621,7 +622,8 @@ const proc: process_prc_for (in reference: variable, in reference: startExpr,
             incr(count.noRangeChecks);
           end if;
         else
-          if endRange.minValue <= integer.first + (step_value - 1) then
+          if endRange.minValue <= integer.first + (step_value - 1) or
+              endRange.mayRaiseException then
             incr(count.rangeChecks);
             statement.expr &:= "if (rngChk(";
             statement.expr &:= end_name;
@@ -645,7 +647,8 @@ const proc: process_prc_for (in reference: variable, in reference: startExpr,
         stepRange := getIntRange(incrStep);
         if for_to then
           if stepRange.maxValue > 0 and
-              endRange.maxValue >= integer.last - pred(stepRange.maxValue)  then
+              (endRange.maxValue >= integer.last - pred(stepRange.maxValue) or
+               endRange.mayRaiseException) then
             incr(count.rangeChecks);
             statement.expr &:= "if (rngChk(";
             statement.expr &:= step_name;
@@ -662,7 +665,8 @@ const proc: process_prc_for (in reference: variable, in reference: startExpr,
           end if;
         else
           if stepRange.maxValue > 0 and
-              endRange.minValue <= integer.first + pred(stepRange.maxValue) then
+              (endRange.minValue <= integer.first + pred(stepRange.maxValue)  or
+               endRange.mayRaiseException) then
             incr(count.rangeChecks);
             statement.expr &:= "if (rngChk(";
             statement.expr &:= step_name;

@@ -8455,6 +8455,7 @@ const proc: pass_1 (in string: source, inout program: prog,
           when {'o'}: config.integer_overflow_check := FALSE;
           when {'r'}: config.function_range_check := FALSE;
                       config.conversion_range_check := FALSE;
+                      config.for_loop_variable_check := FALSE;
           otherwise:
             writeln("*** Unsupported option: -s" <& optionChar);
             okay := FALSE;
