@@ -1005,6 +1005,7 @@ void setIncl (setType *const set_to, const intType number)
     intType position;
     memSizeType old_size;
     memSizeType new_size;
+    setType resized_set;
     setType old_set;
     memSizeType bitset_index;
     unsigned int bit_index;
@@ -1022,15 +1023,30 @@ void setIncl (setType *const set_to, const intType number)
         return;
       } else {
         new_size = bitsetSize2(set_dest->min_position, position);
-        set_dest = REALLOC_SET(set_dest, old_size, new_size);
-        if (unlikely(set_dest == NULL)) {
-          raise_error(MEMORY_ERROR);
-          return;
+        resized_set = REALLOC_SET(set_dest, old_size, new_size);
+        if (unlikely(resized_set == NULL)) {
+          old_set = set_dest;
+          if (old_set->min_position != old_set->max_position ||
+              old_set->bitset[0] != 0 ||
+              !ALLOC_SET(set_dest, 1)) {
+            raise_error(MEMORY_ERROR);
+            return;
+          } else {
+            /* old_set is an empty set */
+            /* The new set will only contain number. */
+            *set_to = set_dest;
+            set_dest->min_position = position;
+            set_dest->max_position = position;
+            set_dest->bitset[0] = 0;
+            FREE_SET(old_set, old_size);
+          } /* if */
         } else {
           COUNT3_SET(old_size, new_size);
+          set_dest = resized_set;
           *set_to = set_dest;
           set_dest->max_position = position;
-          memset(&set_dest->bitset[old_size], 0, (new_size - old_size) * sizeof(bitSetType));
+          memset(&set_dest->bitset[old_size], 0,
+                 (new_size - old_size) * sizeof(bitSetType));
         } /* if */
       } /* if */
     } else if (position < set_dest->min_position) {
@@ -1042,8 +1058,20 @@ void setIncl (setType *const set_to, const intType number)
         new_size = bitsetSize2(position, set_dest->max_position);
         old_set = set_dest;
         if (unlikely(!ALLOC_SET(set_dest, new_size))) {
-          raise_error(MEMORY_ERROR);
-          return;
+          if (old_set->min_position != old_set->max_position ||
+              old_set->bitset[0] != 0 ||
+              !ALLOC_SET(set_dest, 1)) {
+            raise_error(MEMORY_ERROR);
+            return;
+          } else {
+            /* old_set is an empty set */
+            /* The new set will only contain number. */
+            *set_to = set_dest;
+            set_dest->min_position = position;
+            set_dest->max_position = position;
+            set_dest->bitset[0] = 0;
+            FREE_SET(old_set, old_size);
+          } /* if */
         } else {
           *set_to = set_dest;
           set_dest->min_position = position;

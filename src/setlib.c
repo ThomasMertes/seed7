@@ -752,7 +752,7 @@ objectType set_incl (listType arguments)
     } /* if */
     bitset_index = bitsetIndex(set_dest, position);
     bit_index = ((unsigned int) number) & bitset_mask;
-    set_dest->bitset[bitset_index] |= (((bitSetType) 1) << bit_index);
+    set_dest->bitset[bitset_index] |= (bitSetType) 1 << bit_index;
     logFunction(printf("set_incl(");
                 trace1(set_to);
                 printf(", " FMT_D ") -->\n", number););
