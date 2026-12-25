@@ -751,10 +751,19 @@ boolType setEq (const const_setType set1, const const_setType set2)
     } else {
       if (set1->min_position < set2->min_position) {
         if (set1->max_position < set2->min_position) {
-          size = 0;
           index_beyond = bitsetSize(set1);
-          bitset1 = NULL;
-          bitset2 = NULL;
+          for (bitset_index = 0; bitset_index < index_beyond; bitset_index++) {
+            if (set1->bitset[bitset_index] != 0) {
+              return FALSE;
+            } /* if */
+          } /* for */
+          index_beyond = bitsetSize(set2);
+          for (bitset_index = 0; bitset_index < index_beyond; bitset_index++) {
+            if (set2->bitset[bitset_index] != 0) {
+              return FALSE;
+            } /* if */
+          } /* for */
+          return TRUE;
         } else {
           if (set1->max_position <= set2->max_position) {
             size = bitsetIndex(set2, set1->max_position + 1);
@@ -764,18 +773,27 @@ boolType setEq (const const_setType set1, const const_setType set2)
           index_beyond = bitsetIndex(set1, set2->min_position);
           bitset1 = &set1->bitset[index_beyond];
           bitset2 = set2->bitset;
+          for (bitset_index = 0; bitset_index < index_beyond; bitset_index++) {
+            if (set1->bitset[bitset_index] != 0) {
+              return FALSE;
+            } /* if */
+          } /* for */
         } /* if */
-        for (bitset_index = 0; bitset_index < index_beyond; bitset_index++) {
-          if (set1->bitset[bitset_index] != 0) {
-            return FALSE;
-          } /* if */
-        } /* for */
       } else {
         if (set1->min_position > set2->max_position) {
-          size = 0;
+          index_beyond = bitsetSize(set1);
+          for (bitset_index = 0; bitset_index < index_beyond; bitset_index++) {
+            if (set1->bitset[bitset_index] != 0) {
+              return FALSE;
+            } /* if */
+          } /* for */
           index_beyond = bitsetSize(set2);
-          bitset1 = NULL;
-          bitset2 = NULL;
+          for (bitset_index = 0; bitset_index < index_beyond; bitset_index++) {
+            if (set2->bitset[bitset_index] != 0) {
+              return FALSE;
+            } /* if */
+          } /* for */
+          return TRUE;
         } else {
           if (set1->max_position >= set2->max_position) {
             size = bitsetIndex(set1, set2->max_position + 1);
@@ -785,19 +803,15 @@ boolType setEq (const const_setType set1, const const_setType set2)
           index_beyond = bitsetIndex(set2, set1->min_position);
           bitset1 = set1->bitset;
           bitset2 = &set2->bitset[index_beyond];
+          for (bitset_index = 0; bitset_index < index_beyond; bitset_index++) {
+            if (set2->bitset[bitset_index] != 0) {
+              return FALSE;
+            } /* if */
+          } /* for */
         } /* if */
-        for (bitset_index = 0; bitset_index < index_beyond; bitset_index++) {
-          if (set2->bitset[bitset_index] != 0) {
-            return FALSE;
-          } /* if */
-        } /* for */
       } /* if */
       if (set1->max_position > set2->max_position) {
-        if (set1->min_position > set2->max_position) {
-          bitset_index = 0;
-        } else {
-          bitset_index = bitsetIndex(set1, set2->max_position + 1);
-        } /* if */
+        bitset_index = bitsetIndex(set1, set2->max_position + 1);
         index_beyond = bitsetSize(set1);
         for (; bitset_index < index_beyond; bitset_index++) {
           if (set1->bitset[bitset_index] != 0) {
@@ -805,11 +819,7 @@ boolType setEq (const const_setType set1, const const_setType set2)
           } /* if */
         } /* for */
       } else {
-        if (set1->max_position < set2->min_position) {
-          bitset_index = 0;
-        } else {
-          bitset_index = bitsetIndex(set2, set1->max_position + 1);
-        } /* if */
+        bitset_index = bitsetIndex(set2, set1->max_position + 1);
         index_beyond = bitsetSize(set2);
         for (; bitset_index < index_beyond; bitset_index++) {
           if (set2->bitset[bitset_index] != 0) {
@@ -817,8 +827,6 @@ boolType setEq (const const_setType set1, const const_setType set2)
           } /* if */
         } /* for */
       } /* if */
-      /* 'bitset1' and 'bitset2' might be NULL. In this case 'size' is 0. */
-      /* According to the specification memcmp() returns 0 if size is 0. */
       return memcmp(bitset1, bitset2, size * sizeof(bitSetType)) == 0;
     } /* if */
   } /* setEq */
