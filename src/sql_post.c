@@ -2480,13 +2480,40 @@ static bigIntType sqlColumnBigInt (sqlStmtType sqlStatement, intType column)
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
             case INT2OID:
-              columnValue = bigFromInt32((int16Type) ntohs(*(const uint16Type *) buffer));
+              if (unlikely(length < 2)) {
+                dbInconsistent("sqlColumnBigInt", "PQgetlength");
+                logError(printf("sqlColumnBigInt: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 2.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+                columnValue = NULL;
+              } else {
+                columnValue = bigFromInt32((int16Type) ntohs(*(const uint16Type *) buffer));
+              } /* if */
               break;
             case INT4OID:
-              columnValue = bigFromInt32((int32Type) ntohl(*(const uint32Type *) buffer));
+              if (unlikely(length < 4)) {
+                dbInconsistent("sqlColumnBigInt", "PQgetlength");
+                logError(printf("sqlColumnBigInt: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 4.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+                columnValue = NULL;
+              } else {
+                columnValue = bigFromInt32((int32Type) ntohl(*(const uint32Type *) buffer));
+              } /* if */
               break;
             case INT8OID:
-              columnValue = bigFromInt64((int64Type) ntohll(*(const uint64Type *) buffer));
+              if (unlikely(length < 8)) {
+                dbInconsistent("sqlColumnBigInt", "PQgetlength");
+                logError(printf("sqlColumnBigInt: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 8.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+                columnValue = NULL;
+              } else {
+                columnValue = bigFromInt64((int64Type) ntohll(*(const uint64Type *) buffer));
+              } /* if */
               break;
             case NUMERICOID:
               columnValue = getNumericAsBigInt((const_ustriType) buffer, length);
@@ -2559,28 +2586,76 @@ static void sqlColumnBigRat (sqlStmtType sqlStatement, intType column,
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
             case INT2OID:
-              *numerator = bigFromInt32((int16Type) ntohs(*(const uint16Type *) buffer));
-              *denominator = bigFromInt32(1);
+              if (unlikely(length < 2)) {
+                dbInconsistent("sqlColumnBigRat", "PQgetlength");
+                logError(printf("sqlColumnBigRat: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 2.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+              } else {
+                *numerator = bigFromInt32((int16Type) ntohs(*(const uint16Type *) buffer));
+                *denominator = bigFromInt32(1);
+              } /* if */
               break;
             case INT4OID:
-              *numerator = bigFromInt32((int32Type) ntohl(*(const uint32Type *) buffer));
-              *denominator = bigFromInt32(1);
+              if (unlikely(length < 4)) {
+                dbInconsistent("sqlColumnBigRat", "PQgetlength");
+                logError(printf("sqlColumnBigRat: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 4.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+              } else {
+                *numerator = bigFromInt32((int32Type) ntohl(*(const uint32Type *) buffer));
+                *denominator = bigFromInt32(1);
+              } /* if */
               break;
             case INT8OID:
-              *numerator = bigFromInt64((int64Type) ntohll(*(const uint64Type *) buffer));
-              *denominator = bigFromInt32(1);
+              if (unlikely(length < 8)) {
+                dbInconsistent("sqlColumnBigRat", "PQgetlength");
+                logError(printf("sqlColumnBigRat: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 8.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+              } else {
+                *numerator = bigFromInt64((int64Type) ntohll(*(const uint64Type *) buffer));
+                *denominator = bigFromInt32(1);
+              } /* if */
               break;
             case CASHOID:
-              *numerator = bigFromInt64((int64Type) ntohll(*(const uint64Type *) buffer));
-              *denominator = bigFromInt64(preparedStmt->db->moneyDenominator);
+              if (unlikely(length < 8)) {
+                dbInconsistent("sqlColumnBigRat", "PQgetlength");
+                logError(printf("sqlColumnBigRat: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 8.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+              } else {
+                *numerator = bigFromInt64((int64Type) ntohll(*(const uint64Type *) buffer));
+                *denominator = bigFromInt64(preparedStmt->db->moneyDenominator);
+              } /* if */
               break;
             case FLOAT4OID:
-              *numerator = roundDoubleToBigRat(ntohf(*(const float *) buffer),
-                                               FALSE, denominator);
+              if (unlikely(length < 4)) {
+                dbInconsistent("sqlColumnBigRat", "PQgetlength");
+                logError(printf("sqlColumnBigRat: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 4.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+              } else {
+                *numerator = roundDoubleToBigRat(ntohf(*(const float *) buffer),
+                                                 FALSE, denominator);
+              } /* if */
               break;
             case FLOAT8OID:
-              *numerator = roundDoubleToBigRat(ntohd(*(const double *) buffer),
-                                               TRUE, denominator);
+              if (unlikely(length < 8)) {
+                dbInconsistent("sqlColumnBigRat", "PQgetlength");
+                logError(printf("sqlColumnBigRat: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 8.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+              } else {
+                *numerator = roundDoubleToBigRat(ntohd(*(const double *) buffer),
+                                                 TRUE, denominator);
+              } /* if */
               break;
             case NUMERICOID:
               *numerator = getNumericAsBigRat((const_ustriType) buffer, length, denominator);
@@ -2659,13 +2734,40 @@ static boolType sqlColumnBool (sqlStmtType sqlStatement, intType column)
               columnValue = buffer[0];
               break;
             case INT2OID:
-              columnValue = (int16Type) ntohs(*(const uint16Type *) buffer);
+              if (unlikely(length < 2)) {
+                dbInconsistent("sqlColumnBool", "PQgetlength");
+                logError(printf("sqlColumnBool: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 2.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+                columnValue = 0;
+              } else {
+                columnValue = (int16Type) ntohs(*(const uint16Type *) buffer);
+              } /* if */
               break;
             case INT4OID:
-              columnValue = (int32Type) ntohl(*(const uint32Type *) buffer);
+              if (unlikely(length < 4)) {
+                dbInconsistent("sqlColumnBool", "PQgetlength");
+                logError(printf("sqlColumnBool: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 4.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+                columnValue = 0;
+              } else {
+                columnValue = (int32Type) ntohl(*(const uint32Type *) buffer);
+              } /* if */
               break;
             case INT8OID:
-              columnValue = (int64Type) ntohll(*(const uint64Type *) buffer);
+              if (unlikely(length < 8)) {
+                dbInconsistent("sqlColumnBool", "PQgetlength");
+                logError(printf("sqlColumnBool: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 8.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+                columnValue = 0;
+              } else {
+                columnValue = (int64Type) ntohll(*(const uint64Type *) buffer);
+              } /* if */
               break;
             case CHAROID:
             case BPCHAROID:
@@ -2841,6 +2943,7 @@ static void sqlColumnDuration (sqlStmtType sqlStatement, intType column,
     preparedStmtType preparedStmt;
     int isNull;
     const_cstriType buffer;
+    int length;
     Oid buffer_type;
     double doubleDuration;
     int64Type microsecDuration;
@@ -2888,56 +2991,67 @@ static void sqlColumnDuration (sqlStmtType sqlStatement, intType column,
                           column););
           raise_error(DATABASE_ERROR);
         } else {
+          length = PQgetlength(preparedStmt->execute_result,
+                               preparedStmt->fetch_index,
+                               (int) column - 1);
           buffer_type = PQftype(preparedStmt->execute_result, (int) column - 1);
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
             case INTERVALOID:
-              /* The interval is either an int64Type representing       */
-              /* microseconds, or a double representing seconds.        */
-              /* PQparameterStatus(connection, "integer_datetimes") is  */
-              /* used to determine if an int64Type or a double is used. */
-              if (preparedStmt->integerDatetimes) {
-                microsecDuration = (int64Type) ntohll(*(const uint64Type *) buffer);
+              if (unlikely(length < 16)) {
+                dbInconsistent("sqlColumnDuration", "PQgetlength");
+                logError(printf("sqlColumnDuration: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 16.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
               } else {
-                doubleDuration = ntohd(*(const double *) buffer);
-                microsecDuration = (int64Type)
-                    (1000000.0 * doubleDuration +
-                     (doubleDuration >= 0.0 ? 0.5 : -0.5));
-              } /* if */
-              dayDuration = (int32Type) ntohl(*(const uint32Type *) &buffer[8]);
-              monthDuration = (int32Type) ntohl(*(const uint32Type *) &buffer[12]);
-              /* printf("microsecDuration: " FMT_D64 "\n", microsecDuration);
-                 printf("dayDuration: " FMT_D32 "\n", dayDuration);
-                 printf("monthDuration: " FMT_D32 "\n", monthDuration); */
-              if (microsecDuration < 0) {
-                microsecDuration = -microsecDuration;
-                *micro_second = -(microsecDuration % 1000000);
-                microsecDuration /= 1000000;
-                *second = -(microsecDuration % 60);
-                microsecDuration /= 60;
-                *minute = -(microsecDuration % 60);
-                microsecDuration /= 60;
-                *hour = -(microsecDuration % 24);
-                microsecDuration /= 24;
-                microsecDuration = -microsecDuration;
-              } else {
-                *micro_second = microsecDuration % 1000000;
-                microsecDuration /= 1000000;
-                *second = microsecDuration % 60;
-                microsecDuration /= 60;
-                *minute = microsecDuration % 60;
-                microsecDuration /= 60;
-                *hour = microsecDuration % 24;
-                microsecDuration /= 24;
-              } /* if */
-              *day = microsecDuration + dayDuration;
-              if (monthDuration < 0) {
-                monthDuration = -monthDuration;
-                *month = -(monthDuration % 12);
-                *year = -(monthDuration / 12);
-              } else {
-                *month = monthDuration % 12;
-                *year = monthDuration / 12;
+                /* The interval is either an int64Type representing       */
+                /* microseconds, or a double representing seconds.        */
+                /* PQparameterStatus(connection, "integer_datetimes") is  */
+                /* used to determine if an int64Type or a double is used. */
+                if (preparedStmt->integerDatetimes) {
+                  microsecDuration = (int64Type) ntohll(*(const uint64Type *) buffer);
+                } else {
+                  doubleDuration = ntohd(*(const double *) buffer);
+                  microsecDuration = (int64Type)
+                      (1000000.0 * doubleDuration +
+                       (doubleDuration >= 0.0 ? 0.5 : -0.5));
+                } /* if */
+                dayDuration = (int32Type) ntohl(*(const uint32Type *) &buffer[8]);
+                monthDuration = (int32Type) ntohl(*(const uint32Type *) &buffer[12]);
+                /* printf("microsecDuration: " FMT_D64 "\n", microsecDuration);
+                   printf("dayDuration: " FMT_D32 "\n", dayDuration);
+                   printf("monthDuration: " FMT_D32 "\n", monthDuration); */
+                if (microsecDuration < 0) {
+                  microsecDuration = -microsecDuration;
+                  *micro_second = -(microsecDuration % 1000000);
+                  microsecDuration /= 1000000;
+                  *second = -(microsecDuration % 60);
+                  microsecDuration /= 60;
+                  *minute = -(microsecDuration % 60);
+                  microsecDuration /= 60;
+                  *hour = -(microsecDuration % 24);
+                  microsecDuration /= 24;
+                  microsecDuration = -microsecDuration;
+                } else {
+                  *micro_second = microsecDuration % 1000000;
+                  microsecDuration /= 1000000;
+                  *second = microsecDuration % 60;
+                  microsecDuration /= 60;
+                  *minute = microsecDuration % 60;
+                  microsecDuration /= 60;
+                  *hour = microsecDuration % 24;
+                  microsecDuration /= 24;
+                } /* if */
+                *day = microsecDuration + dayDuration;
+                if (monthDuration < 0) {
+                  monthDuration = -monthDuration;
+                  *month = -(monthDuration % 12);
+                  *year = -(monthDuration / 12);
+                } else {
+                  *month = monthDuration % 12;
+                  *year = monthDuration / 12;
+                } /* if */
               } /* if */
               break;
             default:
@@ -3015,23 +3129,77 @@ static floatType sqlColumnFloat (sqlStmtType sqlStatement, intType column)
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
             case INT2OID:
-              columnValue = (floatType) (int16Type) ntohs(*(const uint16Type *) buffer);
+              if (unlikely(length < 2)) {
+                dbInconsistent("sqlColumnFloat", "PQgetlength");
+                logError(printf("sqlColumnFloat: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 2.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+                columnValue = 0.0;
+              } else {
+                columnValue = (floatType) (int16Type) ntohs(*(const uint16Type *) buffer);
+              } /* if */
               break;
             case INT4OID:
-              columnValue = (floatType) (int32Type) ntohl(*(const uint32Type *) buffer);
+              if (unlikely(length < 4)) {
+                dbInconsistent("sqlColumnFloat", "PQgetlength");
+                logError(printf("sqlColumnFloat: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 4.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+                columnValue = 0.0;
+              } else {
+                columnValue = (floatType) (int32Type) ntohl(*(const uint32Type *) buffer);
+              } /* if */
               break;
             case INT8OID:
-              columnValue = (floatType) (int64Type) ntohll(*(const uint64Type *) buffer);
+              if (unlikely(length < 8)) {
+                dbInconsistent("sqlColumnFloat", "PQgetlength");
+                logError(printf("sqlColumnFloat: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 8.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+                columnValue = 0.0;
+              } else {
+                columnValue = (floatType) (int64Type) ntohll(*(const uint64Type *) buffer);
+              } /* if */
               break;
             case CASHOID:
-              columnValue = ((floatType) (int64Type) ntohll(*(const uint64Type *) buffer)) /
-                            (floatType) preparedStmt->db->moneyDenominator;
+              if (unlikely(length < 8)) {
+                dbInconsistent("sqlColumnFloat", "PQgetlength");
+                logError(printf("sqlColumnFloat: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 8.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+                columnValue = 0.0;
+              } else {
+                columnValue = ((floatType) (int64Type) ntohll(*(const uint64Type *) buffer)) /
+                              (floatType) preparedStmt->db->moneyDenominator;
+              } /* if */
               break;
             case FLOAT4OID:
-              columnValue = ntohf(*(const float *) buffer);
+              if (unlikely(length < 4)) {
+                dbInconsistent("sqlColumnFloat", "PQgetlength");
+                logError(printf("sqlColumnFloat: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 4.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+                columnValue = 0.0;
+              } else {
+                columnValue = ntohf(*(const float *) buffer);
+              } /* if */
               break;
             case FLOAT8OID:
-              columnValue = ntohd(*(const double *) buffer);
+              if (unlikely(length < 8)) {
+                dbInconsistent("sqlColumnFloat", "PQgetlength");
+                logError(printf("sqlColumnFloat: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 8.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+                columnValue = 0.0;
+              } else {
+                columnValue = ntohd(*(const double *) buffer);
+              } /* if */
               break;
             case NUMERICOID:
               columnValue = getNumericAsFloat((const_ustriType) buffer, length);
@@ -3107,19 +3275,55 @@ static intType sqlColumnInt (sqlStmtType sqlStatement, intType column)
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
             case INT2OID:
-              columnValue = (int16Type) ntohs(*(const uint16Type *) buffer);
+              if (unlikely(length < 2)) {
+                dbInconsistent("sqlColumnInt", "PQgetlength");
+                logError(printf("sqlColumnInt: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 2.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+                columnValue = 0;
+              } else {
+                columnValue = (int16Type) ntohs(*(const uint16Type *) buffer);
+              } /* if */
               break;
             case INT4OID:
-              columnValue = (int32Type) ntohl(*(const uint32Type *) buffer);
+              if (unlikely(length < 4)) {
+                dbInconsistent("sqlColumnInt", "PQgetlength");
+                logError(printf("sqlColumnInt: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 4.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+                columnValue = 0;
+              } else {
+                columnValue = (int32Type) ntohl(*(const uint32Type *) buffer);
+              } /* if */
               break;
             case INT8OID:
-              columnValue = (int64Type) ntohll(*(const uint64Type *) buffer);
+              if (unlikely(length < 8)) {
+                dbInconsistent("sqlColumnInt", "PQgetlength");
+                logError(printf("sqlColumnInt: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 8.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+                columnValue = 0;
+              } else {
+                columnValue = (int64Type) ntohll(*(const uint64Type *) buffer);
+              } /* if */
               break;
             case NUMERICOID:
               columnValue = getNumericAsInt((const_ustriType) buffer, length);
               break;
             case OIDOID:
-              columnValue = ntohl(*(const uint32Type *) buffer);
+              if (unlikely(length < 4)) {
+                dbInconsistent("sqlColumnInt", "PQgetlength");
+                logError(printf("sqlColumnInt: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 4.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+                columnValue = 0;
+              } else {
+                columnValue = ntohl(*(const uint32Type *) buffer);
+              } /* if */
               break;
             default:
               logError(printf("sqlColumnInt: Column " FMT_D " has the unknown type %s.\n",
@@ -3269,6 +3473,7 @@ static void sqlColumnTime (sqlStmtType sqlStatement, intType column,
     preparedStmtType preparedStmt;
     int isNull;
     const_cstriType buffer;
+    int length;
     Oid buffer_type;
     double doubleTimestamp;
     timeStampType timestamp;
@@ -3317,111 +3522,154 @@ static void sqlColumnTime (sqlStmtType sqlStatement, intType column,
                           column););
           raise_error(DATABASE_ERROR);
         } else {
+          length = PQgetlength(preparedStmt->execute_result,
+                               preparedStmt->fetch_index,
+                               (int) column - 1);
           buffer_type = PQftype(preparedStmt->execute_result, (int) column - 1);
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
             case DATEOID:
-              timestamp = (timeStampType) (int32Type) ntohl(*(const uint32Type *) buffer);
-              /* printf("DATEOID timestamp: " FMT_D64 "\n", timestamp); */
-              timestamp = timestamp * 24 * 60 * 60 + SECONDS_FROM_1970_TO_2000;
-              timUtcFromTimestamp(timestamp, year, month, day,
-                                  hour, minute, second);
-              *micro_second = 0;
-              timSetLocalTZ(*year, *month, *day, *hour, *minute, *second,
-                            time_zone, is_dst);
+              if (unlikely(length < 4)) {
+                dbInconsistent("sqlColumnTime", "PQgetlength");
+                logError(printf("sqlColumnTime: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 4.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+              } else {
+                timestamp = (timeStampType) (int32Type) ntohl(*(const uint32Type *) buffer);
+                /* printf("DATEOID timestamp: " FMT_D64 "\n", timestamp); */
+                timestamp = timestamp * 24 * 60 * 60 + SECONDS_FROM_1970_TO_2000;
+                timUtcFromTimestamp(timestamp, year, month, day,
+                                    hour, minute, second);
+                *micro_second = 0;
+                timSetLocalTZ(*year, *month, *day, *hour, *minute, *second,
+                              time_zone, is_dst);
+              } /* if */
               break;
             case TIMEOID:
-              /* The time is either an int64Type representing           */
-              /* microseconds away from 2000-01-01 00:00:00 UTC, or a   */
-              /* double representing seconds away from the same origin. */
-              /* PQparameterStatus(connection, "integer_datetimes") is  */
-              /* used to determine if an int64Type or a double is used. */
-              if (preparedStmt->integerDatetimes) {
-                timestamp = (timeStampType) ntohll(*(const uint64Type *) buffer);
+              if (unlikely(length < 8)) {
+                dbInconsistent("sqlColumnTime", "PQgetlength");
+                logError(printf("sqlColumnTime: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 8.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
               } else {
-                doubleTimestamp = ntohd(*(const double *) buffer);
-                timestamp = (timeStampType)
-                    (1000000.0 * doubleTimestamp +
-                     (doubleTimestamp >= 0.0 ? 0.5 : -0.5));
+                /* The time is either an int64Type representing           */
+                /* microseconds away from 2000-01-01 00:00:00 UTC, or a   */
+                /* double representing seconds away from the same origin. */
+                /* PQparameterStatus(connection, "integer_datetimes") is  */
+                /* used to determine if an int64Type or a double is used. */
+                if (preparedStmt->integerDatetimes) {
+                  timestamp = (timeStampType) ntohll(*(const uint64Type *) buffer);
+                } else {
+                  doubleTimestamp = ntohd(*(const double *) buffer);
+                  timestamp = (timeStampType)
+                      (1000000.0 * doubleTimestamp +
+                       (doubleTimestamp >= 0.0 ? 0.5 : -0.5));
+                } /* if */
+                /* printf("TIMEOID timestamp: " FMT_D64 "\n", timestamp); */
+                timestamp = getTimestamp1970(timestamp, micro_second);
+                timUtcFromTimestamp(timestamp, year, month, day,
+                                    hour, minute, second);
+                timSetLocalTZ(*year, *month, *day, *hour, *minute, *second,
+                              time_zone, is_dst);
+                *year = 0;
+                *month = 1;
+                *day = 1;
               } /* if */
-              /* printf("TIMEOID timestamp: " FMT_D64 "\n", timestamp); */
-              timestamp = getTimestamp1970(timestamp, micro_second);
-              timUtcFromTimestamp(timestamp, year, month, day,
-                                  hour, minute, second);
-              timSetLocalTZ(*year, *month, *day, *hour, *minute, *second,
-                            time_zone, is_dst);
-              *year = 0;
-              *month = 1;
-              *day = 1;
               break;
             case TIMETZOID:
-              /* The time is either an int64Type representing           */
-              /* microseconds away from 2000-01-01 00:00:00 UTC, or a   */
-              /* double representing seconds away from the same origin. */
-              /* PQparameterStatus(connection, "integer_datetimes") is  */
-              /* used to determine if an int64Type or a double is used. */
-              if (preparedStmt->integerDatetimes) {
-                timestamp = (timeStampType) ntohll(*(const uint64Type *) buffer);
+              if (unlikely(length < 12)) {
+                dbInconsistent("sqlColumnTime", "PQgetlength");
+                logError(printf("sqlColumnTime: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 12.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
               } else {
-                doubleTimestamp = ntohd(*(const double *) buffer);
-                timestamp = (timeStampType)
-                    (1000000.0 * doubleTimestamp +
-                     (doubleTimestamp >= 0.0 ? 0.5 : -0.5));
+                /* The time is either an int64Type representing           */
+                /* microseconds away from 2000-01-01 00:00:00 UTC, or a   */
+                /* double representing seconds away from the same origin. */
+                /* PQparameterStatus(connection, "integer_datetimes") is  */
+                /* used to determine if an int64Type or a double is used. */
+                if (preparedStmt->integerDatetimes) {
+                  timestamp = (timeStampType) ntohll(*(const uint64Type *) buffer);
+                } else {
+                  doubleTimestamp = ntohd(*(const double *) buffer);
+                  timestamp = (timeStampType)
+                      (1000000.0 * doubleTimestamp +
+                       (doubleTimestamp >= 0.0 ? 0.5 : -0.5));
+                } /* if */
+                /* printf("TIMETZOID timestamp: " FMT_D64 "\n", timestamp); */
+                timestamp = getTimestamp1970(timestamp, micro_second);
+                timUtcFromTimestamp(timestamp, year, month, day,
+                                    hour, minute, second);
+                *is_dst = 0;
+                /* printf("time_zone: " FMT_D32 "\n",
+                    (int32Type) -ntohl(*(const uint32Type *) &buffer[8]) / 60); */
+                *time_zone = -ntohl(*(const uint32Type *) &buffer[8]) / 60;
+                *year = 0;
+                *month = 1;
+                *day = 1;
               } /* if */
-              /* printf("TIMETZOID timestamp: " FMT_D64 "\n", timestamp); */
-              timestamp = getTimestamp1970(timestamp, micro_second);
-              timUtcFromTimestamp(timestamp, year, month, day,
-                                  hour, minute, second);
-              *is_dst = 0;
-              /* printf("time_zone: " FMT_D32 "\n",
-                  (int32Type) -ntohl(*(const uint32Type *) &buffer[8]) / 60); */
-              *time_zone = -ntohl(*(const uint32Type *) &buffer[8]) / 60;
-              *year = 0;
-              *month = 1;
-              *day = 1;
               break;
             case TIMESTAMPOID:
-              /* The timestamp is either an int64Type representing      */
-              /* microseconds away from 2000-01-01 00:00:00 UTC, or a   */
-              /* double representing seconds away from the same origin. */
-              /* PQparameterStatus(connection, "integer_datetimes") is  */
-              /* used to determine if an int64Type or a double is used. */
-              if (preparedStmt->integerDatetimes) {
-                timestamp = (timeStampType) ntohll(*(const uint64Type *) buffer);
+              if (unlikely(length < 8)) {
+                dbInconsistent("sqlColumnTime", "PQgetlength");
+                logError(printf("sqlColumnTime: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 8.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
               } else {
-                doubleTimestamp = ntohd(*(const double *) buffer);
-                timestamp = (timeStampType)
-                    (1000000.0 * doubleTimestamp +
-                     (doubleTimestamp >= 0.0 ? 0.5 : -0.5));
+                /* The timestamp is either an int64Type representing      */
+                /* microseconds away from 2000-01-01 00:00:00 UTC, or a   */
+                /* double representing seconds away from the same origin. */
+                /* PQparameterStatus(connection, "integer_datetimes") is  */
+                /* used to determine if an int64Type or a double is used. */
+                if (preparedStmt->integerDatetimes) {
+                  timestamp = (timeStampType) ntohll(*(const uint64Type *) buffer);
+                } else {
+                  doubleTimestamp = ntohd(*(const double *) buffer);
+                  timestamp = (timeStampType)
+                      (1000000.0 * doubleTimestamp +
+                       (doubleTimestamp >= 0.0 ? 0.5 : -0.5));
+                } /* if */
+                /* printf("TIMESTAMPOID timestamp: " FMT_D64 "\n", timestamp); */
+                timestamp = getTimestamp1970(timestamp, micro_second);
+                timUtcFromTimestamp(timestamp, year, month, day,
+                                    hour, minute, second);
+                timSetLocalTZ(*year, *month, *day, *hour, *minute, *second,
+                              time_zone, is_dst);
               } /* if */
-              /* printf("TIMESTAMPOID timestamp: " FMT_D64 "\n", timestamp); */
-              timestamp = getTimestamp1970(timestamp, micro_second);
-              timUtcFromTimestamp(timestamp, year, month, day,
-                                  hour, minute, second);
-              timSetLocalTZ(*year, *month, *day, *hour, *minute, *second,
-                            time_zone, is_dst);
               break;
             case TIMESTAMPTZOID:
-              /* The timestamp is either an int64Type representing      */
-              /* microseconds away from 2000-01-01 00:00:00 UTC, or a   */
-              /* double representing seconds away from the same origin. */
-              /* PQparameterStatus(connection, "integer_datetimes") is  */
-              /* used to determine if an int64Type or a double is used. */
-              if (preparedStmt->integerDatetimes) {
-                timestamp = (timeStampType) ntohll(*(const uint64Type *) buffer);
+              if (unlikely(length < 8)) {
+                dbInconsistent("sqlColumnTime", "PQgetlength");
+                logError(printf("sqlColumnTime: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 8.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
               } else {
-                doubleTimestamp = ntohd(*(const double *) buffer);
-                timestamp = (timeStampType)
-                    (1000000.0 * doubleTimestamp +
-                     (doubleTimestamp >= 0.0 ? 0.5 : -0.5));
+                /* The timestamp is either an int64Type representing      */
+                /* microseconds away from 2000-01-01 00:00:00 UTC, or a   */
+                /* double representing seconds away from the same origin. */
+                /* PQparameterStatus(connection, "integer_datetimes") is  */
+                /* used to determine if an int64Type or a double is used. */
+                if (preparedStmt->integerDatetimes) {
+                  timestamp = (timeStampType) ntohll(*(const uint64Type *) buffer);
+                } else {
+                  doubleTimestamp = ntohd(*(const double *) buffer);
+                  timestamp = (timeStampType)
+                      (1000000.0 * doubleTimestamp +
+                       (doubleTimestamp >= 0.0 ? 0.5 : -0.5));
+                } /* if */
+                /* printf("TIMESTAMPTZOID timestamp: " FMT_D64 "\n", timestamp); */
+                timestamp = getTimestamp1970(timestamp, micro_second);
+                *time_zone = 0;
+                *is_dst = 0;
+                timFromTimestamp((intType) timestamp, year, month, day,
+                                 hour, minute, second, &dummy_micro_second,
+                                 time_zone, is_dst);
               } /* if */
-              /* printf("TIMESTAMPTZOID timestamp: " FMT_D64 "\n", timestamp); */
-              timestamp = getTimestamp1970(timestamp, micro_second);
-              *time_zone = 0;
-              *is_dst = 0;
-              timFromTimestamp((intType) timestamp, year, month, day,
-                               hour, minute, second, &dummy_micro_second,
-                               time_zone, is_dst);
               break;
             default:
               logError(printf("sqlColumnTime: Column " FMT_D " has the unknown type %s.\n",
