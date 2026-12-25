@@ -1419,7 +1419,10 @@ static bigIntType getNumericAsBigInt (const unsigned char *buffer, int length)
       if (bigIntValue != NULL && numStruct.weight != numStruct.ndigits - 1) {
         powerOfTen = bigIPowSignedDigit(10,
             (intType) (4 * (numStruct.weight - (numStruct.ndigits - 1))));
-        if (powerOfTen != NULL) {
+        if (unlikely(powerOfTen == NULL)) {
+          bigDestr(bigIntValue);
+          bigIntValue = NULL;
+        } else {
           bigMultAssign(&bigIntValue, powerOfTen);
           bigDestr(powerOfTen);
         } /* if */
@@ -1478,12 +1481,16 @@ static bigIntType getNumericAsBigRat (const unsigned char *buffer,
           if (numStruct.weight != numStruct.ndigits - 1) {
             powerOfTen = bigIPowSignedDigit(10,
                 (intType) (4 * (numStruct.weight - (numStruct.ndigits - 1))));
-            if (powerOfTen != NULL) {
+            if (unlikely(powerOfTen == NULL)) {
+              *denominator = NULL;
+            } else {
               bigMultAssign(&numerator, powerOfTen);
               bigDestr(powerOfTen);
+              *denominator = bigFromInt32(1);
             } /* if */
+          } else {
+            *denominator = bigFromInt32(1);
           } /* if */
-          *denominator = bigFromInt32(1);
         } else {
           *denominator = bigIPowSignedDigit(10,
               (intType) (4 * (numStruct.ndigits - 1 - numStruct.weight)));
