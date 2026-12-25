@@ -2107,6 +2107,10 @@ static bigIntType getBigRational (const void *buffer, memSizeType length,
         } else {
           *denominator = bigIPowSignedDigit(10, (intType) scale);
         } /* if */
+        if (unlikely(*denominator == NULL)) {
+          bigDestr(numerator);
+          numerator = NULL;
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("getBigRational --> %s, ",
@@ -2504,7 +2508,7 @@ static int setBigRat (void *const buffer, const const_bigIntType numerator,
 
   {
     bigIntType number;
-    bigIntType mantissaValue = NULL;
+    bigIntType mantissaValue;
     striType stri;
     int length = 0;
 
@@ -2525,20 +2529,24 @@ static int setBigRat (void *const buffer, const const_bigIntType numerator,
       } /* if */
     } else {
       number = bigIPowSignedDigit(10, 128);
-      if (number != NULL) {
+      if (unlikely(number == NULL)) {
+        *err_info = MEMORY_ERROR;
+      } else {
         bigMultAssign(&number, numerator);
         mantissaValue = bigDiv(number, denominator);
         bigDestr(number);
-      } /* if */
-      if (mantissaValue != NULL) {
-        stri = bigStrDecimal(mantissaValue);
-        if (unlikely(stri == NULL)) {
+        if (unlikely(mantissaValue == NULL)) {
           *err_info = MEMORY_ERROR;
         } else {
-          length = sqltNumberFromDecimalInt((uint8Type *) buffer, stri, 128, err_info);
-          FREE_STRI(stri);
+          stri = bigStrDecimal(mantissaValue);
+          if (unlikely(stri == NULL)) {
+            *err_info = MEMORY_ERROR;
+          } else {
+            length = sqltNumberFromDecimalInt((uint8Type *) buffer, stri, 128, err_info);
+            FREE_STRI(stri);
+          } /* if */
+          bigDestr(mantissaValue);
         } /* if */
-        bigDestr(mantissaValue);
       } /* if */
     } /* if */
     logFunction(printf("setBigRat --> ");
