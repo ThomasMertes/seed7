@@ -590,11 +590,27 @@ const proc: error (ENDLESS_RECURSION, in reference: function) is func
   end func;
 
 
-const proc: warning (INFINITE_FOR_LOOP, in expr_type: c_expr) is func
+const proc: warning (INFINITE_FOR_LOOP, in integer: end_value,
+    in integer: step_value, in expr_type: c_expr) is func
   begin
     if config.warning_level >= 1 then
       writeln("*** " <& c_expr.currentFile <& "(" <& c_expr.currentLine <&
-              "): Infinite for loop.");
+              "): Raising RANGE_ERROR because a for-loop with end value " <&
+              end_value <& " " <& step_value = 1 ? "cannot" : "may not" <&
+              " terminate.");
+      writeLine(c_expr.currentFile, c_expr.currentLine);
+      writeln;
+    end if;
+  end func;
+
+
+const proc: warning (FOR_LOOP_WITH_ZERO_OR_NEGATIVE_STEP,
+    in integer: step_value, in expr_type: c_expr) is func
+  begin
+    if config.warning_level >= 1 then
+      writeln("*** " <& c_expr.currentFile <& "(" <& c_expr.currentLine <&
+              "): For-loop with step value " <& step_value <&
+              " is either empty or cannot terminate.");
       writeLine(c_expr.currentFile, c_expr.currentLine);
       writeln;
     end if;

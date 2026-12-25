@@ -577,6 +577,9 @@ const proc: process_prc_for (in reference: variable, in reference: startExpr,
         constant_step_value := TRUE;
         step_value := getValue(evaluatedParam, integer);
         step_name := integerLiteral(step_value);
+        if step_value <= 0 then
+          warning(FOR_LOOP_WITH_ZERO_OR_NEGATIVE_STEP, step_value, c_expr);
+        end if;
       else
         step_name := defineTempConstant("intType", "step_", incrStep, statement);
       end if;
@@ -589,13 +592,13 @@ const proc: process_prc_for (in reference: variable, in reference: startExpr,
       if constant_end_value then
         if for_to then
           if end_value >= integer.last - (step_value - 1) then
-            warning(INFINITE_FOR_LOOP, c_expr);
+            warning(INFINITE_FOR_LOOP, end_value, step_value, c_expr);
             statement.expr &:= raiseError("RANGE_ERROR");
             raises_exception := TRUE;
           end if;
         else
           if end_value <= integer.first + (step_value - 1) then
-            warning(INFINITE_FOR_LOOP, c_expr);
+            warning(INFINITE_FOR_LOOP, end_value, step_value, c_expr);
             statement.expr &:= raiseError("RANGE_ERROR");
             raises_exception := TRUE;
           end if;
