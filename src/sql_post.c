@@ -73,6 +73,7 @@
 
 #ifdef POSTGRESQL_INCLUDE
 
+#define NUMERIC_HEADER_SIZE 8
 
 #define PG_NUMERIC_POS       0x00
 #define PG_NUMERIC_NEG       0x40
@@ -1284,7 +1285,30 @@ static striType getNumericAsStri (const const_pgNumericType numValue)
 
 
 
-static intType getNumericAsInt (const unsigned char *buffer)
+static boolType setupNumStruct (pgNumericType numValue,
+    const unsigned char *buffer, int length)
+
+  {
+    boolType okay;
+
+  /* setupNumStruct */
+    if (unlikely(length < NUMERIC_HEADER_SIZE)) {
+      okay = FALSE;
+    } else {
+      numValue->ndigits = 256 * buffer[0] + buffer[1];
+      numValue->weight  = (int16Type) (buffer[2] << 8 | buffer[3]);
+      /* numValue->rscale  = 256 * (buffer[4] & 0x3f) + buffer[5]; */
+      numValue->dscale  = 256 * (buffer[6] & 0x3f) + buffer[7];
+      numValue->sign    = buffer[4] & 0xf0;
+      numValue->digits  = &buffer[8];
+      okay = length >= NUMERIC_HEADER_SIZE + 2 * numValue->ndigits;
+    } /* if */
+    return okay;
+  } /* setupNumStruct */
+
+
+
+static intType getNumericAsInt (const unsigned char *buffer, int length)
 
   {
     pgNumericStruct numStruct;
@@ -1295,13 +1319,13 @@ static intType getNumericAsInt (const unsigned char *buffer)
   /* getNumericAsInt */
     logFunction(printf("getNumericAsInt()\n");
                 showNumeric(buffer););
-    numStruct.ndigits = 256 * buffer[0] + buffer[1];
-    numStruct.weight  = (int16Type) (buffer[2] << 8 | buffer[3]);
-    /* numStruct.rscale  = 256 * (buffer[4] & 0x3f) + buffer[5]; */
-    numStruct.dscale  = 256 * (buffer[6] & 0x3f) + buffer[7];
-    numStruct.sign    = buffer[4] & 0xf0;
-    numStruct.digits  = &buffer[8];
-    if (unlikely((numStruct.sign & PG_NAN_INFINITY_MASK) != 0)) {
+    if (unlikely(!setupNumStruct(&numStruct, buffer, length))) {
+      dbInconsistent("getNumericAsInt", "setupNumStruct");
+      logError(printf("getNumericAsInt: Length %d too small for numeric data.\n",
+                      length););
+      raise_error(DATABASE_ERROR);
+      intValue = 0;
+    } else if (unlikely((numStruct.sign & PG_NAN_INFINITY_MASK) != 0)) {
       logError(printf("getNumericAsInt: Number is NaN or Infinity\n"););
       raise_error(RANGE_ERROR);
       intValue = 0;
@@ -1358,7 +1382,7 @@ static intType getNumericAsInt (const unsigned char *buffer)
 
 
 
-static bigIntType getNumericAsBigInt (const unsigned char *buffer)
+static bigIntType getNumericAsBigInt (const unsigned char *buffer, int length)
 
   {
     pgNumericStruct numStruct;
@@ -1369,13 +1393,13 @@ static bigIntType getNumericAsBigInt (const unsigned char *buffer)
   /* getNumericAsBigInt */
     logFunction(printf("getNumericAsBigInt()\n");
                 showNumeric(buffer););
-    numStruct.ndigits = 256 * buffer[0] + buffer[1];
-    numStruct.weight  = (int16Type) (buffer[2] << 8 | buffer[3]);
-    /* numStruct.rscale  = 256 * (buffer[4] & 0x3f) + buffer[5]; */
-    numStruct.dscale  = 256 * (buffer[6] & 0x3f) + buffer[7];
-    numStruct.sign    = buffer[4] & 0xf0;
-    numStruct.digits  = &buffer[8];
-    if (unlikely((numStruct.sign & PG_NAN_INFINITY_MASK) != 0)) {
+    if (unlikely(!setupNumStruct(&numStruct, buffer, length))) {
+      dbInconsistent("getNumericAsBigInt", "setupNumStruct");
+      logError(printf("getNumericAsBigInt: Length %d too small for numeric data.\n",
+                      length););
+      raise_error(DATABASE_ERROR);
+      bigIntValue = NULL;
+    } else if (unlikely((numStruct.sign & PG_NAN_INFINITY_MASK) != 0)) {
       logError(printf("getNumericAsBigInt: Number is NaN or Infinity\n"););
       raise_error(RANGE_ERROR);
       bigIntValue = NULL;
@@ -1409,7 +1433,7 @@ static bigIntType getNumericAsBigInt (const unsigned char *buffer)
 
 
 static bigIntType getNumericAsBigRat (const unsigned char *buffer,
-    bigIntType *denominator)
+    int length, bigIntType *denominator)
 
   {
     pgNumericStruct numStruct;
@@ -1420,13 +1444,13 @@ static bigIntType getNumericAsBigRat (const unsigned char *buffer,
   /* getNumericAsBigRat */
     logFunction(printf("getNumericAsBigRat()\n");
                 showNumeric(buffer););
-    numStruct.ndigits = 256 * buffer[0] + buffer[1];
-    numStruct.weight  = (int16Type) (buffer[2] << 8 | buffer[3]);
-    /* numStruct.rscale  = 256 * (buffer[4] & 0x3f) + buffer[5]; */
-    numStruct.dscale  = 256 * (buffer[6] & 0x3f) + buffer[7];
-    numStruct.sign    = buffer[4] & 0xf0;
-    numStruct.digits  = &buffer[8];
-    if (numStruct.sign == PG_NUMERIC_NAN) {
+    if (unlikely(!setupNumStruct(&numStruct, buffer, length))) {
+      dbInconsistent("getNumericAsBigRat", "setupNumStruct");
+      logError(printf("getNumericAsBigRat: Length %d too small for numeric data.\n",
+                      length););
+      raise_error(DATABASE_ERROR);
+      numerator = NULL;
+    } else if (numStruct.sign == PG_NUMERIC_NAN) {
       numerator = bigZero();
       *denominator = bigZero();
     } else if (numStruct.sign == PG_NUMERIC_PINF) {
@@ -1482,7 +1506,7 @@ static bigIntType getNumericAsBigRat (const unsigned char *buffer,
 
 
 
-static floatType getNumericAsFloat (const unsigned char *buffer)
+static floatType getNumericAsFloat (const unsigned char *buffer, int length)
 
   {
     pgNumericStruct numStruct;
@@ -1492,13 +1516,13 @@ static floatType getNumericAsFloat (const unsigned char *buffer)
   /* getNumericAsFloat */
     logFunction(printf("getNumericAsFloat()\n");
                 showNumeric(buffer););
-    numStruct.ndigits = 256 * buffer[0] + buffer[1];
-    numStruct.weight  = (int16Type) (buffer[2] << 8 | buffer[3]);
-    /* numStruct.rscale  = 256 * (buffer[4] & 0x3f) + buffer[5]; */
-    numStruct.dscale  = 256 * (buffer[6] & 0x3f) + buffer[7];
-    numStruct.sign    = buffer[4] & 0xf0;
-    numStruct.digits  = &buffer[8];
-    if (numStruct.sign == PG_NUMERIC_NAN) {
+    if (unlikely(!setupNumStruct(&numStruct, buffer, length))) {
+      dbInconsistent("getNumericAsFloat", "setupNumStruct");
+      logError(printf("getNumericAsFloat: Length %d too small for numeric data.\n",
+                      length););
+      raise_error(DATABASE_ERROR);
+      floatValue = 0.0;
+    } else if (numStruct.sign == PG_NUMERIC_NAN) {
       floatValue = NOT_A_NUMBER;
     } else if (numStruct.sign == PG_NUMERIC_PINF) {
       floatValue = POSITIVE_INFINITY;
@@ -2400,6 +2424,7 @@ static bigIntType sqlColumnBigInt (sqlStmtType sqlStatement, intType column)
     preparedStmtType preparedStmt;
     int isNull;
     const_cstriType buffer;
+    int length;
     Oid buffer_type;
     bigIntType columnValue;
 
@@ -2441,6 +2466,9 @@ static bigIntType sqlColumnBigInt (sqlStmtType sqlStatement, intType column)
           raise_error(DATABASE_ERROR);
           columnValue = NULL;
         } else {
+          length = PQgetlength(preparedStmt->execute_result,
+                               preparedStmt->fetch_index,
+                               (int) column - 1);
           buffer_type = PQftype(preparedStmt->execute_result, (int) column - 1);
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
@@ -2454,7 +2482,7 @@ static bigIntType sqlColumnBigInt (sqlStmtType sqlStatement, intType column)
               columnValue = bigFromInt64((int64Type) ntohll(*(const uint64Type *) buffer));
               break;
             case NUMERICOID:
-              columnValue = getNumericAsBigInt((const_ustriType) buffer);
+              columnValue = getNumericAsBigInt((const_ustriType) buffer, length);
               break;
             default:
               logError(printf("sqlColumnBigInt: Column " FMT_D " has the unknown type %s.\n",
@@ -2479,6 +2507,7 @@ static void sqlColumnBigRat (sqlStmtType sqlStatement, intType column,
     preparedStmtType preparedStmt;
     int isNull;
     const_cstriType buffer;
+    int length;
     Oid buffer_type;
 
   /* sqlColumnBigRat */
@@ -2516,6 +2545,9 @@ static void sqlColumnBigRat (sqlStmtType sqlStatement, intType column,
                           "PQgetvalue returns NULL.\n", column););
           raise_error(DATABASE_ERROR);
         } else {
+          length = PQgetlength(preparedStmt->execute_result,
+                               preparedStmt->fetch_index,
+                               (int) column - 1);
           buffer_type = PQftype(preparedStmt->execute_result, (int) column - 1);
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
@@ -2544,7 +2576,7 @@ static void sqlColumnBigRat (sqlStmtType sqlStatement, intType column,
                                                TRUE, denominator);
               break;
             case NUMERICOID:
-              *numerator = getNumericAsBigRat((const_ustriType) buffer, denominator);
+              *numerator = getNumericAsBigRat((const_ustriType) buffer, length, denominator);
               break;
             default:
               logError(printf("sqlColumnBigRat: Column " FMT_D " has the unknown type %s.\n",
@@ -2568,8 +2600,8 @@ static boolType sqlColumnBool (sqlStmtType sqlStatement, intType column)
     preparedStmtType preparedStmt;
     int isNull;
     const_cstriType buffer;
-    Oid buffer_type;
     int length;
+    Oid buffer_type;
     intType columnValue;
 
   /* sqlColumnBool */
@@ -2610,6 +2642,9 @@ static boolType sqlColumnBool (sqlStmtType sqlStatement, intType column)
           raise_error(DATABASE_ERROR);
           columnValue = 0;
         } else {
+          length = PQgetlength(preparedStmt->execute_result,
+                               preparedStmt->fetch_index,
+                               (int) column - 1);
           buffer_type = PQftype(preparedStmt->execute_result, (int) column - 1);
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
@@ -2629,9 +2664,6 @@ static boolType sqlColumnBool (sqlStmtType sqlStatement, intType column)
             case BPCHAROID:
             case VARCHAROID:
             case TEXTOID:
-              length = PQgetlength(preparedStmt->execute_result,
-                                   preparedStmt->fetch_index,
-                                   (int) column - 1);
               if (unlikely(length != 1)) {
                 logError(printf("sqlColumnBool: Column " FMT_D ": "
                                 "The size of a boolean field must be 1.\n", column););
@@ -2669,8 +2701,8 @@ static bstriType sqlColumnBStri (sqlStmtType sqlStatement, intType column)
     preparedStmtType preparedStmt;
     int isNull;
     const_cstriType buffer;
-    Oid buffer_type;
     int length;
+    Oid buffer_type;
     errInfoType err_info = OKAY_NO_ERROR;
     bstriType columnValue;
 
@@ -2719,13 +2751,13 @@ static bstriType sqlColumnBStri (sqlStmtType sqlStatement, intType column)
           raise_error(DATABASE_ERROR);
           columnValue = NULL;
         } else {
+          length = PQgetlength(preparedStmt->execute_result,
+                               preparedStmt->fetch_index,
+                               (int) column - 1);
           buffer_type = PQftype(preparedStmt->execute_result, (int) column - 1);
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
             case BYTEAOID:
-              length = PQgetlength(preparedStmt->execute_result,
-                                   preparedStmt->fetch_index,
-                                   (int) column - 1);
               if (unlikely(length < 0)) {
                 dbInconsistent("sqlColumnBStri", "PQgetlength");
                 logError(printf("sqlColumnBStri: Column " FMT_D ": "
@@ -2745,9 +2777,6 @@ static bstriType sqlColumnBStri (sqlStmtType sqlStatement, intType column)
             case CHAROID:
             case VARCHAROID:
             case TEXTOID:
-              length = PQgetlength(preparedStmt->execute_result,
-                                   preparedStmt->fetch_index,
-                                   (int) column - 1);
               if (unlikely(length < 0)) {
                 dbInconsistent("sqlColumnBStri", "PQgetlength");
                 logError(printf("sqlColumnBStri: Column " FMT_D ": "
@@ -2763,9 +2792,6 @@ static bstriType sqlColumnBStri (sqlStmtType sqlStatement, intType column)
               } /* if */
               break;
             case BPCHAROID:
-              length = PQgetlength(preparedStmt->execute_result,
-                                   preparedStmt->fetch_index,
-                                   (int) column - 1);
               if (unlikely(length < 0)) {
                 dbInconsistent("sqlColumnBStri", "PQgetlength");
                 logError(printf("sqlColumnBStri: Column " FMT_D ": "
@@ -2933,6 +2959,7 @@ static floatType sqlColumnFloat (sqlStmtType sqlStatement, intType column)
     preparedStmtType preparedStmt;
     int isNull;
     const_cstriType buffer;
+    int length;
     Oid buffer_type;
     floatType columnValue;
 
@@ -2974,6 +3001,9 @@ static floatType sqlColumnFloat (sqlStmtType sqlStatement, intType column)
           raise_error(DATABASE_ERROR);
           columnValue = 0.0;
         } else {
+          length = PQgetlength(preparedStmt->execute_result,
+                               preparedStmt->fetch_index,
+                               (int) column - 1);
           buffer_type = PQftype(preparedStmt->execute_result, (int) column - 1);
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
@@ -2997,7 +3027,7 @@ static floatType sqlColumnFloat (sqlStmtType sqlStatement, intType column)
               columnValue = ntohd(*(const double *) buffer);
               break;
             case NUMERICOID:
-              columnValue = getNumericAsFloat((const_ustriType) buffer);
+              columnValue = getNumericAsFloat((const_ustriType) buffer, length);
               break;
             default:
               logError(printf("sqlColumnFloat: Column " FMT_D " has the unknown type %s.\n",
@@ -3021,6 +3051,7 @@ static intType sqlColumnInt (sqlStmtType sqlStatement, intType column)
     preparedStmtType preparedStmt;
     int isNull;
     const_cstriType buffer;
+    int length;
     Oid buffer_type;
     intType columnValue;
 
@@ -3062,6 +3093,9 @@ static intType sqlColumnInt (sqlStmtType sqlStatement, intType column)
           raise_error(DATABASE_ERROR);
           columnValue = 0;
         } else {
+          length = PQgetlength(preparedStmt->execute_result,
+                               preparedStmt->fetch_index,
+                               (int) column - 1);
           buffer_type = PQftype(preparedStmt->execute_result, (int) column - 1);
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
@@ -3075,7 +3109,7 @@ static intType sqlColumnInt (sqlStmtType sqlStatement, intType column)
               columnValue = (int64Type) ntohll(*(const uint64Type *) buffer);
               break;
             case NUMERICOID:
-              columnValue = getNumericAsInt((const_ustriType) buffer);
+              columnValue = getNumericAsInt((const_ustriType) buffer, length);
               break;
             case OIDOID:
               columnValue = ntohl(*(const uint32Type *) buffer);
@@ -3102,8 +3136,8 @@ static striType sqlColumnStri (sqlStmtType sqlStatement, intType column)
     preparedStmtType preparedStmt;
     int isNull;
     const_cstriType buffer;
-    Oid buffer_type;
     int length;
+    Oid buffer_type;
     errInfoType err_info = OKAY_NO_ERROR;
     striType columnValue;
 
@@ -3145,6 +3179,9 @@ static striType sqlColumnStri (sqlStmtType sqlStatement, intType column)
           raise_error(DATABASE_ERROR);
           columnValue = NULL;
         } else {
+          length = PQgetlength(preparedStmt->execute_result,
+                               preparedStmt->fetch_index,
+                               (int) column - 1);
           buffer_type = PQftype(preparedStmt->execute_result, (int) column - 1);
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
@@ -3152,9 +3189,6 @@ static striType sqlColumnStri (sqlStmtType sqlStatement, intType column)
             case CHAROID:
             case VARCHAROID:
             case TEXTOID:
-              length = PQgetlength(preparedStmt->execute_result,
-                                   preparedStmt->fetch_index,
-                                   (int) column - 1);
               if (unlikely(length < 0)) {
                 dbInconsistent("sqlColumnStri", "PQgetlength");
                 logError(printf("sqlColumnStri: Column " FMT_D ": "
@@ -3170,9 +3204,6 @@ static striType sqlColumnStri (sqlStmtType sqlStatement, intType column)
               } /* if */
               break;
             case BPCHAROID:
-              length = PQgetlength(preparedStmt->execute_result,
-                                   preparedStmt->fetch_index,
-                                   (int) column - 1);
               if (unlikely(length < 0)) {
                 dbInconsistent("sqlColumnStri", "PQgetlength");
                 logError(printf("sqlColumnStri: Column " FMT_D ": "
@@ -3191,9 +3222,6 @@ static striType sqlColumnStri (sqlStmtType sqlStatement, intType column)
               } /* if */
               break;
             case BYTEAOID:
-              length = PQgetlength(preparedStmt->execute_result,
-                                   preparedStmt->fetch_index,
-                                   (int) column - 1);
               if (unlikely(length < 0)) {
                 dbInconsistent("sqlColumnStri", "PQgetlength");
                 logError(printf("sqlColumnStri: Column " FMT_D ": "
