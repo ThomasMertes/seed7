@@ -2480,7 +2480,7 @@ static bigIntType sqlColumnBigInt (sqlStmtType sqlStatement, intType column)
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
             case INT2OID:
-              if (unlikely(length < 2)) {
+              if (unlikely(length != 2)) {
                 dbInconsistent("sqlColumnBigInt", "PQgetlength");
                 logError(printf("sqlColumnBigInt: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 2.\n",
@@ -2492,7 +2492,7 @@ static bigIntType sqlColumnBigInt (sqlStmtType sqlStatement, intType column)
               } /* if */
               break;
             case INT4OID:
-              if (unlikely(length < 4)) {
+              if (unlikely(length != 4)) {
                 dbInconsistent("sqlColumnBigInt", "PQgetlength");
                 logError(printf("sqlColumnBigInt: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 4.\n",
@@ -2504,7 +2504,7 @@ static bigIntType sqlColumnBigInt (sqlStmtType sqlStatement, intType column)
               } /* if */
               break;
             case INT8OID:
-              if (unlikely(length < 8)) {
+              if (unlikely(length != 8)) {
                 dbInconsistent("sqlColumnBigInt", "PQgetlength");
                 logError(printf("sqlColumnBigInt: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 8.\n",
@@ -2586,7 +2586,7 @@ static void sqlColumnBigRat (sqlStmtType sqlStatement, intType column,
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
             case INT2OID:
-              if (unlikely(length < 2)) {
+              if (unlikely(length != 2)) {
                 dbInconsistent("sqlColumnBigRat", "PQgetlength");
                 logError(printf("sqlColumnBigRat: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 2.\n",
@@ -2598,7 +2598,7 @@ static void sqlColumnBigRat (sqlStmtType sqlStatement, intType column,
               } /* if */
               break;
             case INT4OID:
-              if (unlikely(length < 4)) {
+              if (unlikely(length != 4)) {
                 dbInconsistent("sqlColumnBigRat", "PQgetlength");
                 logError(printf("sqlColumnBigRat: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 4.\n",
@@ -2610,7 +2610,7 @@ static void sqlColumnBigRat (sqlStmtType sqlStatement, intType column,
               } /* if */
               break;
             case INT8OID:
-              if (unlikely(length < 8)) {
+              if (unlikely(length != 8)) {
                 dbInconsistent("sqlColumnBigRat", "PQgetlength");
                 logError(printf("sqlColumnBigRat: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 8.\n",
@@ -2622,7 +2622,7 @@ static void sqlColumnBigRat (sqlStmtType sqlStatement, intType column,
               } /* if */
               break;
             case CASHOID:
-              if (unlikely(length < 8)) {
+              if (unlikely(length != 8)) {
                 dbInconsistent("sqlColumnBigRat", "PQgetlength");
                 logError(printf("sqlColumnBigRat: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 8.\n",
@@ -2634,7 +2634,7 @@ static void sqlColumnBigRat (sqlStmtType sqlStatement, intType column,
               } /* if */
               break;
             case FLOAT4OID:
-              if (unlikely(length < 4)) {
+              if (unlikely(length != 4)) {
                 dbInconsistent("sqlColumnBigRat", "PQgetlength");
                 logError(printf("sqlColumnBigRat: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 4.\n",
@@ -2646,7 +2646,7 @@ static void sqlColumnBigRat (sqlStmtType sqlStatement, intType column,
               } /* if */
               break;
             case FLOAT8OID:
-              if (unlikely(length < 8)) {
+              if (unlikely(length != 8)) {
                 dbInconsistent("sqlColumnBigRat", "PQgetlength");
                 logError(printf("sqlColumnBigRat: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 8.\n",
@@ -2731,10 +2731,19 @@ static boolType sqlColumnBool (sqlStmtType sqlStatement, intType column)
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
             case BOOLOID:
-              columnValue = buffer[0];
+              if (unlikely(length != 1)) {
+                dbInconsistent("sqlColumnBool", "PQgetlength");
+                logError(printf("sqlColumnBool: Column " FMT_D ": "
+                                "PQgetlength returns %d instead of 1.\n",
+                                column, length););
+                raise_error(DATABASE_ERROR);
+                columnValue = 0;
+              } else {
+                columnValue = buffer[0];
+              } /* if */
               break;
             case INT2OID:
-              if (unlikely(length < 2)) {
+              if (unlikely(length != 2)) {
                 dbInconsistent("sqlColumnBool", "PQgetlength");
                 logError(printf("sqlColumnBool: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 2.\n",
@@ -2746,7 +2755,7 @@ static boolType sqlColumnBool (sqlStmtType sqlStatement, intType column)
               } /* if */
               break;
             case INT4OID:
-              if (unlikely(length < 4)) {
+              if (unlikely(length != 4)) {
                 dbInconsistent("sqlColumnBool", "PQgetlength");
                 logError(printf("sqlColumnBool: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 4.\n",
@@ -2758,7 +2767,7 @@ static boolType sqlColumnBool (sqlStmtType sqlStatement, intType column)
               } /* if */
               break;
             case INT8OID:
-              if (unlikely(length < 8)) {
+              if (unlikely(length != 8)) {
                 dbInconsistent("sqlColumnBool", "PQgetlength");
                 logError(printf("sqlColumnBool: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 8.\n",
@@ -2998,7 +3007,7 @@ static void sqlColumnDuration (sqlStmtType sqlStatement, intType column,
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
             case INTERVALOID:
-              if (unlikely(length < 16)) {
+              if (unlikely(length != 16)) {
                 dbInconsistent("sqlColumnDuration", "PQgetlength");
                 logError(printf("sqlColumnDuration: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 16.\n",
@@ -3129,7 +3138,7 @@ static floatType sqlColumnFloat (sqlStmtType sqlStatement, intType column)
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
             case INT2OID:
-              if (unlikely(length < 2)) {
+              if (unlikely(length != 2)) {
                 dbInconsistent("sqlColumnFloat", "PQgetlength");
                 logError(printf("sqlColumnFloat: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 2.\n",
@@ -3141,7 +3150,7 @@ static floatType sqlColumnFloat (sqlStmtType sqlStatement, intType column)
               } /* if */
               break;
             case INT4OID:
-              if (unlikely(length < 4)) {
+              if (unlikely(length != 4)) {
                 dbInconsistent("sqlColumnFloat", "PQgetlength");
                 logError(printf("sqlColumnFloat: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 4.\n",
@@ -3153,7 +3162,7 @@ static floatType sqlColumnFloat (sqlStmtType sqlStatement, intType column)
               } /* if */
               break;
             case INT8OID:
-              if (unlikely(length < 8)) {
+              if (unlikely(length != 8)) {
                 dbInconsistent("sqlColumnFloat", "PQgetlength");
                 logError(printf("sqlColumnFloat: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 8.\n",
@@ -3165,7 +3174,7 @@ static floatType sqlColumnFloat (sqlStmtType sqlStatement, intType column)
               } /* if */
               break;
             case CASHOID:
-              if (unlikely(length < 8)) {
+              if (unlikely(length != 8)) {
                 dbInconsistent("sqlColumnFloat", "PQgetlength");
                 logError(printf("sqlColumnFloat: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 8.\n",
@@ -3178,7 +3187,7 @@ static floatType sqlColumnFloat (sqlStmtType sqlStatement, intType column)
               } /* if */
               break;
             case FLOAT4OID:
-              if (unlikely(length < 4)) {
+              if (unlikely(length != 4)) {
                 dbInconsistent("sqlColumnFloat", "PQgetlength");
                 logError(printf("sqlColumnFloat: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 4.\n",
@@ -3190,7 +3199,7 @@ static floatType sqlColumnFloat (sqlStmtType sqlStatement, intType column)
               } /* if */
               break;
             case FLOAT8OID:
-              if (unlikely(length < 8)) {
+              if (unlikely(length != 8)) {
                 dbInconsistent("sqlColumnFloat", "PQgetlength");
                 logError(printf("sqlColumnFloat: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 8.\n",
@@ -3275,7 +3284,7 @@ static intType sqlColumnInt (sqlStmtType sqlStatement, intType column)
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
             case INT2OID:
-              if (unlikely(length < 2)) {
+              if (unlikely(length != 2)) {
                 dbInconsistent("sqlColumnInt", "PQgetlength");
                 logError(printf("sqlColumnInt: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 2.\n",
@@ -3287,7 +3296,7 @@ static intType sqlColumnInt (sqlStmtType sqlStatement, intType column)
               } /* if */
               break;
             case INT4OID:
-              if (unlikely(length < 4)) {
+              if (unlikely(length != 4)) {
                 dbInconsistent("sqlColumnInt", "PQgetlength");
                 logError(printf("sqlColumnInt: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 4.\n",
@@ -3299,7 +3308,7 @@ static intType sqlColumnInt (sqlStmtType sqlStatement, intType column)
               } /* if */
               break;
             case INT8OID:
-              if (unlikely(length < 8)) {
+              if (unlikely(length != 8)) {
                 dbInconsistent("sqlColumnInt", "PQgetlength");
                 logError(printf("sqlColumnInt: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 8.\n",
@@ -3314,7 +3323,7 @@ static intType sqlColumnInt (sqlStmtType sqlStatement, intType column)
               columnValue = getNumericAsInt((const_ustriType) buffer, length);
               break;
             case OIDOID:
-              if (unlikely(length < 4)) {
+              if (unlikely(length != 4)) {
                 dbInconsistent("sqlColumnInt", "PQgetlength");
                 logError(printf("sqlColumnInt: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 4.\n",
@@ -3529,7 +3538,7 @@ static void sqlColumnTime (sqlStmtType sqlStatement, intType column,
           logMessage(printf("buffer_type: %s\n", nameOfBufferType(buffer_type)););
           switch (buffer_type) {
             case DATEOID:
-              if (unlikely(length < 4)) {
+              if (unlikely(length != 4)) {
                 dbInconsistent("sqlColumnTime", "PQgetlength");
                 logError(printf("sqlColumnTime: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 4.\n",
@@ -3547,7 +3556,7 @@ static void sqlColumnTime (sqlStmtType sqlStatement, intType column,
               } /* if */
               break;
             case TIMEOID:
-              if (unlikely(length < 8)) {
+              if (unlikely(length != 8)) {
                 dbInconsistent("sqlColumnTime", "PQgetlength");
                 logError(printf("sqlColumnTime: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 8.\n",
@@ -3579,7 +3588,7 @@ static void sqlColumnTime (sqlStmtType sqlStatement, intType column,
               } /* if */
               break;
             case TIMETZOID:
-              if (unlikely(length < 12)) {
+              if (unlikely(length != 12)) {
                 dbInconsistent("sqlColumnTime", "PQgetlength");
                 logError(printf("sqlColumnTime: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 12.\n",
@@ -3613,7 +3622,7 @@ static void sqlColumnTime (sqlStmtType sqlStatement, intType column,
               } /* if */
               break;
             case TIMESTAMPOID:
-              if (unlikely(length < 8)) {
+              if (unlikely(length != 8)) {
                 dbInconsistent("sqlColumnTime", "PQgetlength");
                 logError(printf("sqlColumnTime: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 8.\n",
@@ -3642,7 +3651,7 @@ static void sqlColumnTime (sqlStmtType sqlStatement, intType column,
               } /* if */
               break;
             case TIMESTAMPTZOID:
-              if (unlikely(length < 8)) {
+              if (unlikely(length != 8)) {
                 dbInconsistent("sqlColumnTime", "PQgetlength");
                 logError(printf("sqlColumnTime: Column " FMT_D ": "
                                 "PQgetlength returns %d instead of 8.\n",
