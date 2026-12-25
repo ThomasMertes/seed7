@@ -924,80 +924,81 @@ static unsigned int setBigRat (void *const buffer, const const_bigIntType numera
     } else {
       number = bigIPowSignedDigit(10, MAX_DECIMAL_SCALE);
       if (unlikely(number == NULL)) {
-        mantissaValue = NULL;
+        *err_info = MEMORY_ERROR;
       } else {
         bigMultAssign(&number, numerator);
         mantissaValue = bigDiv(number, denominator);
         bigDestr(number);
-      } /* if */
-      if (unlikely(mantissaValue == NULL)) {
-        /* An exception has already been raised. */
-      } else if (bigEqSignedDigit(mantissaValue, 0)) {
-        memcpy((char *) buffer, "0.0", 3);
-        length = 3;
-        bigDestr(mantissaValue);
-      } else {
-        stri = bigStrDecimal(mantissaValue);
-        if (unlikely(stri == NULL)) {
+        if (unlikely(mantissaValue == NULL)) {
+          /* An exception has already been raised. */
           *err_info = MEMORY_ERROR;
-        } else if (unlikely(stri->size > UINT_MAX)) {
-          /* It is not possible to cast stri->size to unsigned int. */
-          FREE_STRI(stri);
-          *err_info = MEMORY_ERROR;
+        } else if (bigEqSignedDigit(mantissaValue, 0)) {
+          memcpy((char *) buffer, "0.0", 3);
+          length = 3;
+          bigDestr(mantissaValue);
         } else {
-          /* printf("%s\n", striAsUnquotedCStri(stri)); */
-          striSizeUsed = (unsigned int) stri->size;
-          scale = MAX_DECIMAL_SCALE;
-          while (scale >= 2 && stri->mem[striSizeUsed - 1] == '0') {
-            scale--;
-            striSizeUsed--;
-          } /* while */
-          decimalSize = striSizeUsed;
-          if (decimalSize - (stri->mem[0] == '-') > scale) {
-            /* Add one character for the decimal point. */
-            decimalSize += 1;
+          stri = bigStrDecimal(mantissaValue);
+          if (unlikely(stri == NULL)) {
+            *err_info = MEMORY_ERROR;
+          } else if (unlikely(stri->size > UINT_MAX)) {
+            /* It is not possible to cast stri->size to unsigned int. */
+            FREE_STRI(stri);
+            *err_info = MEMORY_ERROR;
           } else {
-            /* Add space for sign, zero, and decimal point. */
-            decimalSize = (stri->mem[0] == '-') + scale + 2;
-          } /* if */
-          if (unlikely(decimalSize > MAX_DECIMAL_LENGTH)) {
-            logError(printf("setBigRat: decimalSize (" FMT_U_MEM
-                            ") larger than maximum (%d).\n",
-                            decimalSize, MAX_DECIMAL_LENGTH););
-            *err_info = RANGE_ERROR;
-          } else {
-            decimal = (unsigned char *) buffer;
-            srcIndex = 0;
-            destIndex = 0;
-            if (stri->mem[0] == '-') {
-              decimal[0] = '-';
-              srcIndex++;
-              destIndex++;
+            /* printf("%s\n", striAsUnquotedCStri(stri)); */
+            striSizeUsed = (unsigned int) stri->size;
+            scale = MAX_DECIMAL_SCALE;
+            while (scale >= 2 && stri->mem[striSizeUsed - 1] == '0') {
+              scale--;
+              striSizeUsed--;
+            } /* while */
+            decimalSize = striSizeUsed;
+            if (decimalSize - (stri->mem[0] == '-') > scale) {
+              /* Add one character for the decimal point. */
+              decimalSize += 1;
+            } else {
+              /* Add space for sign, zero, and decimal point. */
+              decimalSize = (stri->mem[0] == '-') + scale + 2;
             } /* if */
-            if (striSizeUsed - srcIndex > scale) {
-              for (; srcIndex < striSizeUsed - scale; srcIndex++) {
+            if (unlikely(decimalSize > MAX_DECIMAL_LENGTH)) {
+              logError(printf("setBigRat: decimalSize (" FMT_U_MEM
+                              ") larger than maximum (%d).\n",
+                              decimalSize, MAX_DECIMAL_LENGTH););
+              *err_info = RANGE_ERROR;
+            } else {
+              decimal = (unsigned char *) buffer;
+              srcIndex = 0;
+              destIndex = 0;
+              if (stri->mem[0] == '-') {
+                decimal[0] = '-';
+                srcIndex++;
+                destIndex++;
+              } /* if */
+              if (striSizeUsed - srcIndex > scale) {
+                for (; srcIndex < striSizeUsed - scale; srcIndex++) {
+                  decimal[destIndex] = (unsigned char) stri->mem[srcIndex];
+                  destIndex++;
+                } /* for */
+                decimal[destIndex] = '.';
+                destIndex++;
+              } else {
+                decimal[destIndex] = '0';
+                destIndex++;
+                decimal[destIndex] = '.';
+                destIndex++;
+                memset(&decimal[destIndex], '0', scale - striSizeUsed + srcIndex);
+                destIndex += scale - striSizeUsed + srcIndex;
+              } /* if */
+              for (; srcIndex < striSizeUsed; srcIndex++) {
                 decimal[destIndex] = (unsigned char) stri->mem[srcIndex];
                 destIndex++;
               } /* for */
-              decimal[destIndex] = '.';
-              destIndex++;
-            } else {
-              decimal[destIndex] = '0';
-              destIndex++;
-              decimal[destIndex] = '.';
-              destIndex++;
-              memset(&decimal[destIndex], '0', scale - striSizeUsed + srcIndex);
-              destIndex += scale - striSizeUsed + srcIndex;
+              length = destIndex;
             } /* if */
-            for (; srcIndex < striSizeUsed; srcIndex++) {
-              decimal[destIndex] = (unsigned char) stri->mem[srcIndex];
-              destIndex++;
-            } /* for */
-            length = destIndex;
+            FREE_STRI(stri);
           } /* if */
-          FREE_STRI(stri);
+          bigDestr(mantissaValue);
         } /* if */
-        bigDestr(mantissaValue);
       } /* if */
     } /* if */
 #if 0

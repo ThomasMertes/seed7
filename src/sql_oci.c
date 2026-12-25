@@ -2536,6 +2536,7 @@ static int setBigRat (void *const buffer, const const_bigIntType numerator,
         mantissaValue = bigDiv(number, denominator);
         bigDestr(number);
         if (unlikely(mantissaValue == NULL)) {
+          /* An exception has already been raised. */
           *err_info = MEMORY_ERROR;
         } else {
           stri = bigStrDecimal(mantissaValue);
