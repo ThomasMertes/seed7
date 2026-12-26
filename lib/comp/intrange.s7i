@@ -1345,20 +1345,29 @@ const func intRange: getIntRange (in reference: intExpression) is func
               valueRange := getIntRange(params[2]);
             when {"INT_PRED"}:
               argument1Range := getIntRange(params[1]);
-              if argument1Range.minValue <> integer.first then
-                valueRange.minValue := pred(argument1Range.minValue);
+              if argument1Range.minValue > argument1Range.maxValue then
+                valueRange.minValue := 0;
+                valueRange.maxValue := -1;
               else
-                valueRange.minValue := integer.first;
-              end if;
-              if argument1Range.maxValue <> integer.first then
-                valueRange.maxValue := pred(argument1Range.maxValue);
-              else
-                valueRange.maxValue := integer.first;
+                if argument1Range.minValue <> integer.first then
+                  valueRange.minValue := pred(argument1Range.minValue);
+                else
+                  valueRange.minValue := integer.first;
+                  valueRange.operationMayUnderflow := TRUE;
+                end if;
+                if argument1Range.maxValue <> integer.first then
+                  valueRange.maxValue := pred(argument1Range.maxValue);
+                else
+                  valueRange.maxValue := integer.first;
+                end if;
               end if;
               if not argument1Range.mayRaiseException and
                   argument1Range.minValue <> integer.first then
                 valueRange.mayRaiseException := FALSE;
               end if;
+              valueRange.mayUnderflow := argument1Range.mayUnderflow or
+                                         valueRange.operationMayUnderflow;
+              valueRange.mayOverflow := argument1Range.mayOverflow;
             when {"INT_RAND"}:
               argument1Range := getIntRange(params[1]);
               argument2Range := getIntRange(params[2]);
@@ -1410,20 +1419,29 @@ const func intRange: getIntRange (in reference: intExpression) is func
               end if;
             when {"INT_SUCC"}:
               argument1Range := getIntRange(params[1]);
-              if argument1Range.minValue <> integer.last then
-                valueRange.minValue := succ(argument1Range.minValue);
+              if argument1Range.minValue > argument1Range.maxValue then
+                valueRange.minValue := 0;
+                valueRange.maxValue := -1;
               else
-                valueRange.minValue := integer.last;
-              end if;
-              if argument1Range.maxValue <> integer.last then
-                valueRange.maxValue := succ(argument1Range.maxValue);
-              else
-                valueRange.maxValue := integer.last;
+                if argument1Range.minValue <> integer.last then
+                  valueRange.minValue := succ(argument1Range.minValue);
+                else
+                  valueRange.minValue := integer.last;
+                end if;
+                if argument1Range.maxValue <> integer.last then
+                  valueRange.maxValue := succ(argument1Range.maxValue);
+                else
+                  valueRange.maxValue := integer.last;
+                  valueRange.operationMayOverflow := TRUE;
+                end if;
               end if;
               if not argument1Range.mayRaiseException and
                   argument1Range.maxValue <> integer.last then
                 valueRange.mayRaiseException := FALSE;
               end if;
+              valueRange.mayUnderflow := argument1Range.mayUnderflow;
+              valueRange.mayOverflow := argument1Range.mayOverflow or
+                                        valueRange.operationMayOverflow;
             when {"SET_RAND"}:
               valueRange := getSetRandRange(params[1]);
             when {"STR_CHIPOS", "STR_CHPOS", "STR_IPOS", "STR_POS",
