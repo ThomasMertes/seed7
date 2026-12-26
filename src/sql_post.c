@@ -3546,7 +3546,8 @@ static void sqlColumnTime (sqlStmtType sqlStatement, intType column,
                 raise_error(DATABASE_ERROR);
               } else {
                 timestamp = (timeStampType) (int32Type) ntohl(*(const uint32Type *) buffer);
-                /* printf("DATEOID timestamp: " FMT_D64 "\n", timestamp); */
+                logMessage(printf("DATEOID timestamp: " FMT_D64 "\n",
+                                  timestamp););
                 timestamp = timestamp * 24 * 60 * 60 + SECONDS_FROM_1970_TO_2000;
                 timUtcFromTimestamp(timestamp, year, month, day,
                                     hour, minute, second);
@@ -3576,7 +3577,8 @@ static void sqlColumnTime (sqlStmtType sqlStatement, intType column,
                       (1000000.0 * doubleTimestamp +
                        (doubleTimestamp >= 0.0 ? 0.5 : -0.5));
                 } /* if */
-                /* printf("TIMEOID timestamp: " FMT_D64 "\n", timestamp); */
+                logMessage(printf("TIMEOID timestamp: " FMT_D64 "\n",
+                                  timestamp););
                 timestamp = getTimestamp1970(timestamp, micro_second);
                 timUtcFromTimestamp(timestamp, year, month, day,
                                     hour, minute, second);
@@ -3608,14 +3610,15 @@ static void sqlColumnTime (sqlStmtType sqlStatement, intType column,
                       (1000000.0 * doubleTimestamp +
                        (doubleTimestamp >= 0.0 ? 0.5 : -0.5));
                 } /* if */
-                /* printf("TIMETZOID timestamp: " FMT_D64 "\n", timestamp); */
+                logMessage(printf("TIMETZOID timestamp: " FMT_D64 "\n",
+                                  timestamp););
                 timestamp = getTimestamp1970(timestamp, micro_second);
                 timUtcFromTimestamp(timestamp, year, month, day,
                                     hour, minute, second);
                 *is_dst = 0;
-                /* printf("time_zone: " FMT_D32 "\n",
-                    (int32Type) -ntohl(*(const uint32Type *) &buffer[8]) / 60); */
-                *time_zone = -ntohl(*(const uint32Type *) &buffer[8]) / 60;
+                *time_zone = -(int32Type) ntohl(*(const uint32Type *) &buffer[8]) / 60;
+                logMessage(printf("TIMETZOID time_zone: " FMT_D32 "\n",
+                                  *time_zone););
                 *year = 0;
                 *month = 1;
                 *day = 1;
@@ -3642,7 +3645,8 @@ static void sqlColumnTime (sqlStmtType sqlStatement, intType column,
                       (1000000.0 * doubleTimestamp +
                        (doubleTimestamp >= 0.0 ? 0.5 : -0.5));
                 } /* if */
-                /* printf("TIMESTAMPOID timestamp: " FMT_D64 "\n", timestamp); */
+                logMessage(printf("TIMESTAMPOID timestamp: " FMT_D64 "\n",
+                                  timestamp););
                 timestamp = getTimestamp1970(timestamp, micro_second);
                 timUtcFromTimestamp(timestamp, year, month, day,
                                     hour, minute, second);
@@ -3671,7 +3675,8 @@ static void sqlColumnTime (sqlStmtType sqlStatement, intType column,
                       (1000000.0 * doubleTimestamp +
                        (doubleTimestamp >= 0.0 ? 0.5 : -0.5));
                 } /* if */
-                /* printf("TIMESTAMPTZOID timestamp: " FMT_D64 "\n", timestamp); */
+                logMessage(printf("TIMESTAMPTZOID timestamp: " FMT_D64 "\n",
+                                  timestamp););
                 timestamp = getTimestamp1970(timestamp, micro_second);
                 *time_zone = 0;
                 *is_dst = 0;
