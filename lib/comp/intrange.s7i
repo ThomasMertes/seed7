@@ -711,6 +711,82 @@ const func intRange: getIntMultRange (in intRange: factor1Range, in intRange: fa
   end func;
 
 
+const func intRange: getIntDivRange (in reference: dividend, in reference: divisor) is func
+  result
+    var intRange: quotientRange is intRange.value;
+  local
+    var intRange: dividendRange is intRange.value;
+    var intRange: divisorRange is intRange.value;
+    var reference: evaluatedParam is NIL;
+    var integer: dividendValue is 0;
+    var integer: divisorValue is 0;
+  begin
+    dividendRange := getIntRange(dividend);
+    divisorRange := getIntRange(divisor);
+    if getConstant(dividend, INTOBJECT, evaluatedParam) then
+      dividendValue := getValue(evaluatedParam, integer);
+      if dividendValue >= 0 then
+        quotientRange.minValue := -dividendValue;
+        quotientRange.maxValue := dividendValue;
+      elsif dividendValue <> integer.first then
+        quotientRange.minValue := dividendValue;
+        quotientRange.maxValue := -dividendValue;
+      end if;
+    elsif getConstant(divisor, INTOBJECT, evaluatedParam) then
+      divisorValue := getValue(evaluatedParam, integer);
+      if divisorValue > 0 then
+        quotientRange.minValue := dividendRange.minValue div divisorValue;
+        quotientRange.maxValue := dividendRange.maxValue div divisorValue;
+      elsif divisorValue = -1 then
+        quotientRange := getIntNegateRange(dividendRange);
+      elsif divisorValue < -1 then
+        quotientRange.minValue := dividendRange.maxValue div divisorValue;
+        quotientRange.maxValue := dividendRange.minValue div divisorValue;
+      end if;
+    end if;
+    quotientRange.mayOverflow := dividendRange.mayOverflow or
+                                 divisorRange.mayOverflow;
+  end func;
+
+
+const func intRange: getIntMDivRange (in reference: dividend, in reference: divisor) is func
+  result
+    var intRange: quotientRange is intRange.value;
+  local
+    var intRange: dividendRange is intRange.value;
+    var intRange: divisorRange is intRange.value;
+    var reference: evaluatedParam is NIL;
+    var integer: dividendValue is 0;
+    var integer: divisorValue is 0;
+  begin
+    dividendRange := getIntRange(dividend);
+    divisorRange := getIntRange(divisor);
+    if getConstant(dividend, INTOBJECT, evaluatedParam) then
+      divisorValue := getValue(evaluatedParam, integer);
+      if divisorValue >= 0 then
+        quotientRange.minValue := -divisorValue;
+        quotientRange.maxValue := divisorValue;
+      elsif divisorValue <> integer.first then
+        quotientRange.minValue := divisorValue;
+        quotientRange.maxValue := -divisorValue;
+      end if;
+    elsif getConstant(divisor, INTOBJECT, evaluatedParam) then
+      dividendValue := getValue(evaluatedParam, integer);
+      if dividendValue > 0 then
+        quotientRange.minValue := dividendRange.minValue mdiv dividendValue;
+        quotientRange.maxValue := dividendRange.maxValue mdiv dividendValue;
+      elsif dividendValue = -1 then
+        quotientRange := getIntNegateRange(dividendRange);
+      elsif dividendValue < -1 then
+        quotientRange.minValue := dividendRange.maxValue mdiv dividendValue;
+        quotientRange.maxValue := dividendRange.minValue mdiv dividendValue;
+      end if;
+    end if;
+    quotientRange.mayOverflow := dividendRange.mayOverflow or
+                                 divisorRange.mayOverflow;
+  end func;
+
+
 const func intRange: getArrValueRange (in reference: arr) is func
   result
     var intRange: valueRange is intRange.value;
@@ -1226,30 +1302,7 @@ const func intRange: getIntRange (in reference: intExpression) is func
                   "INT_BYTES_LE_2_UINT"}:
               valueRange := getIntBytes2UIntRange(params[1]);
             when {"INT_DIV"}:
-              if getConstant(params[3], INTOBJECT, evaluatedParam) then
-                number := getValue(evaluatedParam, integer);
-                argument1Range := getIntRange(params[1]);
-                if number > 0 then
-                  valueRange.minValue := argument1Range.minValue div number;
-                  valueRange.maxValue := argument1Range.maxValue div number;
-                elsif number = -1 then
-                  valueRange := getIntNegateRange(argument1Range);
-                elsif number < -1 then
-                  valueRange.minValue := argument1Range.maxValue div number;
-                  valueRange.maxValue := argument1Range.minValue div number;
-                end if;
-              elsif getConstant(params[1], INTOBJECT, evaluatedParam) then
-                number := getValue(evaluatedParam, integer);
-                if number >= 0 then
-                  valueRange.minValue := -number;
-                  valueRange.maxValue := number;
-                elsif number <> integer.first then
-                  valueRange.minValue := number;
-                  valueRange.maxValue := -number;
-                end if;
-              end if;
-              valueRange.mayOverflow := argument1Range.mayOverflow or
-                                        argument2Range.mayOverflow;
+              valueRange := getIntDivRange(params[1], params[3]);
             when {"INT_FACT"}:
               valueRange.minValue := 1;
               valueRange.maxValue := 2432902008176640000;
@@ -1290,30 +1343,7 @@ const func intRange: getIntRange (in reference: intExpression) is func
               valueRange := getIntLshiftRange(getIntRange(params[1]),
                                               getIntRange(params[3]));
             when {"INT_MDIV"}:
-              if getConstant(params[3], INTOBJECT, evaluatedParam) then
-                number := getValue(evaluatedParam, integer);
-                argument1Range := getIntRange(params[1]);
-                if number > 0 then
-                  valueRange.minValue := argument1Range.minValue mdiv number;
-                  valueRange.maxValue := argument1Range.maxValue mdiv number;
-                elsif number = -1 then
-                  valueRange := getIntNegateRange(argument1Range);
-                elsif number < -1 then
-                  valueRange.minValue := argument1Range.maxValue mdiv number;
-                  valueRange.maxValue := argument1Range.minValue mdiv number;
-                end if;
-              elsif getConstant(params[1], INTOBJECT, evaluatedParam) then
-                number := getValue(evaluatedParam, integer);
-                if number >= 0 then
-                  valueRange.minValue := -number;
-                  valueRange.maxValue := number;
-                elsif number <> integer.first then
-                  valueRange.minValue := number;
-                  valueRange.maxValue := -number;
-                end if;
-              end if;
-              valueRange.mayOverflow := argument1Range.mayOverflow or
-                                        argument2Range.mayOverflow;
+              valueRange := getIntMDivRange(params[1], params[3]);
             when {"INT_MOD"}:
               valueRange := getIntModRange(params[1], params[3]);
             when {"INT_MULT"}:
