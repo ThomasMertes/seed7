@@ -734,7 +734,12 @@ const func intRange: getIntDivRange (in reference: dividend, in reference: divis
       end if;
     elsif getConstant(divisor, INTOBJECT, evaluatedParam) then
       divisorValue := getValue(evaluatedParam, integer);
-      if divisorValue > 0 then
+      if config.optimizeDivOfProduct and
+          isActionExpression(dividend, "INT_MULT") and
+          (getConstant(getActionParameter(dividend, 1), INTOBJECT, evaluatedParam) or
+           getConstant(getActionParameter(dividend, 3), INTOBJECT, evaluatedParam)) then
+        noop;  # Because of this optimization quotientRange covers the whole range.
+      elsif divisorValue > 0 then
         quotientRange.minValue := dividendRange.minValue div divisorValue;
         quotientRange.maxValue := dividendRange.maxValue div divisorValue;
       elsif divisorValue = -1 then
@@ -772,7 +777,12 @@ const func intRange: getIntMDivRange (in reference: dividend, in reference: divi
       end if;
     elsif getConstant(divisor, INTOBJECT, evaluatedParam) then
       dividendValue := getValue(evaluatedParam, integer);
-      if dividendValue > 0 then
+      if config.optimizeDivOfProduct and
+          isActionExpression(dividend, "INT_MULT") and
+          (getConstant(getActionParameter(dividend, 1), INTOBJECT, evaluatedParam) or
+           getConstant(getActionParameter(dividend, 3), INTOBJECT, evaluatedParam)) then
+        noop;  # Because of this optimization quotientRange covers the whole range.
+      elsif dividendValue > 0 then
         quotientRange.minValue := dividendRange.minValue mdiv dividendValue;
         quotientRange.maxValue := dividendRange.maxValue mdiv dividendValue;
       elsif dividendValue = -1 then
