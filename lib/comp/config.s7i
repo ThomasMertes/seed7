@@ -47,6 +47,7 @@ const type: compilerConfig is new struct
     var boolean: useSpecialCaseFunctions is FALSE;
     var boolean: optimizeStringFunctions is FALSE;
     var boolean: modDividendOptimization is FALSE;
+    var boolean: optimizeDivOfProduct    is FALSE;
     var boolean: callOptimizeIntAdd      is FALSE;
     var boolean: reduceOverflowChecks    is FALSE;
     var boolean: optimizeComparisons     is FALSE;
@@ -101,6 +102,7 @@ const proc: setOptimizationSettings (in integer: evaluate_const_expr) is func
     config.structFreelist          := evaluate_const_expr >= 3;
     # config.fixArrayFreelist        := evaluate_const_expr >= 3;
     config.modDividendOptimization := evaluate_const_expr >= 3;
+    config.optimizeDivOfProduct    := evaluate_const_expr >= 3;
     config.reduceOverflowChecks    := evaluate_const_expr >= 3;
     config.optimizeComparisons     := evaluate_const_expr >= 3;
     config.optimizeFixedSizeArrays := evaluate_const_expr >= 2;

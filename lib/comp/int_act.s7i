@@ -3372,11 +3372,13 @@ const proc: process_const_int_div (in reference: dividend, in integer: divisor,
       c_expr.expr &:= "(";
       process_expr(dividend, c_expr);
       c_expr.expr &:= ")";
-    elsif isActionExpression(dividend, "INT_MULT") and
+    elsif config.optimizeDivOfProduct and
+        isActionExpression(dividend, "INT_MULT") and
         getConstant(getActionParameter(dividend, 3), INTOBJECT, evaluatedFactor) then
       done := optimize_div_of_product(getActionParameter(dividend, 1),
             getValue(evaluatedFactor, integer), divisor, c_expr);
-    elsif isActionExpression(dividend, "INT_MULT") and
+    elsif config.optimizeDivOfProduct and
+        isActionExpression(dividend, "INT_MULT") and
         getConstant(getActionParameter(dividend, 1), INTOBJECT, evaluatedFactor) then
       done := optimize_div_of_product(getActionParameter(dividend, 3),
             getValue(evaluatedFactor, integer), divisor, c_expr);
@@ -4055,7 +4057,8 @@ const proc: process_const_int_lshift (in reference: number, in integer: lshift,
       minAllowedNumber := integer.first >> lshift;
       maxAllowedNumber := integer.last >> lshift;
       number_range := getIntRange(number);
-      if number_range <> intRange.value then
+      if not number_range.mayOverflow and
+          number_range <> intRange.value then
         if  number_range.minValue >= minAllowedNumber and
             number_range.maxValue <= maxAllowedNumber then
           # This lshift cannot overflow
@@ -4473,11 +4476,13 @@ const proc: process_const_int_mdiv (in reference: dividend, in integer: divisor,
       c_expr.expr &:= "(";
       process_expr(dividend, c_expr);
       c_expr.expr &:= ")";
-    elsif isActionExpression(dividend, "INT_MULT") and
+    elsif config.optimizeDivOfProduct and
+        isActionExpression(dividend, "INT_MULT") and
         getConstant(getActionParameter(dividend, 3), INTOBJECT, evaluatedFactor) then
       done := optimize_mdiv_of_product(getActionParameter(dividend, 1),
             getValue(evaluatedFactor, integer), divisor, c_expr);
-    elsif isActionExpression(dividend, "INT_MULT") and
+    elsif config.optimizeDivOfProduct and
+        isActionExpression(dividend, "INT_MULT") and
         getConstant(getActionParameter(dividend, 1), INTOBJECT, evaluatedFactor) then
       done := optimize_mdiv_of_product(getActionParameter(dividend, 3),
             getValue(evaluatedFactor, integer), divisor, c_expr);
