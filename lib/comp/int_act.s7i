@@ -1355,7 +1355,8 @@ const proc: optimize_int_add (in addSubIntListType: addSubParamList,
             else
               sumRange := getIntSbtrRange(summand1Range, summand2Range);
             end if;
-            if not sumRange.mayOverflow then
+            if not (sumRange.operationMayUnderflow or
+                    sumRange.operationMayOverflow) then
               countOverflowOptimizations(c_expr);
               if doAdd then
                 c_expr.expr &:= "/*no_overflow_check_add*/(";
@@ -1367,7 +1368,9 @@ const proc: optimize_int_add (in addSubIntListType: addSubParamList,
                 c_expr.expr &:= ") - ";
               end if;
               c_expr.expr &:= integerLiteral(summand2Value);
-            elsif sumRange.minValue = 0 and sumRange.maxValue = -1 and sumRange.mayOverflow then
+            elsif sumRange.minValue = 0 and sumRange.maxValue = -1 and
+                  (sumRange.operationMayUnderflow or
+                   sumRange.operationMayOverflow) then
               warning(DOES_RAISE, "OVERFLOW_ERROR", c_expr);
               c_expr.expr &:= intRaiseError("OVERFLOW_ERROR");
             else
@@ -1386,7 +1389,8 @@ const proc: optimize_int_add (in addSubIntListType: addSubParamList,
           else
             sumRange := getIntSbtrRange(summand1Range, summand2Range);
           end if;
-          if not sumRange.mayOverflow then
+          if not (sumRange.operationMayUnderflow or
+                  sumRange.operationMayOverflow) then
             countOverflowOptimizations(c_expr);
             if doAdd then
               c_expr.expr &:= "/*no_overflow_check_add*/(";
@@ -3696,7 +3700,8 @@ const proc: process (INT_EQ, in reference: function,
     if config.optimizeComparisons then
       number1Range := getIntRange(params[1]);
       number2Range := getIntRange(params[3]);
-      if not number1Range.mayRaiseException and not number2Range.mayRaiseException then
+      if not number1Range.mayRaiseException and
+          not number2Range.mayRaiseException then
         if number1Range.minValue = number1Range.maxValue and
             number2Range.minValue = number2Range.maxValue and
             number1Range.minValue = number2Range.minValue then
@@ -3770,7 +3775,8 @@ const proc: process (INT_GE, in reference: function,
     if config.optimizeComparisons then
       number1Range := getIntRange(params[1]);
       number2Range := getIntRange(params[3]);
-      if not number1Range.mayRaiseException and not number2Range.mayRaiseException then
+      if not number1Range.mayRaiseException and
+          not number2Range.mayRaiseException then
         if number1Range.minValue >= number2Range.maxValue then
           warning(COMPARISON_RESULT_CONSTANT, ">=", TRUE, c_expr);
           incr(count.optimizations);
@@ -3805,7 +3811,8 @@ const proc: process (INT_GT, in reference: function,
     if config.optimizeComparisons then
       number1Range := getIntRange(params[1]);
       number2Range := getIntRange(params[3]);
-      if not number1Range.mayRaiseException and not number2Range.mayRaiseException then
+      if not number1Range.mayRaiseException and
+          not number2Range.mayRaiseException then
         if number1Range.minValue > number2Range.maxValue then
           warning(COMPARISON_RESULT_CONSTANT, ">", TRUE, c_expr);
           incr(count.optimizations);
@@ -3941,7 +3948,8 @@ const proc: process (INT_LE, in reference: function,
     if config.optimizeComparisons then
       number1Range := getIntRange(params[1]);
       number2Range := getIntRange(params[3]);
-      if not number1Range.mayRaiseException and not number2Range.mayRaiseException then
+      if not number1Range.mayRaiseException and
+          not number2Range.mayRaiseException then
         if number1Range.maxValue <= number2Range.minValue then
           warning(COMPARISON_RESULT_CONSTANT, "<=", TRUE, c_expr);
           incr(count.optimizations);
@@ -4386,7 +4394,8 @@ const proc: process (INT_LT, in reference: function,
     if config.optimizeComparisons then
       number1Range := getIntRange(params[1]);
       number2Range := getIntRange(params[3]);
-      if not number1Range.mayRaiseException and not number2Range.mayRaiseException then
+      if not number1Range.mayRaiseException and
+          not number2Range.mayRaiseException then
         if number1Range.maxValue < number2Range.minValue then
           warning(COMPARISON_RESULT_CONSTANT, "<", TRUE, c_expr);
           incr(count.optimizations);
@@ -5856,7 +5865,8 @@ const proc: process (INT_MULT, in reference: function,
         if config.reduceOverflowChecks then
           productRange := getIntMultRange(getIntRange(params[1]),
                                           getIntRange(params[3]));
-          if productRange.mayOverflow then
+          if productRange.operationMayUnderflow or
+              productRange.operationMayOverflow then
             doOverflowCheck := TRUE;
           else
             countOverflowOptimizations(c_expr);
@@ -6069,7 +6079,8 @@ const proc: process (INT_NE, in reference: function,
     if config.optimizeComparisons then
       number1Range := getIntRange(params[1]);
       number2Range := getIntRange(params[3]);
-      if not number1Range.mayRaiseException and not number2Range.mayRaiseException then
+      if not number1Range.mayRaiseException and
+          not number2Range.mayRaiseException then
         if number1Range.maxValue < number2Range.minValue or
             number1Range.minValue > number2Range.maxValue then
           warning(COMPARISON_RESULT_CONSTANT, "<>", TRUE, c_expr);
