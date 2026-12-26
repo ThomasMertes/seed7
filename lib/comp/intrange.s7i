@@ -503,7 +503,7 @@ const func intRange: getIntNegateRange (in intRange: argument1Range) is func
       end if;
     end if;
     negatedRange.mayRaiseException := argument1Range.mayRaiseException or
-                                      negatedRange.mayOverflow;
+                                      negatedRange.operationMayOverflow;
     negatedRange.mayUnderflow := argument1Range.mayUnderflow;
     negatedRange.mayOverflow := negatedRange.operationMayOverflow or
                                 argument1Range.mayOverflow;
@@ -516,7 +516,10 @@ const func intRange: getIntMultRange (in integer: factor1, in intRange: factor2R
   local
     var boolean: valueOutOfRange is FALSE;
   begin
-    if factor1 >= 2 then
+    if factor2Range.minValue > factor2Range.maxValue then
+      productRange.minValue := 0;
+      productRange.maxValue := -1;
+    elsif factor1 >= 2 then
       if factor2Range.minValue <= integer.last div factor1 then
         if factor2Range.minValue >= integer.first div factor1 then
           productRange.minValue := factor2Range.minValue * factor1;
@@ -553,10 +556,10 @@ const func intRange: getIntMultRange (in integer: factor1, in intRange: factor2R
           productRange.maxValue := factor2Range.minValue * factor1;
         else
           productRange.maxValue := integer.last div factor1 * factor1;
-          productRange.operationMayUnderflow := TRUE;
+          productRange.operationMayOverflow := TRUE;
         end if;
       else
-        productRange.operationMayOverflow := TRUE;
+        productRange.operationMayUnderflow := TRUE;
         valueOutOfRange := TRUE;
       end if;
       if factor2Range.maxValue >= integer.last div factor1 then
@@ -576,7 +579,8 @@ const func intRange: getIntMultRange (in integer: factor1, in intRange: factor2R
       productRange.maxValue := -1;
     end if;
     productRange.mayRaiseException := factor2Range.mayRaiseException or
-                                      productRange.mayOverflow;
+                                      productRange.operationMayUnderflow or
+                                      productRange.operationMayOverflow;
     productRange.mayUnderflow := productRange.operationMayUnderflow or
                                  factor2Range.mayUnderflow;
     productRange.mayOverflow := productRange.operationMayOverflow or
@@ -591,7 +595,6 @@ const func intRange: getIntMultRange (in intRange: factor1Range, in intRange: fa
     var boolean: valueOutOfRange is FALSE;
     var integer: minProduct is integer.last;
     var integer: maxProduct is integer.first;
-    var boolean: maxFound is FALSE;
   begin
     if factor1Range.minValue > factor1Range.maxValue or
         factor2Range.minValue > factor2Range.maxValue then
@@ -844,6 +847,7 @@ const func intRange: getStrLenRange (in reference: stri) is func
                                  length(bytes(argumentRange.maxValue, SIGNED, LE)));
     elsif isActionExpression(stri, "INT_BYTES_BE_UNSIGNED") or
           isActionExpression(stri, "INT_BYTES_LE_UNSIGNED") then
+      argumentRange := getIntRange(getActionParameter(stri, 1));
       valueRange.minValue := 1;
       valueRange.maxValue := max(length(bytes(max(0, argumentRange.minValue), UNSIGNED, LE)),
                                  length(bytes(max(0, argumentRange.maxValue), UNSIGNED, LE)));
@@ -1383,9 +1387,6 @@ const func intRange: getIntRange (in reference: intExpression) is func
                 if number >= 0 then
                   valueRange.minValue := 0;
                   valueRange.maxValue := number;
-                elsif number = 0 then
-                  valueRange.minValue := 0;
-                  valueRange.maxValue := 0;
                 else # number < 0 then
                   valueRange.minValue := number;
                   valueRange.maxValue := 0;
