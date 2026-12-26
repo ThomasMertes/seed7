@@ -608,7 +608,7 @@ const proc: process_prc_for (in reference: variable, in reference: startExpr,
         endRange := getIntRange(endExpr);
         if for_to then
           if endRange.maxValue >= integer.last - (step_value - 1) or
-              endRange.mayOverflow then
+              endRange.mayUnderflow or endRange.mayOverflow then
             incr(count.rangeChecks);
             statement.expr &:= "if (rngChk(";
             statement.expr &:= end_name;
@@ -626,7 +626,7 @@ const proc: process_prc_for (in reference: variable, in reference: startExpr,
           end if;
         else
           if endRange.minValue <= integer.first + (step_value - 1) or
-              endRange.mayUnderflow then
+              endRange.mayUnderflow or endRange.mayOverflow then
             incr(count.rangeChecks);
             statement.expr &:= "if (rngChk(";
             statement.expr &:= end_name;
@@ -651,7 +651,7 @@ const proc: process_prc_for (in reference: variable, in reference: startExpr,
         if for_to then
           if stepRange.maxValue > 0 and
               (endRange.maxValue >= integer.last - pred(stepRange.maxValue) or
-               endRange.mayOverflow) then
+               endRange.mayUnderflow or endRange.mayOverflow) then
             incr(count.rangeChecks);
             statement.expr &:= "if (rngChk(";
             statement.expr &:= step_name;
@@ -669,7 +669,7 @@ const proc: process_prc_for (in reference: variable, in reference: startExpr,
         else
           if stepRange.maxValue > 0 and
               (endRange.minValue <= integer.first + pred(stepRange.maxValue)  or
-               endRange.mayUnderflow) then
+               endRange.mayUnderflow or endRange.mayOverflow) then
             incr(count.rangeChecks);
             statement.expr &:= "if (rngChk(";
             statement.expr &:= step_name;
