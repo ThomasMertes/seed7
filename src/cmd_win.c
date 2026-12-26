@@ -728,11 +728,20 @@ static striType getSymlinkDestination (const wchar_t *osSymlinkPath,
       /* An absolute substitute name starts with \??\c:\    */
       /* (assuming that the drive letter of the path is c). */
       /* Our check allows also variants of this prefix.     */
-      if (substituteNameLength < 7 ||
-          substituteName[2] != (wchar_t) '?'  ||
-          substituteName[3] != (wchar_t) '\\' ||
-          substituteName[5] != (wchar_t) ':'  ||
-          substituteName[6] != (wchar_t) '\\') {
+      if (substituteNameLength >= PREFIX_LEN &&
+          substituteName[2] == (wchar_t) '?' &&
+          substituteName[3] == (wchar_t) '\\') {
+        if (substituteNameLength >= 7 &&
+            substituteName[5] == (wchar_t) ':' &&
+            substituteName[6] == (wchar_t) '\\') {
+          /* Skip the prefix \??\ */
+          destination = cp_from_os_path_buffer(&substituteName[PREFIX_LEN],
+              substituteNameLength - PREFIX_LEN, err_info);
+        } else {
+          *err_info = FILE_ERROR;
+          destination = NULL;
+        } /* if */
+      } else {
         /* This is a root relative symbolic link. It is relative */
         /* to the drive of the symlink (and not relative to the  */
         /* current working drive). A root relative symbolic link */
@@ -754,10 +763,6 @@ static striType getSymlinkDestination (const wchar_t *osSymlinkPath,
               err_info);
           FREE_OS_STRI(osTargetPath);
         } /* if */
-      } else {
-        /* Skip the prefix \??\ */
-        destination = cp_from_os_path_buffer(&substituteName[PREFIX_LEN],
-            substituteNameLength - PREFIX_LEN, err_info);
       } /* if */
     } else {
       /* Relative substitute name */
@@ -949,11 +954,32 @@ static const wchar_t *followSymlinkRecursive (const wchar_t *osSymlinkPath,
       /* Our check allows also variants of this prefix.     */
       /* For the recursive call we need a prefix of \\?\c:\ */
       /* (=PATH_PREFIX) instead.                            */
-      if (substituteNameLength < 7 ||
-          substituteName[2] != (wchar_t) '?'  ||
-          substituteName[3] != (wchar_t) '\\' ||
-          substituteName[5] != (wchar_t) ':'  ||
-          substituteName[6] != (wchar_t) '\\') {
+      if (substituteNameLength >= PREFIX_LEN &&
+          substituteName[2] == (wchar_t) '?' &&
+          substituteName[3] == (wchar_t) '\\') {
+        if (substituteNameLength >= 7 &&
+            substituteName[5] == (wchar_t) ':' &&
+            substituteName[6] == (wchar_t) '\\') {
+          if (unlikely(!ALLOC_OS_STRI(destination,
+                                      (memSizeType) substituteNameLength))) {
+            errno = EACCES;
+            result = NULL;
+          } else {
+            memcpy(destination, substituteName, substituteNameByteLen);
+            /* Overwrite the substitute prefix \??\      */
+            /* with the extended length path prefix \\?\ */
+            memcpy(destination, PATH_PREFIX, PREFIX_LEN * sizeof(wchar_t));
+            destination[substituteNameLength] = '\0';
+            result = winFollowSymlink(destination, numberOfFollowsAllowed - 1);
+            if (result != destination) {
+              FREE_OS_STRI(destination);
+            } /* if */
+          } /* if */
+        } else {
+          errno = EACCES;
+          result = NULL;
+        } /* if */
+      } else {
         /* This is a root relative symbolic link. It is relative */
         /* to the drive of the symlink (and not relative to the  */
         /* current working drive). A root relative symbolic link */
@@ -974,20 +1000,6 @@ static const wchar_t *followSymlinkRecursive (const wchar_t *osSymlinkPath,
           if (result != destination) {
             FREE_OS_STRI(destination);
           } /* if */
-        } /* if */
-      } else if (unlikely(!ALLOC_OS_STRI(destination,
-                           (memSizeType) substituteNameLength))) {
-        errno = EACCES;
-        result = NULL;
-      } else {
-        memcpy(destination, substituteName, substituteNameByteLen);
-        /* Overwrite the substitute prefix \??\      */
-        /* with the extended length path prefix \\?\ */
-        memcpy(destination, PATH_PREFIX, PREFIX_LEN * sizeof(wchar_t));
-        destination[substituteNameLength] = '\0';
-        result = winFollowSymlink(destination, numberOfFollowsAllowed - 1);
-        if (result != destination) {
-          FREE_OS_STRI(destination);
         } /* if */
       } /* if */
     } else {
@@ -1202,11 +1214,29 @@ static void createSymlink (const wchar_t *osSymlinkPath,
       /* An absolute substitute name starts with \??\c:\    */
       /* (assuming that the drive letter of the path is c). */
       /* Our check allows also variants of this prefix.     */
-      if (substituteNameLength < 7 ||
-          substituteName[2] != (wchar_t) '?'  ||
-          substituteName[3] != (wchar_t) '\\' ||
-          substituteName[5] != (wchar_t) ':'  ||
-          substituteName[6] != (wchar_t) '\\') {
+      if (substituteNameLength >= PREFIX_LEN &&
+          substituteName[2] == (wchar_t) '?' &&
+          substituteName[3] == (wchar_t) '\\') {
+        if (substituteNameLength >= 7 &&
+            substituteName[5] == (wchar_t) ':' &&
+            substituteName[6] == (wchar_t) '\\') {
+          if (unlikely(!ALLOC_OS_STRI(destination,
+                                      (memSizeType) substituteNameLength - PREFIX_LEN))) {
+            *err_info = MEMORY_ERROR;
+          } else {
+            /* Omit the substitute prefix \??\ from the destination path. */
+            memcpy(destination, &substituteName[PREFIX_LEN],
+                   substituteNameByteLen - PREFIX_LEN * sizeof(wchar_t));
+            destination[substituteNameLength - PREFIX_LEN] = '\0';
+            if (unlikely(wSymlink(destination, osSymlinkPath) != 0)) {
+              *err_info = FILE_ERROR;
+            } /* if */
+            FREE_OS_STRI(destination);
+          } /* if */
+	} else {
+	  *err_info = FILE_ERROR;
+        } /* if */
+      } else {
         /* This is a root relative symbolic link. It is relative */
         /* to the drive of the symlink (and not relative to the  */
         /* current working drive). A root relative symbolic link */
@@ -1234,18 +1264,6 @@ static void createSymlink (const wchar_t *osSymlinkPath,
           } /* if */
           FREE_OS_STRI(destination);
         } /* if */
-      } else if (unlikely(!ALLOC_OS_STRI(destination,
-                           (memSizeType) substituteNameLength - PREFIX_LEN))) {
-        *err_info = MEMORY_ERROR;
-      } else {
-        /* Omit the substitute prefix \??\ from the destination path. */
-        memcpy(destination, &substituteName[PREFIX_LEN],
-               substituteNameByteLen - PREFIX_LEN * sizeof(wchar_t));
-        destination[substituteNameLength - PREFIX_LEN] = '\0';
-        if (unlikely(wSymlink(destination, osSymlinkPath) != 0)) {
-          *err_info = FILE_ERROR;
-        } /* if */
-        FREE_OS_STRI(destination);
       } /* if */
     } else {
       /* Relative substitute name */
