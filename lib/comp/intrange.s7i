@@ -699,11 +699,13 @@ const func intRange: getIntMultRange (in intRange: factor1Range, in intRange: fa
         productRange.minValue := 0;
         productRange.maxValue := -1;
       end if;
-      productRange.mayRaiseException := factor1Range.mayRaiseException or
+      productRange.mayRaiseException := productRange.mayRaiseException or
+                                        factor1Range.mayRaiseException or
                                         factor2Range.mayRaiseException or
                                         operationMayOverflow;
     end if;
-    productRange.mayOverflow := operationMayOverflow or
+    productRange.mayOverflow := productRange.mayOverflow or
+                                operationMayOverflow or
                                 factor1Range.mayOverflow or
                                 factor2Range.mayOverflow;
   end func;
