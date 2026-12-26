@@ -148,11 +148,21 @@ static void free_hash2 (hashType old_hash, objectType key_destr_func,
 
 
 
+/**
+ *  Create a hash element with copies of key and data.
+ *  The create functions of key and data might raise an exception.
+ *  In this case fail_flag is set. If data cannot be created the
+ *  already created key is destroyed with the destructor of its type.
+ *  @return the new hash element, or
+ *          NULL if an error occurred. In this case err_info is set.
+ */
 static hashElemType new_helem (objectType key, objectType data,
     objectType key_create_func, objectType data_create_func, errInfoType *err_info)
 
   {
     hashElemType helem;
+    failStateStruct savedFailState;
+    errInfoType destroy_err_info = OKAY_NO_ERROR;
 
   /* new_helem */
     if (unlikely(!ALLOC_RECORD(helem, hashElemRecord, count.helem))) {
@@ -162,12 +172,25 @@ static hashElemType new_helem (objectType key, objectType data,
       INIT_CATEGORY_OF_VAR(&helem->key, DECLAREDOBJECT);
       helem->key.type_of = key->type_of;
       param3_call(key_create_func, &helem->key, SYS_CREA_OBJECT, key);
-      helem->data.descriptor.property = NULL;
-      INIT_CATEGORY_OF_VAR(&helem->data, DECLAREDOBJECT);
-      helem->data.type_of = data->type_of;
-      param3_call(data_create_func, &helem->data, SYS_CREA_OBJECT, data);
-      helem->next_less = NULL;
-      helem->next_greater = NULL;
+      if (likely(!fail_flag)) {
+        helem->data.descriptor.property = NULL;
+        INIT_CATEGORY_OF_VAR(&helem->data, DECLAREDOBJECT);
+        helem->data.type_of = data->type_of;
+        param3_call(data_create_func, &helem->data, SYS_CREA_OBJECT, data);
+        if (unlikely(fail_flag)) {
+          saveFailState(&savedFailState);
+          do_destroy(&helem->key, &destroy_err_info);
+          restoreFailState(&savedFailState);
+        } /* if */
+      } /* if */
+      if (unlikely(fail_flag)) {
+        FREE_RECORD(helem, hashElemRecord, count.helem);
+        helem = NULL;
+        *err_info = MEMORY_ERROR;
+      } else {
+        helem->next_less = NULL;
+        helem->next_greater = NULL;
+      } /* if */
     } /* if */
     return helem;
   } /* new_helem */
@@ -192,6 +215,14 @@ static hashType new_hash (unsigned int bits)
 
 
 
+/**
+ *  Copy a hash element and all elements below it.
+ *  The create functions of key and data might raise an exception.
+ *  In this case fail_flag is set and the key respectively data has not
+ *  been created. It gets the category FORWARDOBJECT, to assure that
+ *  free_helem() does not attempt to destroy it. After an error no more
+ *  elements are copied. The result can always be freed with free_helem().
+ */
 static hashElemType create_helem (hashElemType source_helem,
     objectType key_create_func, objectType data_create_func,
     errInfoType *err_info)
@@ -209,19 +240,29 @@ static hashElemType create_helem (hashElemType source_helem,
       SET_ANY_FLAG(&dest_helem->key, HAS_POSINFO(&source_helem->key));
       dest_helem->key.type_of = source_helem->key.type_of;
       param3_call(key_create_func, &dest_helem->key, SYS_CREA_OBJECT, &source_helem->key);
+      if (unlikely(fail_flag)) {
+        SET_CATEGORY_OF_OBJ(&dest_helem->key, FORWARDOBJECT);
+        *err_info = MEMORY_ERROR;
+      } /* if */
       memcpy(&dest_helem->data.descriptor, &source_helem->data.descriptor,
              sizeof(descriptorUnion));
       INIT_CATEGORY_OF_VAR(&dest_helem->data, DECLAREDOBJECT);
       SET_ANY_FLAG(&dest_helem->data, HAS_POSINFO(&source_helem->data));
       dest_helem->data.type_of = source_helem->data.type_of;
-      param3_call(data_create_func, &dest_helem->data, SYS_CREA_OBJECT, &source_helem->data);
-      if (source_helem->next_less != NULL) {
+      if (likely(*err_info == OKAY_NO_ERROR)) {
+        param3_call(data_create_func, &dest_helem->data, SYS_CREA_OBJECT, &source_helem->data);
+      } /* if */
+      if (unlikely(fail_flag)) {
+        SET_CATEGORY_OF_OBJ(&dest_helem->data, FORWARDOBJECT);
+        *err_info = MEMORY_ERROR;
+      } /* if */
+      if (source_helem->next_less != NULL && *err_info == OKAY_NO_ERROR) {
         dest_helem->next_less = create_helem(source_helem->next_less,
             key_create_func, data_create_func, err_info);
       } else {
         dest_helem->next_less = NULL;
       } /* if */
-      if (source_helem->next_greater != NULL) {
+      if (source_helem->next_greater != NULL && *err_info == OKAY_NO_ERROR) {
         dest_helem->next_greater = create_helem(source_helem->next_greater,
             key_create_func, data_create_func, err_info);
       } else {
@@ -233,6 +274,10 @@ static hashElemType create_helem (hashElemType source_helem,
 
 
 
+/**
+ *  Copy the elements of source_hash to dest_hash_table.
+ *  After an error the rest of dest_hash_table is filled with NULL.
+ */
 static void copy_hash (hashElemType *dest_hash_table,
     hashType source_hash, objectType key_create_func,
     objectType data_create_func, errInfoType *err_info)
@@ -247,7 +292,8 @@ static void copy_hash (hashElemType *dest_hash_table,
     source_helem = &source_hash->table[0];
     dest_helem = dest_hash_table;
     while (number > 0) {
-      while (number > 0 && *source_helem == NULL) {
+      while (number > 0 &&
+             (*source_helem == NULL || *err_info != OKAY_NO_ERROR)) {
         *dest_helem = NULL;
         number--;
         source_helem++;
@@ -721,6 +767,8 @@ objectType hsh_cpy (listType arguments)
     objectType data_create_func;
     objectType data_destr_func;
     objectType hash_exec_object;
+    failStateStruct savedFailState;
+    boolType isFailStateSaved = FALSE;
     errInfoType err_info = OKAY_NO_ERROR;
 
   /* hsh_cpy */
@@ -772,11 +820,18 @@ objectType hsh_cpy (listType arguments)
         copy_hash(dest_hash->table, source_hash, key_create_func,
                   data_create_func, &err_info);
         if (unlikely(fail_flag || err_info != OKAY_NO_ERROR)) {
-          free_hash2(dest->value.hashValue, key_destr_func,
-              data_destr_func);
+          if (fail_flag) {
+            /* An exception was raised by a create function. */
+            saveFailState(&savedFailState);
+            isFailStateSaved = TRUE;
+          } /* if */
+          free_hash2(dest_hash, key_destr_func, data_destr_func);
           memset(dest_hash->table, 0,
                  dest_hash->table_size * sizeof(hashElemType));
           dest_hash->size = 0;
+          if (isFailStateSaved) {
+            restoreFailState(&savedFailState);
+          } /* if */
           if (!fail_flag) {
             return raise_with_obj_and_args(SYS_MEM_EXCEPTION,
                                            hash_exec_object, arguments);
@@ -808,6 +863,8 @@ objectType hsh_create (listType arguments)
     objectType data_create_func;
     objectType data_destr_func;
     objectType hash_exec_object;
+    failStateStruct savedFailState;
+    boolType isFailStateSaved = FALSE;
     errInfoType err_info = OKAY_NO_ERROR;
 
   /* hsh_create */
@@ -845,11 +902,19 @@ objectType hsh_create (listType arguments)
           key_create_func, data_create_func, &err_info);
       if (unlikely(fail_flag || err_info != OKAY_NO_ERROR)) {
         if (dest->value.hashValue != NULL) {
+          if (fail_flag) {
+            /* An exception was raised by a create function. */
+            saveFailState(&savedFailState);
+            isFailStateSaved = TRUE;
+          } /* if */
           free_hash2(dest->value.hashValue, key_destr_func,
                      data_destr_func);
           FREE_HASH(dest->value.hashValue,
                     dest->value.hashValue->table_size);
           dest->value.hashValue = NULL;
+          if (isFailStateSaved) {
+            restoreFailState(&savedFailState);
+          } /* if */
         } /* if */
         if (!fail_flag) {
           return raise_with_obj_and_args(SYS_MEM_EXCEPTION,
