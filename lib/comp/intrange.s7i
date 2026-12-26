@@ -27,9 +27,6 @@
 const type: intRange is new struct
     var integer: minValue is integer.first;
     var integer: maxValue is integer.last;
-    var boolean: operationMayUnderflow is FALSE;
-    var boolean: operationMayOverflow is FALSE;
-    var boolean: mayUnderflow is FALSE;
     var boolean: mayOverflow is FALSE;
     var boolean: mayRaiseException is TRUE;
   end struct;
@@ -57,9 +54,6 @@ const func intRange: getIntRange (in integer: number) is func
   begin
     numberRange.minValue := number;
     numberRange.maxValue := number;
-    numberRange.operationMayUnderflow := FALSE;
-    numberRange.operationMayOverflow := FALSE;
-    numberRange.mayUnderflow := FALSE;
     numberRange.mayOverflow := FALSE;
     numberRange.mayRaiseException := FALSE;
   end func;
@@ -71,6 +65,8 @@ const func intRange: getIntRange (in reference: intExpression) is forward;
 const func intRange: getIntAbsRange (in intRange: argument1Range) is func
   result
     var intRange: absRange is intRange.value;
+  local
+    var boolean: operationMayOverflow is FALSE;
   begin
     if argument1Range.minValue > argument1Range.maxValue then
       absRange.minValue := 0;
@@ -88,7 +84,7 @@ const func intRange: getIntAbsRange (in intRange: argument1Range) is func
             absRange.minValue := -argument1Range.maxValue;
           end if;
         end if;
-        absRange.operationMayOverflow := TRUE;
+        operationMayOverflow := TRUE;
       else
         if argument1Range.minValue <= 0 and argument1Range.maxValue >= 0 then
           absRange.minValue := 0;
@@ -100,11 +96,9 @@ const func intRange: getIntAbsRange (in intRange: argument1Range) is func
                                abs(argument1Range.maxValue));
       end if;
       absRange.mayRaiseException := argument1Range.mayRaiseException or
-                                    absRange.operationMayUnderflow or
-                                    absRange.operationMayOverflow;
+                                    operationMayOverflow;
     end if;
-    absRange.mayUnderflow := argument1Range.mayUnderflow;
-    absRange.mayOverflow := absRange.operationMayOverflow or
+    absRange.mayOverflow := operationMayOverflow or
                             argument1Range.mayOverflow;
   end func;
 
@@ -113,6 +107,7 @@ const func intRange: getIntAddRange (in intRange: summand1Range, in intRange: su
   result
     var intRange: sumRange is intRange.value;
   local
+    var boolean: operationMayOverflow is FALSE;
     var boolean: valueOutOfRange is FALSE;
   begin
     if summand1Range.minValue > summand1Range.maxValue or
@@ -125,14 +120,14 @@ const func intRange: getIntAddRange (in intRange: summand1Range, in intRange: su
             summand1Range.minValue >= integer.first - summand2Range.minValue then
           sumRange.minValue := summand1Range.minValue + summand2Range.minValue;
         else
-          sumRange.operationMayUnderflow := TRUE;
+          operationMayOverflow := TRUE;
         end if;
       else
         if summand2Range.minValue <= 0 or
             summand1Range.minValue <= integer.last - summand2Range.minValue then
           sumRange.minValue := summand1Range.minValue + summand2Range.minValue;
         else
-          sumRange.operationMayOverflow := TRUE;
+          operationMayOverflow := TRUE;
           valueOutOfRange := TRUE;
         end if
       end if;
@@ -141,14 +136,14 @@ const func intRange: getIntAddRange (in intRange: summand1Range, in intRange: su
             summand1Range.maxValue <= integer.last - summand2Range.maxValue then
           sumRange.maxValue := summand1Range.maxValue + summand2Range.maxValue;
         else
-          sumRange.operationMayOverflow := TRUE;
+          operationMayOverflow := TRUE;
         end if;
       else
         if summand2Range.maxValue >= 0 or
             summand1Range.maxValue >= integer.first - summand2Range.maxValue then
           sumRange.maxValue := summand1Range.maxValue + summand2Range.maxValue;
         else
-          sumRange.operationMayUnderflow := TRUE;
+          operationMayOverflow := TRUE;
           valueOutOfRange := TRUE;
         end if
       end if;
@@ -158,13 +153,9 @@ const func intRange: getIntAddRange (in intRange: summand1Range, in intRange: su
       end if;
       sumRange.mayRaiseException := summand1Range.mayRaiseException or
                                     summand2Range.mayRaiseException or
-                                    sumRange.operationMayUnderflow or
-                                    sumRange.operationMayOverflow;
+                                    operationMayOverflow;
     end if;
-    sumRange.mayUnderflow := sumRange.operationMayUnderflow or
-                             summand1Range.mayUnderflow or
-                             summand2Range.mayUnderflow;
-    sumRange.mayOverflow := sumRange.operationMayOverflow or
+    sumRange.mayOverflow := operationMayOverflow or
                             summand1Range.mayOverflow or
                             summand2Range.mayOverflow;
   end func;
@@ -174,6 +165,7 @@ const func intRange: getIntSbtrRange (in intRange: minuendRange, in intRange: su
   result
     var intRange: differenceRange is intRange.value;
   local
+    var boolean: operationMayOverflow is FALSE;
     var boolean: valueOutOfRange is FALSE;
   begin
     if minuendRange.minValue > minuendRange.maxValue or
@@ -186,14 +178,14 @@ const func intRange: getIntSbtrRange (in intRange: minuendRange, in intRange: su
             minuendRange.minValue >= integer.first + subtrahendRange.maxValue then
           differenceRange.minValue := minuendRange.minValue - subtrahendRange.maxValue;
         else
-          differenceRange.operationMayUnderflow := TRUE;
+          operationMayOverflow := TRUE;
         end if;
       else
         if subtrahendRange.maxValue >= 0 or
             minuendRange.minValue <= integer.last + subtrahendRange.maxValue then
           differenceRange.minValue := minuendRange.minValue - subtrahendRange.maxValue;
         else
-          differenceRange.operationMayOverflow := TRUE;
+          operationMayOverflow := TRUE;
           valueOutOfRange := TRUE;
         end if
       end if;
@@ -202,14 +194,14 @@ const func intRange: getIntSbtrRange (in intRange: minuendRange, in intRange: su
             minuendRange.maxValue <= integer.last + subtrahendRange.minValue then
           differenceRange.maxValue := minuendRange.maxValue - subtrahendRange.minValue;
         else
-          differenceRange.operationMayOverflow := TRUE;
+          operationMayOverflow := TRUE;
         end if;
       else
         if subtrahendRange.minValue <= 0 or
             minuendRange.maxValue >= integer.first + subtrahendRange.minValue then
           differenceRange.maxValue := minuendRange.maxValue - subtrahendRange.minValue;
         else
-          differenceRange.operationMayUnderflow := TRUE;
+          operationMayOverflow := TRUE;
           valueOutOfRange := TRUE;
         end if
       end if;
@@ -219,13 +211,9 @@ const func intRange: getIntSbtrRange (in intRange: minuendRange, in intRange: su
       end if;
       differenceRange.mayRaiseException := minuendRange.mayRaiseException or
                                            subtrahendRange.mayRaiseException or
-                                           differenceRange.operationMayUnderflow or
-                                           differenceRange.operationMayOverflow;
+                                           operationMayOverflow;
     end if;
-    differenceRange.mayUnderflow := differenceRange.operationMayUnderflow or
-                                    minuendRange.mayUnderflow or
-                                    subtrahendRange.mayUnderflow;
-    differenceRange.mayOverflow := differenceRange.operationMayOverflow or
+    differenceRange.mayOverflow := operationMayOverflow or
                                    minuendRange.mayOverflow or
                                    subtrahendRange.mayOverflow;
   end func;
@@ -235,6 +223,7 @@ const func intRange: getIntLshiftRange (in intRange: numberRange, in intRange: l
   result
     var intRange: valueRange is intRange.value;
   local
+    var boolean: operationMayOverflow is FALSE;
     var boolean: valueOutOfRange is FALSE;
     var integer: lshiftMin is 0;
     var integer: lshiftMax is 0;
@@ -249,11 +238,8 @@ const func intRange: getIntLshiftRange (in intRange: numberRange, in intRange: l
         lshiftRange.minValue > bitLength(integer.last) then
       valueRange.minValue := 0;
       valueRange.maxValue := -1;
-      if numberRange.minValue < 0 then
-        valueRange.operationMayUnderflow := TRUE;
-      end if;
-      if numberRange.maxValue > 0 then
-        valueRange.operationMayOverflow := TRUE;
+      if numberRange.minValue < 0 or numberRange.maxValue > 0 then
+        operationMayOverflow := TRUE;
       end if;
     else
       if numberRange.minValue < 0 then
@@ -272,7 +258,7 @@ const func intRange: getIntLshiftRange (in intRange: numberRange, in intRange: l
           if lshiftFound <> integer.last then
             valueRange.minValue := integer.first >> lshiftFound << lshiftFound;
           end if;
-          valueRange.operationMayUnderflow := TRUE;
+          operationMayOverflow := TRUE;
         end if;
       elsif numberRange.minValue > 0 then
         if lshiftRange.minValue >= 0 then
@@ -281,11 +267,11 @@ const func intRange: getIntLshiftRange (in intRange: numberRange, in intRange: l
           else
             # No valid valueRange because minValue > integer.last holds.
             valueOutOfRange := TRUE;
-            valueRange.operationMayOverflow := TRUE;
+            operationMayOverflow := TRUE;
           end if;
         else
           valueRange.minValue := numberRange.minValue;
-          valueRange.operationMayOverflow := TRUE;
+          operationMayOverflow := TRUE;
         end if;
       else
         valueRange.minValue := 0;
@@ -297,11 +283,11 @@ const func intRange: getIntLshiftRange (in intRange: numberRange, in intRange: l
           else
             # No valid valueRange because maxValue < integer.first holds.
             valueOutOfRange := TRUE;
-            valueRange.operationMayUnderflow := TRUE;
+            operationMayOverflow := TRUE;
           end if;
         else
           valueRange.maxValue := numberRange.maxValue;
-          valueRange.operationMayUnderflow := TRUE;
+          operationMayOverflow := TRUE;
         end if;
       elsif numberRange.maxValue > 0 then
         if lshiftRange.maxValue <= bitLength(integer.last) and
@@ -319,7 +305,7 @@ const func intRange: getIntLshiftRange (in intRange: numberRange, in intRange: l
           if lshiftFound <> integer.last then
             valueRange.maxValue := integer.last >> lshiftFound << lshiftFound;
           end if;
-          valueRange.operationMayOverflow := TRUE;
+          operationMayOverflow := TRUE;
         end if;
       else
         valueRange.maxValue := 0;
@@ -331,21 +317,17 @@ const func intRange: getIntLshiftRange (in intRange: numberRange, in intRange: l
       if lshiftRange.minValue < 0 or
           lshiftRange.maxValue > bitLength(integer.last) then
         if numberRange.minValue < 0 then
-          valueRange.operationMayUnderflow := TRUE;
+          operationMayOverflow := TRUE;
         end if;
         if numberRange.maxValue > 0 then
-          valueRange.operationMayOverflow := TRUE;
+          operationMayOverflow := TRUE;
         end if;
       end if;
       valueRange.mayRaiseException := numberRange.mayRaiseException or
                                       lshiftRange.mayRaiseException or
-                                      valueRange.operationMayUnderflow or
-                                      valueRange.operationMayOverflow;
+                                      operationMayOverflow;
     end if;
-    valueRange.mayUnderflow := valueRange.operationMayUnderflow or
-                               numberRange.mayUnderflow or
-                               lshiftRange.mayUnderflow;
-    valueRange.mayOverflow := valueRange.operationMayOverflow or
+    valueRange.mayOverflow := operationMayOverflow or
                               numberRange.mayOverflow or
                               lshiftRange.mayOverflow;
   end func;
@@ -355,6 +337,7 @@ const func intRange: getIntRshiftRange (in intRange: numberRange, in intRange: r
   result
     var intRange: valueRange is intRange.value;
   local
+    var boolean: operationMayOverflow is FALSE;
     var boolean: valueOutOfRange is FALSE;
   begin
     if numberRange.minValue > numberRange.maxValue or
@@ -365,11 +348,8 @@ const func intRange: getIntRshiftRange (in intRange: numberRange, in intRange: r
         rshiftRange.minValue > bitLength(integer.last) then
       valueRange.minValue := 0;
       valueRange.maxValue := -1;
-      if numberRange.minValue < 0 then
-        valueRange.operationMayUnderflow := TRUE;
-      end if;
-      if numberRange.maxValue > 0 then
-        valueRange.operationMayOverflow := TRUE;
+      if numberRange.minValue < 0 or numberRange.maxValue > 0 then
+        operationMayOverflow := TRUE;
       end if;
     else
       if numberRange.minValue < 0 then
@@ -409,21 +389,17 @@ const func intRange: getIntRshiftRange (in intRange: numberRange, in intRange: r
       if rshiftRange.minValue < 0 or
           rshiftRange.maxValue > bitLength(integer.last) then
         if numberRange.minValue < 0 then
-          valueRange.operationMayUnderflow := TRUE;
+          operationMayOverflow := TRUE;
         end if;
         if numberRange.maxValue > 0 then
-          valueRange.operationMayOverflow := TRUE;
+          operationMayOverflow := TRUE;
         end if;
       end if;
       valueRange.mayRaiseException := numberRange.mayRaiseException or
                                       rshiftRange.mayRaiseException or
-                                      valueRange.operationMayUnderflow or
-                                      valueRange.operationMayOverflow;
+                                      operationMayOverflow;
     end if;
-    valueRange.mayUnderflow := valueRange.operationMayUnderflow or
-                               numberRange.mayUnderflow or
-                               rshiftRange.mayUnderflow;
-    valueRange.mayOverflow := valueRange.operationMayOverflow or
+    valueRange.mayOverflow := operationMayOverflow or
                               numberRange.mayOverflow or
                               rshiftRange.mayOverflow;
   end func;
@@ -485,6 +461,8 @@ const func intRange: getIntModRange (in reference: dividend, in reference: divis
 const func intRange: getIntNegateRange (in intRange: argument1Range) is func
   result
     var intRange: negatedRange is intRange.value;
+  local
+    var boolean: operationMayOverflow is FALSE;
   begin
     if argument1Range.maxValue < argument1Range.minValue then
       negatedRange.minValue := 0;
@@ -492,21 +470,20 @@ const func intRange: getIntNegateRange (in intRange: argument1Range) is func
     elsif argument1Range.maxValue < -integer.last then
       negatedRange.minValue := 0;
       negatedRange.maxValue := -1;
-      negatedRange.operationMayOverflow := TRUE;
+      operationMayOverflow := TRUE;
     else
       negatedRange.minValue := -argument1Range.maxValue;
       if argument1Range.minValue < -integer.last then
         negatedRange.maxValue := integer.last;
-        negatedRange.operationMayOverflow := TRUE;
+        operationMayOverflow := TRUE;
       else
         negatedRange.maxValue := -argument1Range.minValue;
       end if;
     end if;
     negatedRange.mayRaiseException := argument1Range.mayRaiseException or
-                                      negatedRange.operationMayOverflow;
-    negatedRange.mayUnderflow := argument1Range.mayOverflow;
-    negatedRange.mayOverflow := negatedRange.operationMayOverflow or
-                                argument1Range.mayUnderflow;
+                                      operationMayOverflow;
+    negatedRange.mayOverflow := operationMayOverflow or
+                                argument1Range.mayOverflow;
   end func;
 
 
@@ -514,6 +491,7 @@ const func intRange: getIntMultRange (in integer: factor1, in intRange: factor2R
   result
     var intRange: productRange is intRange.value;
   local
+    var boolean: operationMayOverflow is FALSE;
     var boolean: valueOutOfRange is FALSE;
   begin
     if factor2Range.minValue > factor2Range.maxValue then
@@ -525,10 +503,10 @@ const func intRange: getIntMultRange (in integer: factor1, in intRange: factor2R
           productRange.minValue := factor2Range.minValue * factor1;
         else
           productRange.minValue := integer.first div factor1 * factor1;
-          productRange.operationMayUnderflow := TRUE;
+          operationMayOverflow := TRUE;
         end if;
       else
-        productRange.operationMayOverflow := TRUE;
+        operationMayOverflow := TRUE;
         valueOutOfRange := TRUE;
       end if;
       if factor2Range.maxValue >= integer.first div factor1 then
@@ -536,10 +514,10 @@ const func intRange: getIntMultRange (in integer: factor1, in intRange: factor2R
           productRange.maxValue := factor2Range.maxValue * factor1;
         else
           productRange.maxValue := integer.last div factor1 * factor1;
-          productRange.operationMayOverflow := TRUE;
+          operationMayOverflow := TRUE;
         end if;
       else
-        productRange.operationMayUnderflow := TRUE;
+        operationMayOverflow := TRUE;
         valueOutOfRange := TRUE;
       end if;
     elsif factor1 = 1 then
@@ -556,10 +534,10 @@ const func intRange: getIntMultRange (in integer: factor1, in intRange: factor2R
           productRange.maxValue := factor2Range.minValue * factor1;
         else
           productRange.maxValue := integer.last div factor1 * factor1;
-          productRange.operationMayOverflow := TRUE;
+          operationMayOverflow := TRUE;
         end if;
       else
-        productRange.operationMayUnderflow := TRUE;
+        operationMayOverflow := TRUE;
         valueOutOfRange := TRUE;
       end if;
       if factor2Range.maxValue >= integer.last div factor1 then
@@ -567,10 +545,10 @@ const func intRange: getIntMultRange (in integer: factor1, in intRange: factor2R
           productRange.minValue := factor2Range.maxValue * factor1;
         else
           productRange.minValue := integer.first div factor1 * factor1;
-          productRange.operationMayOverflow := TRUE;
+          operationMayOverflow := TRUE;
         end if;
       else
-        productRange.operationMayUnderflow := TRUE;
+        operationMayOverflow := TRUE;
         valueOutOfRange := TRUE;
       end if;
     end if;
@@ -579,11 +557,8 @@ const func intRange: getIntMultRange (in integer: factor1, in intRange: factor2R
       productRange.maxValue := -1;
     end if;
     productRange.mayRaiseException := factor2Range.mayRaiseException or
-                                      productRange.operationMayUnderflow or
-                                      productRange.operationMayOverflow;
-    productRange.mayUnderflow := productRange.operationMayUnderflow or
-                                 factor2Range.mayUnderflow;
-    productRange.mayOverflow := productRange.operationMayOverflow or
+                                      operationMayOverflow;
+    productRange.mayOverflow := operationMayOverflow or
                                 factor2Range.mayOverflow;
   end func;
 
@@ -592,6 +567,7 @@ const func intRange: getIntMultRange (in intRange: factor1Range, in intRange: fa
   result
     var intRange: productRange is intRange.value;
   local
+    var boolean: operationMayOverflow is FALSE;
     var boolean: valueOutOfRange is FALSE;
     var integer: minProduct is integer.last;
     var integer: maxProduct is integer.first;
@@ -611,7 +587,7 @@ const func intRange: getIntMultRange (in intRange: factor1Range, in intRange: fa
             minProduct := factor1Range.maxValue * factor2Range.minValue;
           else
             minProduct := integer.first;
-            productRange.operationMayUnderflow := TRUE;
+            operationMayOverflow := TRUE;
           end if;
         elsif factor2Range.minValue = 0 then
           minProduct := 0;
@@ -621,7 +597,7 @@ const func intRange: getIntMultRange (in intRange: factor1Range, in intRange: fa
             maxProduct := factor1Range.maxValue * factor2Range.maxValue;
           else
             maxProduct := integer.last;
-            productRange.operationMayOverflow := TRUE;
+            operationMayOverflow := TRUE;
           end if;
         elsif factor2Range.maxValue = 0 then
           maxProduct := 0;
@@ -642,7 +618,7 @@ const func intRange: getIntMultRange (in intRange: factor1Range, in intRange: fa
           else
             # No valid productRange because minProduct > integer.last holds.
             valueOutOfRange := TRUE;
-            productRange.operationMayOverflow := TRUE;
+            operationMayOverflow := TRUE;
           end if;
         elsif factor2Range.maxValue = 0 then
           minProduct := 0;
@@ -653,7 +629,7 @@ const func intRange: getIntMultRange (in intRange: factor1Range, in intRange: fa
           else
             # No valid productRange because maxProduct < integer.first holds.
             valueOutOfRange := TRUE;
-            productRange.operationMayUnderflow := TRUE;
+            operationMayOverflow := TRUE;
           end if;
         elsif factor2Range.minValue = 0 then
           maxProduct := 0;
@@ -667,7 +643,7 @@ const func intRange: getIntMultRange (in intRange: factor1Range, in intRange: fa
           else
             # No valid productRange because minProduct > integer.last holds.
             valueOutOfRange := TRUE;
-            productRange.operationMayOverflow := TRUE;
+            operationMayOverflow := TRUE;
           end if;
         elsif factor2Range.minValue = 0 then
           minProduct := min(minProduct, 0);
@@ -679,7 +655,7 @@ const func intRange: getIntMultRange (in intRange: factor1Range, in intRange: fa
           else
             # No valid productRange because maxProduct < integer.first holds.
             valueOutOfRange := TRUE;
-            productRange.operationMayUnderflow := TRUE;
+            operationMayOverflow := TRUE;
           end if;
         elsif factor2Range.maxValue = 0 then
           maxProduct := max(maxProduct, 0);
@@ -698,7 +674,7 @@ const func intRange: getIntMultRange (in intRange: factor1Range, in intRange: fa
                               factor1Range.minValue * factor2Range.maxValue);
           else
             minProduct := integer.first;
-            productRange.operationMayUnderflow := TRUE;
+            operationMayOverflow := TRUE;
           end if;
         elsif factor2Range.maxValue = 0 then
           minProduct := min(minProduct, 0);
@@ -711,7 +687,7 @@ const func intRange: getIntMultRange (in intRange: factor1Range, in intRange: fa
                               factor1Range.minValue * factor2Range.minValue);
           else
             maxProduct := integer.last;
-            productRange.operationMayOverflow := TRUE;
+            operationMayOverflow := TRUE;
           end if;
         elsif factor2Range.minValue = 0 then
           maxProduct := max(maxProduct, 0);
@@ -725,13 +701,9 @@ const func intRange: getIntMultRange (in intRange: factor1Range, in intRange: fa
       end if;
       productRange.mayRaiseException := factor1Range.mayRaiseException or
                                         factor2Range.mayRaiseException or
-                                        productRange.operationMayUnderflow or
-                                        productRange.operationMayOverflow;
+                                        operationMayOverflow;
     end if;
-    productRange.mayUnderflow := productRange.operationMayUnderflow or
-                                 factor1Range.mayUnderflow or
-                                 factor2Range.mayUnderflow;
-    productRange.mayOverflow := productRange.operationMayOverflow or
+    productRange.mayOverflow := operationMayOverflow or
                                 factor1Range.mayOverflow or
                                 factor2Range.mayOverflow;
   end func;
@@ -1146,6 +1118,7 @@ const func intRange: getIntRange (in reference: intExpression) is func
     var integer: number is 0;
     var intRange: argument1Range is intRange.value;
     var intRange: argument2Range is intRange.value;
+    var boolean: operationMayOverflow is FALSE;
   begin
     if config.reduceOverflowChecks and
         intExpression not in ongoingIntRangeCheck then
@@ -1273,6 +1246,8 @@ const func intRange: getIntRange (in reference: intExpression) is func
                   valueRange.maxValue := -number;
                 end if;
               end if;
+              valueRange.mayOverflow := argument1Range.mayOverflow or
+                                        argument2Range.mayOverflow;
             when {"INT_FACT"}:
               valueRange.minValue := 1;
               valueRange.maxValue := 2432902008176640000;
@@ -1335,6 +1310,8 @@ const func intRange: getIntRange (in reference: intExpression) is func
                   valueRange.maxValue := -number;
                 end if;
               end if;
+              valueRange.mayOverflow := argument1Range.mayOverflow or
+                                        argument2Range.mayOverflow;
             when {"INT_MOD"}:
               valueRange := getIntModRange(params[1], params[3]);
             when {"INT_MULT"}:
@@ -1356,7 +1333,7 @@ const func intRange: getIntRange (in reference: intExpression) is func
                   valueRange.minValue := pred(argument1Range.minValue);
                 else
                   valueRange.minValue := integer.first;
-                  valueRange.operationMayUnderflow := TRUE;
+                  operationMayOverflow := TRUE;
                 end if;
                 if argument1Range.maxValue <> integer.first then
                   valueRange.maxValue := pred(argument1Range.maxValue);
@@ -1368,9 +1345,8 @@ const func intRange: getIntRange (in reference: intExpression) is func
                   argument1Range.minValue <> integer.first then
                 valueRange.mayRaiseException := FALSE;
               end if;
-              valueRange.mayUnderflow := argument1Range.mayUnderflow or
-                                         valueRange.operationMayUnderflow;
-              valueRange.mayOverflow := argument1Range.mayOverflow;
+              valueRange.mayOverflow := argument1Range.mayOverflow or
+                                        operationMayOverflow;
             when {"INT_RAND"}:
               argument1Range := getIntRange(params[1]);
               argument2Range := getIntRange(params[2]);
@@ -1435,16 +1411,15 @@ const func intRange: getIntRange (in reference: intExpression) is func
                   valueRange.maxValue := succ(argument1Range.maxValue);
                 else
                   valueRange.maxValue := integer.last;
-                  valueRange.operationMayOverflow := TRUE;
+                  operationMayOverflow := TRUE;
                 end if;
               end if;
               if not argument1Range.mayRaiseException and
                   argument1Range.maxValue <> integer.last then
                 valueRange.mayRaiseException := FALSE;
               end if;
-              valueRange.mayUnderflow := argument1Range.mayUnderflow;
               valueRange.mayOverflow := argument1Range.mayOverflow or
-                                        valueRange.operationMayOverflow;
+                                        operationMayOverflow;
             when {"SET_RAND"}:
               valueRange := getSetRandRange(params[1]);
             when {"STR_CHIPOS", "STR_CHPOS", "STR_IPOS", "STR_POS",

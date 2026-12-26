@@ -1355,8 +1355,7 @@ const proc: optimize_int_add (in addSubIntListType: addSubParamList,
             else
               sumRange := getIntSbtrRange(summand1Range, summand2Range);
             end if;
-            if not (sumRange.operationMayUnderflow or
-                    sumRange.operationMayOverflow) then
+            if not sumRange.mayOverflow then
               countOverflowOptimizations(c_expr);
               if doAdd then
                 c_expr.expr &:= "/*no_overflow_check_add*/(";
@@ -1369,8 +1368,7 @@ const proc: optimize_int_add (in addSubIntListType: addSubParamList,
               end if;
               c_expr.expr &:= integerLiteral(summand2Value);
             elsif sumRange.minValue = 0 and sumRange.maxValue = -1 and
-                  (sumRange.operationMayUnderflow or
-                   sumRange.operationMayOverflow) then
+                  sumRange.mayOverflow then
               warning(DOES_RAISE, "OVERFLOW_ERROR", c_expr);
               c_expr.expr &:= intRaiseError("OVERFLOW_ERROR");
             else
@@ -1389,8 +1387,7 @@ const proc: optimize_int_add (in addSubIntListType: addSubParamList,
           else
             sumRange := getIntSbtrRange(summand1Range, summand2Range);
           end if;
-          if not (sumRange.operationMayUnderflow or
-                  sumRange.operationMayOverflow) then
+          if not sumRange.mayOverflow then
             countOverflowOptimizations(c_expr);
             if doAdd then
               c_expr.expr &:= "/*no_overflow_check_add*/(";
@@ -5865,8 +5862,7 @@ const proc: process (INT_MULT, in reference: function,
         if config.reduceOverflowChecks then
           productRange := getIntMultRange(getIntRange(params[1]),
                                           getIntRange(params[3]));
-          if productRange.operationMayUnderflow or
-              productRange.operationMayOverflow then
+          if productRange.mayOverflow then
             doOverflowCheck := TRUE;
           else
             countOverflowOptimizations(c_expr);
