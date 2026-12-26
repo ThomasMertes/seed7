@@ -439,42 +439,45 @@ const func intRange: getIntModRange (in reference: dividend, in reference: divis
     var intRange: valueRange2 is intRange.value;
   begin
     divisorRange := getIntRange(divisor);
-    if divisorRange.minValue > divisorRange.maxValue then
+    if divisorRange.minValue > 0 then
+      valueRange.minValue := 0;
+      valueRange.maxValue := pred(divisorRange.maxValue);
+    elsif divisorRange.maxValue < 0 then
+      valueRange.minValue := succ(divisorRange.minValue);
+      valueRange.maxValue := 0;
+    end if;
+    if getConstant(dividend, INTOBJECT, evaluatedParam) then
+      dividendValue := getValue(evaluatedParam, integer);
+      if dividendValue = integer.first then
+        valueRange2.minValue := succ(integer.first) div 2;
+        valueRange2.maxValue := -2 - integer.first;
+      elsif dividendValue = integer.last then
+        valueRange2.minValue := 2 - integer.last;
+        valueRange2.maxValue := pred(integer.last) div 2;
+      elsif dividendValue > 0 then
+        if integer.first + dividendValue <= 2 - dividendValue then
+          valueRange2.minValue := integer.first + dividendValue;
+        else
+          valueRange2.minValue := 2 - dividendValue;
+        end if;
+        valueRange2.maxValue := dividendValue;
+      elsif dividendValue = 0 then
+        valueRange2.minValue := 0;
+        valueRange2.maxValue := 0;
+      else # dividendValue < 0 then
+        valueRange2.minValue := dividendValue;
+        if integer.last + dividendValue >= -(dividendValue + 2) then
+          valueRange2.maxValue := integer.last + dividendValue;
+        else
+          valueRange2.maxValue := -(dividendValue + 2);
+        end if;
+      end if;
+      valueRange.minValue := max(valueRange.minValue, valueRange2.minValue);
+      valueRange.maxValue := min(valueRange.maxValue, valueRange2.maxValue);
+    end if;
+    if valueRange.minValue > valueRange.maxValue then
       valueRange.minValue := 0;
       valueRange.maxValue := -1;
-    else
-      if divisorRange.minValue > 0 then
-        valueRange.minValue := 0;
-        valueRange.maxValue := pred(divisorRange.maxValue);
-      elsif divisorRange.maxValue < 0 then
-        valueRange.minValue := succ(divisorRange.minValue);
-        valueRange.maxValue := 0;
-      end if;
-      if getConstant(dividend, INTOBJECT, evaluatedParam) then
-        dividendValue := getValue(evaluatedParam, integer);
-        if dividendValue = integer.first then
-          valueRange2.minValue := succ(integer.first) div 2;
-          valueRange2.maxValue := -2 - integer.first;
-        elsif dividendValue = integer.last then
-          valueRange2.minValue := 2 - integer.last;
-          valueRange2.maxValue := pred(integer.last) div 2;
-        elsif dividendValue > 0 then
-          valueRange2.minValue := integer.first + dividendValue;
-          valueRange2.maxValue := dividendValue;
-        elsif dividendValue = 0 then
-          valueRange2.minValue := 0;
-          valueRange2.maxValue := 0;
-        else # dividendValue < 0 then
-          valueRange2.minValue := dividendValue;
-          valueRange2.maxValue := integer.last + dividendValue;
-        end if;
-        valueRange.minValue := max(valueRange.minValue, valueRange2.minValue);
-        valueRange.maxValue := min(valueRange.maxValue, valueRange2.maxValue);
-      end if;
-      if valueRange.minValue > valueRange.maxValue then
-        valueRange.minValue := 0;
-        valueRange.maxValue := -1;
-      end if;
     end if;
   end func;
 
@@ -501,9 +504,9 @@ const func intRange: getIntNegateRange (in intRange: argument1Range) is func
     end if;
     negatedRange.mayRaiseException := argument1Range.mayRaiseException or
                                       negatedRange.operationMayOverflow;
-    negatedRange.mayUnderflow := argument1Range.mayUnderflow;
+    negatedRange.mayUnderflow := argument1Range.mayOverflow;
     negatedRange.mayOverflow := negatedRange.operationMayOverflow or
-                                argument1Range.mayOverflow;
+                                argument1Range.mayUnderflow;
   end func;
 
 
