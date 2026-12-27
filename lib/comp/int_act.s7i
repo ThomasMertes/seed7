@@ -3330,10 +3330,12 @@ const func boolean: optimize_div_of_product (in reference: number, in integer: f
       incr(count.optimizations);
       countOverflowOptimizations(c_expr);
       process_expr(number, c_expr);
-    elsif factor rem divisor = 0 then
+    elsif (factor <> integer.first or divisor <> -1) and
+        factor rem divisor = 0 then
       incr(count.optimizations);
       process_const_int_mult(number, factor div divisor, c_expr);
-    elsif divisor rem factor = 0 then
+    elsif (divisor <> integer.first or factor <> -1) and
+        divisor rem factor = 0 then
       incr(count.optimizations);
       countOverflowOptimizations(c_expr);
       process_const_int_div(number, divisor div factor, c_expr);
@@ -4436,10 +4438,12 @@ const func boolean: optimize_mdiv_of_product (in reference: number, in integer: 
       incr(count.optimizations);
       countOverflowOptimizations(c_expr);
       process_expr(number, c_expr);
-    elsif factor mod divisor = 0 then
+    elsif (factor <> integer.first or divisor <> -1) and
+        factor mod divisor = 0 then
       incr(count.optimizations);
       process_const_int_mult(number, factor mdiv divisor, c_expr);
-    elsif divisor mod factor = 0 then
+    elsif (divisor <> integer.first or factor <> -1) and
+        divisor mod factor = 0 then
       incr(count.optimizations);
       countOverflowOptimizations(c_expr);
       process_const_int_mdiv(number, divisor mdiv factor, c_expr);
