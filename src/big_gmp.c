@@ -59,7 +59,8 @@
 /* gmp: overflow in mpz type                               */
 /* is written and the program is terminated with abort().  */
 /* The setting AVOID_OVERFLOW_IN_MPZ_TYPE activates code   */
-/* to avoid the gmp overflow error for shift operations.   */
+/* to avoid the gmp overflow error for shift and power     */
+/* operations.                                             */
 /* Instead the exception OVERFLOW_IN_MPZ_ERROR is raised.  */
 #define AVOID_OVERFLOW_IN_MPZ_TYPE 1
 #define GMP_MAX_LIMB_SIZE INT_MAX
@@ -1099,10 +1100,42 @@ void bigIncr (bigIntType *const big_variable)
 
 
 
+#if AVOID_OVERFLOW_IN_MPZ_TYPE
+/**
+ *  Determine if mpz_pow_ui() would trigger a gmp overflow error.
+ *  To compute the power gmp allocates space for the number of bits
+ *  in 'base' times 'exponent' plus a few extra limbs.
+ *  @return TRUE if the power is too large for the gmp library, and
+ *          FALSE otherwise.
+ */
+static boolType powerTooLarge (const const_bigIntType base, uintType exponent)
+
+  {
+    const uint64Type maxBits = (uint64Type) (GMP_MAX_LIMB_SIZE - 8) *
+                               GMP_LIMB_BITS;
+    uint64Type bitCount;
+
+  /* powerTooLarge */
+    if (mpz_sgn(base) == 0) {
+      return FALSE;
+    } else {
+      bitCount = (uint64Type) mpz_sizeinbase(base, 2);
+      if (mpz_scan1(base, 0) == bitCount - 1) {
+        /* Powers of two (including 1 and -1) are computed with a shift. */
+        bitCount--;
+      } /* if */
+      return bitCount != 0 && exponent > maxBits / bitCount;
+    } /* if */
+  } /* powerTooLarge */
+#endif
+
+
+
 /**
  *  Compute the exponentiation of a 'bigInteger' base with an integer exponent.
  *  @return the result of the exponentiation.
  *  @exception NUMERIC_ERROR If the exponent is negative.
+ *  @exception MEMORY_ERROR If the result is too large.
  */
 bigIntType bigIPow (const const_bigIntType base, intType exponent)
 
@@ -1118,6 +1151,11 @@ bigIntType bigIPow (const const_bigIntType base, intType exponent)
                       bigHexCStri(base), exponent););
       raise_error(NUMERIC_ERROR);
       power = NULL;
+#if AVOID_OVERFLOW_IN_MPZ_TYPE
+    } else if (unlikely(powerTooLarge(base, (uintType) exponent))) {
+      raise_error(OVERFLOW_IN_MPZ_ERROR);
+      power = NULL;
+#endif
     } else {
       ALLOC_BIG(power);
       mpz_init(power);
@@ -1134,6 +1172,7 @@ bigIntType bigIPow (const const_bigIntType base, intType exponent)
  *  @param base Base that must be in the range of a long int.
  *  @return the result of the exponentiation.
  *  @exception NUMERIC_ERROR If the exponent is negative.
+ *  @exception MEMORY_ERROR If the result is too large.
  */
 bigIntType bigIPowSignedDigit (intType base, intType exponent)
 
@@ -1150,7 +1189,18 @@ bigIntType bigIPowSignedDigit (intType base, intType exponent)
     } else {
       ALLOC_BIG(power);
       mpz_init_set_si(power, base);
+#if AVOID_OVERFLOW_IN_MPZ_TYPE
+      if (unlikely(powerTooLarge(power, (uintType) exponent))) {
+        mpz_clear(power);
+        FREE_BIG(power);
+        raise_error(OVERFLOW_IN_MPZ_ERROR);
+        power = NULL;
+      } else {
+        mpz_pow_ui(power, power, (uintType) exponent);
+      } /* if */
+#else
       mpz_pow_ui(power, power, (uintType) exponent);
+#endif
     } /* if */
     return power;
   } /* bigIPowSignedDigit */
