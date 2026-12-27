@@ -776,29 +776,29 @@ const func intRange: getIntMDivRange (in reference: dividend, in reference: divi
     dividendRange := getIntRange(dividend);
     divisorRange := getIntRange(divisor);
     if getConstant(dividend, INTOBJECT, evaluatedParam) then
-      divisorValue := getValue(evaluatedParam, integer);
-      if divisorValue >= 0 then
-        quotientRange.minValue := -divisorValue;
-        quotientRange.maxValue := divisorValue;
-      elsif divisorValue <> integer.first then
-        quotientRange.minValue := divisorValue;
-        quotientRange.maxValue := -divisorValue;
+      dividendValue := getValue(evaluatedParam, integer);
+      if dividendValue >= 0 then
+        quotientRange.minValue := -dividendValue;
+        quotientRange.maxValue := dividendValue;
+      elsif dividendValue <> integer.first then
+        quotientRange.minValue := dividendValue;
+        quotientRange.maxValue := -dividendValue;
       end if;
     elsif getConstant(divisor, INTOBJECT, evaluatedParam) then
-      dividendValue := getValue(evaluatedParam, integer);
+      divisorValue := getValue(evaluatedParam, integer);
       if config.optimizeDivOfProduct and
-          isActionExpression(dividend, "INT_MULT") and
-          (getConstant(getActionParameter(dividend, 1), INTOBJECT, evaluatedParam) or
-           getConstant(getActionParameter(dividend, 3), INTOBJECT, evaluatedParam)) then
+          isActionExpression(divisor, "INT_MULT") and
+          (getConstant(getActionParameter(divisor, 1), INTOBJECT, evaluatedParam) or
+           getConstant(getActionParameter(divisor, 3), INTOBJECT, evaluatedParam)) then
         noop;  # Because of this optimization quotientRange covers the whole range.
-      elsif dividendValue > 0 then
-        quotientRange.minValue := dividendRange.minValue mdiv dividendValue;
-        quotientRange.maxValue := dividendRange.maxValue mdiv dividendValue;
-      elsif dividendValue = -1 then
-        quotientRange := getIntNegateRange(dividendRange);
-      elsif dividendValue < -1 then
-        quotientRange.minValue := dividendRange.maxValue mdiv dividendValue;
-        quotientRange.maxValue := dividendRange.minValue mdiv dividendValue;
+      elsif divisorValue > 0 then
+        quotientRange.minValue := divisorRange.minValue mdiv divisorValue;
+        quotientRange.maxValue := divisorRange.maxValue mdiv divisorValue;
+      elsif divisorValue = -1 then
+        quotientRange := getIntNegateRange(divisorRange);
+      elsif divisorValue < -1 then
+        quotientRange.minValue := divisorRange.maxValue mdiv divisorValue;
+        quotientRange.maxValue := divisorRange.minValue mdiv divisorValue;
       end if;
     end if;
     quotientRange.mayOverflow := dividendRange.mayOverflow or
