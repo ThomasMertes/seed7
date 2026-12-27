@@ -101,6 +101,21 @@ DECLARE_RAISES_NUMERIC_ERROR(bigInteger);
 DECLARE_RAISES_NUMERIC_ERROR(quotRem);
 
 
+const func boolean: raisesMemoryError (in func bigInteger: bigIntExpr) is func
+  result
+    var boolean: raisesMemoryError is FALSE;
+  local
+    var bigInteger: exprResult is 0_;
+  begin
+    block
+      exprResult := bigIntExpr;
+    exception
+      catch MEMORY_ERROR:
+        raisesMemoryError := TRUE;
+    end block;
+  end func;
+
+
 const proc: chkLiteral is func
   local
     var boolean: okay is TRUE;
@@ -24079,6 +24094,12 @@ const proc: chkPower is func
     end if;
 
     if not chkPower_9 then
+      okay := FALSE;
+    end if;
+
+    if  not raisesMemoryError( 2_ ** integer.last) or
+        not raisesMemoryError(-2_ ** integer.last) then
+      writeln(" ***** Power of bigInteger does not raise MEMORY_ERROR for a huge result.");
       okay := FALSE;
     end if;
 
