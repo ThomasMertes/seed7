@@ -163,8 +163,10 @@ const func string: strTimeZone (in time: aTime) is func
     if aTime.timeZone <> 0 then
       if aTime.timeZone > 0 then
         timeZone &:= "+";
+      else
+        timeZone &:= "-";
       end if;
-      timeZone &:= str(aTime.timeZone div 60);
+      timeZone &:= str(abs(aTime.timeZone) div 60);
       if aTime.timeZone rem 60 <> 0 then
         timeZone &:= ":" <& abs(aTime.timeZone) rem 60 lpad0 2;
       end if;
