@@ -2523,17 +2523,25 @@ int64Type bigToInt64 (const const_bigIntType big1, errInfoType *err_info)
         logError(printf("bigToInt64(%s): mpz_fits_slong_p failed.\n",
                         bigHexCStri(big1)););
         if (err_info == NULL) {
+          mpz_clear(help);
           raise_error(RANGE_ERROR);
+          return 0;
         } else {
           *err_info = RANGE_ERROR;
+          result = 0;
         } /* if */
-        result = 0;
       } else {
-        result = (int64Type)
-                 ((uint64Type) (mpz_get_ui(help) & 0xFFFFFFFF) << 32 |
-                  (uint64Type) (mpz_get_ui(big1) & 0xFFFFFFFF));
-        mpz_clear(help);
+        if (mpz_sgn(big1) < 0) {
+          result = (int64Type)
+                   (((uint64Type) (uint32Type) mpz_get_si(help) << 32) |
+                    (uint64Type) (uint32Type) -mpz_get_ui(big1));
+        } else {
+          result = (int64Type)
+                   (((uint64Type) (uint32Type) mpz_get_si(help) << 32) |
+		    (uint64Type) (uint32Type) mpz_get_ui(big1));
+        } /* if */
       } /* if */
+      mpz_clear(help);
     }
 #endif
     logFunction(printf("bigToInt64 --> " FMT_D64 "\n", result););
