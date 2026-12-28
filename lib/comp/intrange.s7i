@@ -681,7 +681,7 @@ const func intRange: getIntDivRange (in reference: dividend, in integer: divisor
     if divisor = 0 then
       noop;  # Raises NUMERIC_ERROR.
     elsif divisor = 1 then
-      dividendRange := getIntRange(dividend);
+      quotientRange := getIntRange(dividend);
     elsif config.optimizeDivOfProduct and isActionExpression(dividend, "INT_MULT") then
       if getConstant(getActionParameter(dividend, 3), INTOBJECT, evaluatedFactor) then
         number := getActionParameter(dividend, 1);
@@ -762,7 +762,7 @@ const func intRange: getIntMDivRange (in reference: dividend, in integer: diviso
     if divisor = 0 then
       noop;  # Raises NUMERIC_ERROR.
     elsif divisor = 1 then
-      dividendRange := getIntRange(dividend);
+      quotientRange := getIntRange(dividend);
     elsif config.optimizeDivOfProduct and isActionExpression(dividend, "INT_MULT") then
       if getConstant(getActionParameter(dividend, 3), INTOBJECT, evaluatedFactor) then
         number := getActionParameter(dividend, 1);
