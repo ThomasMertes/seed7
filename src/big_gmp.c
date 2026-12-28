@@ -1374,7 +1374,7 @@ uint64Type bigLowerBits64 (const const_bigIntType big1)
 intType bigLowestSetBit (const const_bigIntType big1)
 
   { /* bigLowestSetBit */
-    return (intType) mpz_scan1(big1, 0);
+    return mpz_sgn(big1) == 0 ? -1 : (intType) mpz_scan1(big1, 0);
   } /* bigLowestSetBit */
 
 
@@ -2529,8 +2529,9 @@ int64Type bigToInt64 (const const_bigIntType big1, errInfoType *err_info)
         } /* if */
         result = 0;
       } else {
-        result = (int64Type) (mpz_get_si(help) & 0xFFFFFFFF) << 32 |
-                 (int64Type) (mpz_get_si(big1) & 0xFFFFFFFF);
+        result = (int64Type)
+                 ((uint64Type) (mpz_get_ui(help) & 0xFFFFFFFF) << 32 |
+                  (uint64Type) (mpz_get_ui(big1) & 0xFFFFFFFF));
         mpz_clear(help);
       } /* if */
     }
