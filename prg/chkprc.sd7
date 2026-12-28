@@ -29,6 +29,7 @@ $ include "seed7_05.s7i";
   include "float.s7i";
   include "rational.s7i";
   include "stdio.s7i";
+  include "stritext.s7i";
 
 
 CASE_DECLS(bstring);
@@ -10367,6 +10368,27 @@ const proc: check_case_type is func
   end func;
 
 
+const proc: check_dynamic_temp_args is func
+  local
+    var integer: i is 0;
+    var integer: heap_before is 0;
+    var integer: heap_after is 0;
+    var text: screen is text.value;
+  begin
+    screen := openStriText([] ("abc"));
+    heap_before := heapsize(PROGRAM);
+    for i range 1 to 100000 do
+      setPos(screen, i rem 5 + 1, i rem 7 + 1);
+    end for;
+    heap_after := heapsize(PROGRAM);
+    if heap_after - heap_before > 10000 then
+      writeln(" ***** Dynamic calls with temporary arguments leak list elements.");
+    else
+      writeln("Dynamic calls with temporary arguments do not leak memory.");
+    end if;
+  end func;
+
+
 const proc: main is func
 
   begin
@@ -10397,4 +10419,5 @@ const proc: main is func
     check_case_rational;
     check_case_bitset;
     check_case_type;
+    check_dynamic_temp_args;
   end func;
