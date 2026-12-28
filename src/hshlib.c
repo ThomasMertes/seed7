@@ -1719,6 +1719,7 @@ objectType hsh_update (listType arguments)
     objectType hash_exec_object;
     errInfoType err_info = OKAY_NO_ERROR;
     valueUnion value;
+    objectType result;
 
   /* hsh_update */
     /* printf("hsh_update\n"); */
@@ -1743,56 +1744,66 @@ objectType hsh_update (listType arguments)
                        (memSizeType) aHashMap, (memSizeType) aKey, (memSizeType) data,
                        hashcode, (memSizeType) cmp_func, (memSizeType) key_create_func,
                        (memSizeType) data_create_func););
-    hashelem = aHashMap->table[(unsigned int) hashcode & aHashMap->mask];
-    if (hashelem == NULL) {
-      aHashMap->table[(unsigned int) hashcode & aHashMap->mask] = new_helem(aKey, data,
-          key_create_func, data_create_func, &err_info);
-      aHashMap->size++;
-    } else if (unlikely(cmp_func == NULL)) {
-      logError(printf("hsh_update: cmp_func == NULL\n"););
-      return raise_exception(SYS_RNG_EXCEPTION);
+    if (unlikely(!ALLOC_OBJECT(result))) {
+      result = raise_with_obj_and_args(SYS_MEM_EXCEPTION,
+                                       hash_exec_object, arguments);
     } else {
-      do {
-        cmp_obj = param3_call(cmp_func, &hashelem->key, aKey, cmp_func);
-        isit_not_null(cmp_obj);
-        isit_int(cmp_obj);
-        cmp = take_int(cmp_obj);
-        FREE_OBJECT(cmp_obj);
-        if (cmp < 0) {
-          if (hashelem->next_less == NULL) {
-            hashelem->next_less = new_helem(aKey, data,
-                key_create_func, data_create_func, &err_info);
-            aHashMap->size++;
+      INIT_CATEGORY_OF_VAR(result, DECLAREDOBJECT);
+      result->type_of = data->type_of;
+      param3_call(data_create_func, result, SYS_CREA_OBJECT, data);
+      CLEAR_VAR_FLAG(result);
+      SET_TEMP_FLAG(result);
+      hashelem = aHashMap->table[(unsigned int) hashcode & aHashMap->mask];
+      if (hashelem == NULL) {
+        aHashMap->table[(unsigned int) hashcode & aHashMap->mask] = new_helem(aKey, data,
+            key_create_func, data_create_func, &err_info);
+        aHashMap->size++;
+      } else if (unlikely(cmp_func == NULL)) {
+        logError(printf("hsh_update: cmp_func == NULL\n"););
+        return raise_exception(SYS_RNG_EXCEPTION);
+      } else {
+        do {
+          cmp_obj = param3_call(cmp_func, &hashelem->key, aKey, cmp_func);
+          isit_not_null(cmp_obj);
+          isit_int(cmp_obj);
+          cmp = take_int(cmp_obj);
+          FREE_OBJECT(cmp_obj);
+          if (cmp < 0) {
+            if (hashelem->next_less == NULL) {
+              hashelem->next_less = new_helem(aKey, data,
+                  key_create_func, data_create_func, &err_info);
+              aHashMap->size++;
+              hashelem = NULL;
+            } else {
+              hashelem = hashelem->next_less;
+            } /* if */
+          } else if (cmp == 0) {
+            value = hashelem->data.value;
+            hashelem->data.value = result->value;
+            result->value = value;
             hashelem = NULL;
           } else {
-            hashelem = hashelem->next_less;
+            if (hashelem->next_greater == NULL) {
+              hashelem->next_greater = new_helem(aKey, data,
+                  key_create_func, data_create_func, &err_info);
+              aHashMap->size++;
+              hashelem = NULL;
+            } else {
+              hashelem = hashelem->next_greater;
+            } /* if */
           } /* if */
-        } else if (cmp == 0) {
-          value = hashelem->data.value;
-          hashelem->data.value = data->value;
-          data->value = value;
-          hashelem = NULL;
-        } else {
-          if (hashelem->next_greater == NULL) {
-            hashelem->next_greater = new_helem(aKey, data,
-                key_create_func, data_create_func, &err_info);
-            aHashMap->size++;
-            hashelem = NULL;
-          } else {
-            hashelem = hashelem->next_greater;
-          } /* if */
-        } /* if */
-      } while (hashelem != NULL);
+        } while (hashelem != NULL);
+      } /* if */
+      if (unlikely(err_info != OKAY_NO_ERROR)) {
+        aHashMap->size--;
+        return raise_with_obj_and_args(SYS_MEM_EXCEPTION,
+                                       hash_exec_object, arguments);
+      } /* if */
     } /* if */
-    if (unlikely(err_info != OKAY_NO_ERROR)) {
-      aHashMap->size--;
-      return raise_with_obj_and_args(SYS_MEM_EXCEPTION,
-                                     hash_exec_object, arguments);
-    } /* if */
-    /* printf("hsh_update -> ");
-    trace1(data);
-    printf("\n"); */
-    return data;
+    logFunction(printf("hsh_update -> ");
+                trace1(result);
+                printf("\n"););
+    return result;
   } /* hsh_update */
 
 
