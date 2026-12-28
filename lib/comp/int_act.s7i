@@ -422,6 +422,57 @@ const proc: computeConstants (inout addSubIntListType: addSubParamList) is func
   end func;
 
 
+const func intRange: getIntSumRange (in var addSubIntListType: addSubParamList) is func
+
+  result
+    var intRange: sumRange is intRange.value;
+  local
+    var expr_type: dummyExpr is expr_type.value;
+    var compilerStatistic: savedCount is compilerStatistic.value;
+    var addSubIntElementType: element is addSubIntElementType.value;
+    var intRange: summandRange is intRange.value;
+    var integer: index is 0;
+  begin
+    # Simplify the sum in the same way as optimize_int_add() does.
+    # The optimizations are counted when the code is generated.
+    savedCount := count;
+    processNegations(addSubParamList, dummyExpr);
+    evaluateConstants(addSubParamList);
+    computeConstants(addSubParamList);
+    count := savedCount;
+    if length(addSubParamList) = 0 then
+      sumRange := getIntRange(0);
+    else
+      for element key index range addSubParamList do
+        if element.summand = NIL then
+          summandRange := getIntRange(element.constSummand);
+        else
+          summandRange := getIntRange(element.summand);
+        end if;
+        if index = 1 then
+          if element.doAdd then
+            sumRange := summandRange;
+          else
+            sumRange := getIntNegateRange(summandRange);
+          end if;
+        elsif element.doAdd then
+          sumRange := getIntAddRange(sumRange, summandRange);
+        else
+          sumRange := getIntSbtrRange(sumRange, summandRange);
+        end if;
+      end for;
+    end if;
+  end func;
+
+
+const func intRange: getIntSumRange (in ref_list: params, in boolean: doAdd) is
+  return getIntSumRange(getAddSubParamList(params, doAdd));
+
+
+const func intRange: getIntSumRange (in reference: summand1, in integer: summand2) is
+  return getIntSumRange(getAddSubParamList(summand1, summand2));
+
+
 const proc: checkIfOutsideRange (in string: number_name, in integer: lowerBound,
     in integer: upperBound, inout expr_type: c_expr) is func
 
@@ -3375,15 +3426,16 @@ const proc: process_const_int_div (in reference: dividend, in integer: divisor,
       process_expr(dividend, c_expr);
       c_expr.expr &:= ")";
     elsif config.optimizeDivOfProduct and
-        isActionExpression(dividend, "INT_MULT") and
-        getConstant(getActionParameter(dividend, 3), INTOBJECT, evaluatedFactor) then
-      done := optimize_div_of_product(getActionParameter(dividend, 1),
+        isActionExpression(dividend, "INT_MULT") then
+      if getConstant(getActionParameter(dividend, 3), INTOBJECT, evaluatedFactor) then
+        done := optimize_div_of_product(getActionParameter(dividend, 1),
             getValue(evaluatedFactor, integer), divisor, c_expr);
-    elsif config.optimizeDivOfProduct and
-        isActionExpression(dividend, "INT_MULT") and
-        getConstant(getActionParameter(dividend, 1), INTOBJECT, evaluatedFactor) then
-      done := optimize_div_of_product(getActionParameter(dividend, 3),
+      elsif getConstant(getActionParameter(dividend, 1), INTOBJECT, evaluatedFactor) then
+        done := optimize_div_of_product(getActionParameter(dividend, 3),
             getValue(evaluatedFactor, integer), divisor, c_expr);
+      else
+        done := FALSE;
+      end if;
     else
       done := FALSE;
     end if;
@@ -4059,8 +4111,7 @@ const proc: process_const_int_lshift (in reference: number, in integer: lshift,
       minAllowedNumber := integer.first >> lshift;
       maxAllowedNumber := integer.last >> lshift;
       number_range := getIntRange(number);
-      if not number_range.mayOverflow and
-          number_range <> intRange.value then
+      if number_range <> intRange.value then
         if  number_range.minValue >= minAllowedNumber and
             number_range.maxValue <= maxAllowedNumber then
           # This lshift cannot overflow
@@ -4481,15 +4532,16 @@ const proc: process_const_int_mdiv (in reference: dividend, in integer: divisor,
       process_expr(dividend, c_expr);
       c_expr.expr &:= ")";
     elsif config.optimizeDivOfProduct and
-        isActionExpression(dividend, "INT_MULT") and
-        getConstant(getActionParameter(dividend, 3), INTOBJECT, evaluatedFactor) then
-      done := optimize_mdiv_of_product(getActionParameter(dividend, 1),
+          isActionExpression(dividend, "INT_MULT") then
+      if getConstant(getActionParameter(dividend, 3), INTOBJECT, evaluatedFactor) then
+        done := optimize_mdiv_of_product(getActionParameter(dividend, 1),
             getValue(evaluatedFactor, integer), divisor, c_expr);
-    elsif config.optimizeDivOfProduct and
-        isActionExpression(dividend, "INT_MULT") and
-        getConstant(getActionParameter(dividend, 1), INTOBJECT, evaluatedFactor) then
-      done := optimize_mdiv_of_product(getActionParameter(dividend, 3),
+      elsif getConstant(getActionParameter(dividend, 1), INTOBJECT, evaluatedFactor) then
+        done := optimize_mdiv_of_product(getActionParameter(dividend, 3),
             getValue(evaluatedFactor, integer), divisor, c_expr);
+      else
+        done := FALSE;
+      end if;
     else
       done := FALSE;
     end if;
