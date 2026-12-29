@@ -52,6 +52,8 @@
 #include "big_drv.h"
 
 
+#define MAX_BIGDIGITS_LOGGED 1000
+
 #define KARATSUBA_MULT_THRESHOLD 32
 #define KARATSUBA_SQUARE_THRESHOLD 32
 #define OCTAL_DIGIT_BITS 3
@@ -428,7 +430,8 @@ cstriType bigHexCStri (const const_bigIntType big1)
     if (result != NULL) {
       UNALLOC_CSTRI(result, strlen(result));
     } /* if */
-    if (likely(big1 != NULL && big1->size > 0)) {
+    if (likely(big1 != NULL && big1->size > 0 &&
+               big1->size <= MAX_BIGDIGITS_LOGGED)) {
       if (unlikely(big1->size > (MAX_CSTRI_LEN - hexPrefixLen) /
                                 hexDigitsInByte / (BIGDIGIT_SIZE >> 3) ||
                    !ALLOC_CSTRI(result, big1->size * (BIGDIGIT_SIZE >> 3) *
@@ -481,9 +484,12 @@ cstriType bigHexCStri (const const_bigIntType big1)
       if (big1 == NULL) {
         stri_ptr = " *NULL_BIGINT* ";
         len = STRLEN(" *NULL_BIGINT* ");
-      } else {
+      } else if (big1->size == 0) {
         stri_ptr = " *ZERO_SIZE_BIGINT* ";
         len = STRLEN(" *ZERO_SIZE_BIGINT* ");
+      } else {  /* big1->size > MAX_BIGDIGITS_LOGGED */
+        stri_ptr = " *HUGE_BIGINT* ";
+        len = STRLEN(" *HUGE_BIGINT* ");
       } /* if */
       if (unlikely(!ALLOC_CSTRI(result, len))) {
         raise_error(MEMORY_ERROR);
@@ -927,7 +933,9 @@ static bigIntType bigParseBasedPow2 (const const_striType stri, unsigned int shi
         } /* if */
       } /* if */
     } /* if */
-    logFunction(printf("bigParseBasedPow2 --> %s\n", bigHexCStri(result)););
+    logFunction(printf("bigParseBasedPow2 --> %s (size=" FMT_U_MEM ")\n",
+                       bigHexCStri(result),
+                       result != NULL ? result->size : 0););
     return result;
   } /* bigParseBasedPow2 */
 
@@ -1042,7 +1050,9 @@ static bigIntType bigParseBased2To36 (const const_striType stri, unsigned int ba
         } /* if */
       } /* if */
     } /* if */
-    logFunction(printf("bigParseBased2To36 --> %s\n", bigHexCStri(result)););
+    logFunction(printf("bigParseBased2To36 --> %s (size=" FMT_U_MEM ")\n",
+                       bigHexCStri(result),
+                       result != NULL ? result->size : 0););
     return result;
   } /* bigParseBased2To36 */
 
@@ -1098,7 +1108,9 @@ static bigIntType getConversionDivisor (unsigned int base, unsigned int exponent
         } /* if */
       } /* if */
     } /* if */
-    logFunction(printf("getConversionDivisor --> %s\n", bigHexCStri(divisor)););
+    logFunction(printf("getConversionDivisor --> %s (size=" FMT_U_MEM ")\n",
+                       bigHexCStri(divisor),
+                       divisor != NULL ? divisor->size : 0););
     return divisor;
   } /* getConversionDivisor */
 
@@ -1112,8 +1124,11 @@ static memSizeType basicToStri (const bigIntType unsignedBig,
     int digit_pos;
 
   /* basicToStri */
-    logFunction(printf("basicToStri(%s, *, " FMT_U_MEM ")\n",
-                       bigHexCStri(unsignedBig), pos););
+    logFunction(printf("basicToStri(%s (size=" FMT_U_MEM
+                       "), *, " FMT_U_MEM ")\n",
+                       bigHexCStri(unsignedBig),
+                       unsignedBig != NULL ? unsignedBig->size : 0,
+                       pos););
     do {
       digit = uBigDivideByPowerOf10(unsignedBig);
       /* printf("unsignedBig->size=" FMT_U_MEM ", digit=" FMT_U_DIG "\n",
@@ -1152,8 +1167,11 @@ static memSizeType binaryToStri (bigIntType unsignedBig, striType buffer,
     memSizeType endPos;
 
   /* binaryToStri */
-    logFunction(printf("binaryToStri(%s, *, %u, %d, " FMT_U_MEM ")\n",
-                       bigHexCStri(unsignedBig), exponent, zeroPad, pos););
+    logFunction(printf("binaryToStri(%s (size=" FMT_U_MEM
+                       "), *, %u, %d, " FMT_U_MEM ")\n",
+                       bigHexCStri(unsignedBig),
+                       unsignedBig != NULL ? unsignedBig->size : 0,
+                       exponent, zeroPad, pos););
     if (exponent > 8) {
       exponent--;
       divisor = getConversionDivisor(10, exponent);
@@ -1202,8 +1220,11 @@ static memSizeType basicRadix2To36 (const bigIntType unsignedBig,
     int digit_pos;
 
   /* basicRadix2To36 */
-    logFunction(printf("basicRadix2To36(%s, *, %u, *, " FMT_U_MEM ")\n",
-                       bigHexCStri(unsignedBig), base, pos););
+    logFunction(printf("basicRadix2To36(%s (size=" FMT_U_MEM
+                       "), *, %u, *, " FMT_U_MEM ")\n",
+                       bigHexCStri(unsignedBig),
+                       unsignedBig != NULL ? unsignedBig->size : 0,
+                       base, pos););
     divisor_digit = powerOfRadixInBigdigit[base - 2];
     /* printf("divisor_digit: " FMT_U_DIG "\n", divisor_digit); */
     digits_in_bigdigit = radixDigitsInBigdigit[base - 2];
@@ -1247,8 +1268,10 @@ static memSizeType binaryRadix2To36 (bigIntType unsignedBig,
     memSizeType endPos;
 
   /* binaryRadix2To36 */
-    logFunction(printf("binaryRadix2To36(%s, *, %u, *, %u, %u, "
-                       FMT_U_MEM ")\n", bigHexCStri(unsignedBig),
+    logFunction(printf("binaryRadix2To36(%s (size=" FMT_U_MEM
+                       "), *, %u, *, %u, %u, " FMT_U_MEM ")\n",
+                       bigHexCStri(unsignedBig),
+                       unsignedBig != NULL ? unsignedBig->size : 0,
                        base, exponent, zeroPad, pos););
     if (exponent > 8) {
       exponent--;
@@ -1320,8 +1343,11 @@ static striType bigRadixPow2 (const const_bigIntType big1, unsigned int shift,
     striType result;
 
   /* bigRadixPow2 */
-    logFunction(printf("bigRadixPow2(%s, %u, " FMT_X_DIG ", %d)\n",
-                       bigHexCStri(big1), shift, mask, upperCase););
+    logFunction(printf("bigRadixPow2(%s (size=" FMT_U_MEM
+                       "), %u, " FMT_X_DIG ", %d)\n",
+                       bigHexCStri(big1),
+                       big1 != NULL ? big1->size : 0,
+                       shift, mask, upperCase););
     negative = IS_NEGATIVE(big1->bigdigits[big1->size - 1]);
     if (negative) {
       unsigned_big = alloc_positive_copy_of_negative_big(big1);
@@ -1451,8 +1477,11 @@ static striType bigRadix2To36 (const const_bigIntType big1, unsigned int base,
     striType result;
 
   /* bigRadix2To36 */
-    logFunction(printf("bigRadix2To36(%s, %u, %d)\n",
-                       bigHexCStri(big1), base, upperCase););
+    logFunction(printf("bigRadix2To36(%s (size=" FMT_U_MEM
+                       "), %u, %d)\n",
+                       bigHexCStri(big1),
+                       big1 != NULL ? big1->size : 0,
+                       base, upperCase););
     negative = IS_NEGATIVE(big1->bigdigits[big1->size - 1]);
     /* A power of two that is less or equal than the base is */
     /* used to estimate the size of the result.              */
@@ -3966,8 +3995,12 @@ bigIntType bigDivRem (const const_bigIntType dividend, const const_bigIntType di
     bigIntType remainder;
 
   /* bigDivRem */
-    logFunction(printf("bigDivRem(%s, ", bigHexCStri(dividend));
-                printf("%s, *)\n", bigHexCStri(divisor)););
+    logFunction(printf("bigDivRem(%s (size=" FMT_U_MEM "), ",
+                       bigHexCStri(dividend),
+                       dividend != NULL ? dividend->size : 0);
+                printf("%s (size=" FMT_U_MEM "), *)\n",
+                       bigHexCStri(divisor),
+                       divisor != NULL ? divisor->size : 0););
     if (divisor->size == 1) {
       quotient = bigDivRem1(dividend, divisor->bigdigits[0], remainderAddr);
     } else if (dividend->size < divisor->size) {
@@ -4050,8 +4083,12 @@ bigIntType bigDivRem (const const_bigIntType dividend, const const_bigIntType di
       FREE_BIG2(divisor_help, divisor->size + 1);
       *remainderAddr = remainder;
     } /* if */
-    logFunction(printf("bigDivRem --> %s", bigHexCStri(quotient));
-                printf(" (%s)\n", bigHexCStri(*remainderAddr)););
+    logFunction(printf("bigDivRem --> %s (size=" FMT_U_MEM ")",
+                       bigHexCStri(quotient),
+                       quotient != NULL ? quotient->size : 0);
+                printf(" (%s (size=" FMT_U_MEM "))\n",
+                       bigHexCStri(*remainderAddr),
+                       *remainderAddr != NULL ? (*remainderAddr)->size : 0););
     return quotient;
   } /* bigDivRem */
 
@@ -4949,7 +4986,8 @@ bigIntType bigIPow (const const_bigIntType base, intType exponent)
       } /* if */
     } /* if */
     logFunction(printf("bigIPow --> %s (size=" FMT_U_MEM ")\n",
-                       bigHexCStri(power), power != NULL ? power->size : 0););
+                       bigHexCStri(power),
+                       power != NULL ? power->size : 0););
     return power;
   } /* bigIPow */
 
@@ -4988,7 +5026,8 @@ bigIntType bigIPowSignedDigit (intType base, intType exponent)
       power = bigIPow1((bigDigitType) base, exponent);
     } /* if */
     logFunction(printf("bigIPowSignedDigit --> %s (size=" FMT_U_MEM ")\n",
-                       bigHexCStri(power), power != NULL ? power->size : 0););
+                       bigHexCStri(power),
+                       power != NULL ? power->size : 0););
     return power;
   } /* bigIPowSignedDigit */
 
@@ -5723,7 +5762,9 @@ bigIntType bigLShiftOne (const intType lshift)
         } /* if */
       } /* if */
     } /* if */
-    logFunction(printf("bigLShiftOne --> %s\n", bigHexCStri(result)););
+    logFunction(printf("bigLShiftOne --> %s (size=" FMT_U_MEM ")\n",
+                       bigHexCStri(result),
+                       result != NULL ? result->size : 0););
     return result;
   } /* bigLShiftOne */
 
@@ -5764,7 +5805,9 @@ bigIntType bigLog2BaseIPow (const intType log2base, const intType exponent)
         power = bigLShiftOne((intType) low_shift);
       } /* if */
     } /* if */
-    logFunction(printf("bigLog2BaseIPow --> %s\n", bigHexCStri(power)););
+    logFunction(printf("bigLog2BaseIPow --> %s (size=" FMT_U_MEM ")\n",
+                       bigHexCStri(power),
+                       power != NULL ? power->size : 0););
     return power;
   } /* bigLog2BaseIPow */
 
@@ -7214,7 +7257,9 @@ bigIntType bigSquare (const_bigIntType big1)
     bigIntType square;
 
   /* bigSquare */
-    logFunction(printf("bigSquare(%s)\n", bigHexCStri(big1)););
+    logFunction(printf("bigSquare(%s (size=" FMT_U_MEM "))\n",
+                       bigHexCStri(big1),
+                       big1 != NULL ? big1->size : 0););
     if (IS_NEGATIVE(big1->bigdigits[big1->size - 1])) {
       big1_help = alloc_positive_copy_of_negative_big(big1);
       big1 = big1_help;
@@ -7231,7 +7276,9 @@ bigIntType bigSquare (const_bigIntType big1)
     if (unlikely(square == NULL)) {
       raise_error(MEMORY_ERROR);
     } /* if */
-    logFunction(printf("bigSquare --> %s\n", bigHexCStri(square)););
+    logFunction(printf("bigSquare --> %s (size=" FMT_U_MEM ")\n",
+                       bigHexCStri(square),
+                       square != NULL ? square->size : 0););
     return square;
   } /* bigSquare */
 
@@ -7255,7 +7302,9 @@ striType bigStrDecimal (const const_bigIntType big1)
     striType result;
 
   /* bigStrDecimal */
-    logFunction(printf("bigStrDecimal(%s)\n", bigHexCStri(big1)););
+    logFunction(printf("bigStrDecimal(%s (size=" FMT_U_MEM "))\n",
+                       bigHexCStri(big1),
+                       big1 != NULL ? big1->size : 0););
     if (unlikely((MAX_STRI_LEN <= (MAX_MEMSIZETYPE - 1) / OCTAL_DIGIT_BITS + 2 &&
                  big1->size > ((MAX_STRI_LEN - 2) * OCTAL_DIGIT_BITS + 1) / BIGDIGIT_SIZE) ||
                  big1->size > MAX_MEMSIZETYPE / BIGDIGIT_SIZE)) {
@@ -7317,7 +7366,9 @@ striType bigStr (const const_bigIntType big1)
     striType result;
 
   /* bigStr */
-    logFunction(printf("bigStr(%s)\n", bigHexCStri(big1)););
+    logFunction(printf("bigStr(%s (size=" FMT_U_MEM "))\n",
+                       bigHexCStri(big1),
+                       big1 != NULL ? big1->size : 0););
     result = bigStrDecimal(big1);
     if (unlikely(result == NULL)) {
       raise_error(MEMORY_ERROR);
