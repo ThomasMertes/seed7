@@ -336,7 +336,7 @@ void bigAddAssign (bigIntType *const big_variable, const const_bigIntType delta)
  *  Increment a 'bigInteger' variable by a delta.
  *  Adds delta to *big_variable.
  *  @param delta The delta to be added to *big_variable.
- *         Delta must be in the range of a long int.
+ *         Delta must be in the range -UINT32TYPE_MAX .. UINT32TYPE_MAX.
  */
 void bigAddAssignSignedDigit (bigIntType *const big_variable, const intType delta)
 
@@ -434,12 +434,14 @@ intType bigBitLength (const const_bigIntType big1)
       } else {
         mpz_init(help);
         mpz_add_ui(help, big1, 1);
+        /* Assume mpz_sizeinbase() <= INTTYPE_MAX. */
         bitLength = (intType) mpz_sizeinbase(help, 2);
         mpz_clear(help);
       } /* if */
     } else if (sign == 0) {
       bitLength = 0;
     } else {
+      /* Assume mpz_sizeinbase() <= INTTYPE_MAX. */
       bitLength = (intType) mpz_sizeinbase(big1, 2);
     } /* if */
     return bitLength;
@@ -1339,6 +1341,7 @@ bigIntType bigLog10 (const const_bigIntType big1)
   {
     int sign;
     char *cstri;
+    memSizeType cstriLength;
     bigIntType logarithm;
 
   /* bigLog10 */
@@ -1356,8 +1359,18 @@ bigIntType bigLog10 (const const_bigIntType big1)
         mpz_init_set_si(logarithm, -1);
       } else {
         cstri = mpz_get_str(NULL, 10, big1);
-        mpz_init_set_ui(logarithm, strlen(cstri) - 1);
+        cstriLength = strlen(cstri) - 1;
         free(cstri);
+#if LONG_SIZE == 32
+        if (unlikely(cstriLength > UINT32TYPE_MAX)) {
+          FREE_BIG(logarithm);
+          logarithm = bigFromUInt64((uint64Type) cstriLength);
+        } else {
+          mpz_init_set_ui(logarithm, cstriLength);
+        } /* if */
+#else
+        mpz_init_set_ui(logarithm, cstriLength);
+#endif
       } /* if */
     } /* if */
     return logarithm;
@@ -1525,6 +1538,7 @@ uint64Type bigLowerBits64 (const const_bigIntType big1)
 intType bigLowestSetBit (const const_bigIntType big1)
 
   { /* bigLowestSetBit */
+    /* Assume mpz_scan1() <= INTTYPE_MAX. */
     return mpz_sgn(big1) == 0 ? -1 : (intType) mpz_scan1(big1, 0);
   } /* bigLowestSetBit */
 
