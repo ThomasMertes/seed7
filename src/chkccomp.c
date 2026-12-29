@@ -5190,14 +5190,14 @@ static void determineFseekFunctions (FILE *versionFile, const char *fileno)
                          "return 0;}\n") && doTest() == 1) {
       if (compileAndLinkOk("#include <stdio.h>\n"
                            "int main(int argc,char *argv[])\n"
-                           "{printf(\"%d\\n\", sizeof(off_t));\n"
+                           "{printf(\"%d\\n\", (int) sizeof(off_t));\n"
                            "return 0;}\n")) {
         sizeof_off_t = doTest();
         if (sizeof_off_t == 4) {
           if (compileAndLinkOk("#define _FILE_OFFSET_BITS 64\n"
                                "#include <stdio.h>\n"
                                "int main(int argc,char *argv[])\n"
-                               "{printf(\"%d\\n\", sizeof(off_t));\n"
+                               "{printf(\"%d\\n\", (int) sizeof(off_t));\n"
                                "return 0;}\n")) {
             sizeof_off_t = doTest();
             if (sizeof_off_t == 8) {
@@ -5436,7 +5436,7 @@ static void determineFseekFunctions (FILE *versionFile, const char *fileno)
                          "return 0;}\n") && doTest() == 1) {
       if (compileAndLinkOk("#include <stdio.h>\n"
                            "int main (int argc, char *argv[])\n"
-                           "{printf(\"%d\\n\", sizeof(ftell(NULL)));\n"
+                           "{printf(\"%d\\n\", (int) sizeof(ftell(NULL)));\n"
                            "return 0;}\n") &&
           (sizeof_off_t = doTest()) >= 1) {
         /* The classic fseek() and ftell() functions work for long, */
@@ -11161,16 +11161,26 @@ static void determineBigIntDefines (FILE *versionFile,
                                     "mpz_add_ui(aBigInteger, aBigInteger, 87655);\n"
                                     "printf(\"%d\\n\", 100000 == mpz_get_si(aBigInteger));\n"
                                     "return 0;}\n",
-                                    "", linkerOptions) &&
+                                    include_options, linkerOptions) &&
         doTest() == 1) {
+      fprintf(logFile, "\rBigInteger library used: big_gmp.c\n");
       fputs("#define BIG_GMP_LIBRARY 2\n", versionFile);
       fputs("#define BIGINT_LIBRARY BIG_GMP_LIBRARY\n", versionFile);
       appendOption(system_bigint_libs, gmpLinkerOption);
+      if (compileAndLinkWithOptionsOk("#include<stdio.h>\n#include<stdlib.h>\n#include<gmp.h>\n"
+                                      "int main(int argc,char *argv[]){\n"
+                                      "printf(\"%d\\n\", (int) sizeof(mp_bitcnt_t));\n"
+                                      "return 0;}\n",
+                                      include_options, linkerOptions)) {
+        fprintf(versionFile, "#define MP_BITCNT_T_SIZE %d\n", 8 * doTest());
+      } /* if */
     } else {
+      fprintf(logFile, "\rBigInteger library used: big_rtl.c\n");
       fputs("#define BIG_RTL_LIBRARY 1\n", versionFile);
       fputs("#define BIGINT_LIBRARY BIG_RTL_LIBRARY\n", versionFile);
     } /* if */
 #else
+    fprintf(logFile, "\rBigInteger library used: big_rtl.c\n");
     fputs("#define BIG_RTL_LIBRARY 1\n", versionFile);
     fputs("#define BIGINT_LIBRARY BIG_RTL_LIBRARY\n", versionFile);
 #endif
