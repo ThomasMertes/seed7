@@ -358,7 +358,7 @@ void bigAddAssignSignedDigit (bigIntType *const big_variable, const intType delt
       if (unlikely(-(uintType) delta > UINT32TYPE_MAX)) {
         logError(printf("bigAddAssignSignedDigit(%s, " FMT_D "): "
                         "Delta is too small.\n",
-                        bigHexCStri(*const big_variable), delta););
+                        bigHexCStri(*big_variable), delta););
         raise_error(MEMORY_ERROR);
       } else {
         mpz_sub_ui(*big_variable, *big_variable,
@@ -367,7 +367,7 @@ void bigAddAssignSignedDigit (bigIntType *const big_variable, const intType delt
     } else if (unlikely(delta > UINT32TYPE_MAX)) {
       logError(printf("bigAddAssignSignedDigit(%s, " FMT_D "): "
                       "Delta is too large.\n",
-                      bigHexCStri(*const big_variable), delta););
+                      bigHexCStri(*big_variable), delta););
       raise_error(MEMORY_ERROR);
     } else {
       mpz_add_ui(*big_variable, *big_variable,
@@ -722,6 +722,7 @@ bigIntType bigDivRem (const const_bigIntType dividend, const const_bigIntType di
         if (unlikely(remainder == NULL)) {
           FREE_BIG(quotient);
           raise_error(MEMORY_ERROR);
+          quotient = NULL;
         } else {
           *remainderAddr = remainder;
           mpz_init(quotient);
@@ -1094,7 +1095,8 @@ bigIntType bigFromInt64 (int64Type number)
       {
         mpz_t help;
 
-        mpz_init_set_si(result, (int32Type) ((number >> 32) & 0xFFFFFFFF));
+        mpz_init_set_si(result,
+            (int32Type) (((uint64Type) number >> 32) & 0xFFFFFFFF));
         mpz_mul_2exp(result, result, 32);
         mpz_init_set_ui(help, (uint32Type) (number & 0xFFFFFFFF));
         mpz_ior(result, result, help);
@@ -1555,7 +1557,7 @@ bigIntType bigLowerBitsTemp (const bigIntType big1, const intType bits)
       mpz_fdiv_r_2exp(big1, big1, (mp_bitcnt_t) bits);
     } /* if */
     logFunction(printf("bigLowerBitsTemp --> %s\n",
-                       bigHexCStri(result)););
+                       bigHexCStri(big1)););
     return big1;
   } /* bigLowerBitsTemp */
 
