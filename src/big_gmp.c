@@ -270,8 +270,12 @@ bigIntType bigAbs (const const_bigIntType big1)
 
   /* bigAbs */
     ALLOC_BIG(absoluteValue);
-    mpz_init(absoluteValue);
-    mpz_abs(absoluteValue, big1);
+    if (unlikely(absoluteValue == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init(absoluteValue);
+      mpz_abs(absoluteValue, big1);
+    } /* if */
     return absoluteValue;
   } /* bigAbs */
 
@@ -302,8 +306,12 @@ bigIntType bigAdd (const_bigIntType summand1, const_bigIntType summand2)
 
   /* bigAdd */
     ALLOC_BIG(sum);
-    mpz_init(sum);
-    mpz_add(sum, summand1, summand2);
+    if (unlikely(sum == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init(sum);
+      mpz_add(sum, summand1, summand2);
+    } /* if */
     return sum;
   } /* bigAdd */
 
@@ -361,8 +369,12 @@ bigIntType bigAnd (const_bigIntType big1, const_bigIntType big2)
 
   /* bigAnd */
     ALLOC_BIG(result);
-    mpz_init(result);
-    mpz_and(result, big1, big2);
+    if (unlikely(result == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init(result);
+      mpz_and(result, big1, big2);
+    } /* if */
     return result;
   } /* bigAnd */
 
@@ -513,7 +525,11 @@ bigIntType bigCreate (const const_bigIntType source)
 
   /* bigCreate */
     ALLOC_BIG(result);
-    mpz_init_set(result, source);
+    if (unlikely(result == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init_set(result, source);
+    } /* if */
     return result;
   } /* bigCreate */
 
@@ -600,8 +616,12 @@ bigIntType bigDiv (const const_bigIntType dividend, const const_bigIntType divis
       quotient = NULL;
     } else {
       ALLOC_BIG(quotient);
-      mpz_init(quotient);
-      mpz_tdiv_q(quotient, dividend, divisor);
+      if (unlikely(quotient == NULL)) {
+        raise_error(MEMORY_ERROR);
+      } else {
+        mpz_init(quotient);
+        mpz_tdiv_q(quotient, dividend, divisor);
+      } /* if */
     } /* if */
     logFunction(printf("bigDiv --> %s\n", bigHexCStri(quotient)););
     return quotient;
@@ -622,6 +642,7 @@ bigIntType bigDivRem (const const_bigIntType dividend, const const_bigIntType di
     bigIntType *remainderAddr)
 
   {
+    bigIntType remainder;
     bigIntType quotient;
 
   /* bigDivRem */
@@ -635,10 +656,20 @@ bigIntType bigDivRem (const const_bigIntType dividend, const const_bigIntType di
       quotient = NULL;
     } else {
       ALLOC_BIG(quotient);
-      mpz_init(quotient);
-      ALLOC_BIG(*remainderAddr);
-      mpz_init(*remainderAddr);
-      mpz_tdiv_qr(quotient, *remainderAddr, dividend, divisor);
+      if (unlikely(quotient == NULL)) {
+        raise_error(MEMORY_ERROR);
+      } else {
+        ALLOC_BIG(remainder);
+        if (unlikely(remainder == NULL)) {
+          FREE_BIG(quotient);
+          raise_error(MEMORY_ERROR);
+        } else {
+          *remainderAddr = remainder;
+          mpz_init(quotient);
+          mpz_init(remainder);
+          mpz_tdiv_qr(quotient, remainder, dividend, divisor);
+        } /* if */
+      } /* if */
     } /* if */
     logFunction(printf("bigDivRem --> %s", bigHexCStri(quotient));
                 printf(" (%s)\n", bigHexCStri(*remainderAddr)););
@@ -708,29 +739,33 @@ bigIntType bigFromByteBufferBe (const memSizeType size,
       result = NULL;
     } else {
       ALLOC_BIG(result);
-      mpz_init(result);
-      if (isSigned && buffer[0] > BYTE_MAX) {
-        negated_buffer = (ustriType) malloc(size);
-        if (unlikely(negated_buffer == NULL)) {
-          mpz_clear(result);
-          FREE_BIG(result);
-          raise_error(MEMORY_ERROR);
-          result = NULL;
-        } else {
-          carry = 1;
-          pos = size;
-          while (pos > 0) {
-            pos--;
-            carry += ~buffer[pos] & 0xFF;
-            negated_buffer[pos] = (ucharType) (carry & 0xFF);
-            carry >>= CHAR_BIT;
-          } /* for */
-          mpz_import(result, (size_t) size, 1, 1, 0, 0, negated_buffer);
-          free(negated_buffer);
-          mpz_neg(result, result);
-        } /* if */
+      if (unlikely(result == NULL)) {
+        raise_error(MEMORY_ERROR);
       } else {
-        mpz_import(result, (size_t) size, 1, 1, 0, 0, buffer);
+        mpz_init(result);
+        if (isSigned && buffer[0] > BYTE_MAX) {
+          negated_buffer = (ustriType) malloc(size);
+          if (unlikely(negated_buffer == NULL)) {
+            mpz_clear(result);
+            FREE_BIG(result);
+            raise_error(MEMORY_ERROR);
+            result = NULL;
+          } else {
+            carry = 1;
+            pos = size;
+            while (pos > 0) {
+              pos--;
+              carry += ~buffer[pos] & 0xFF;
+              negated_buffer[pos] = (ucharType) (carry & 0xFF);
+              carry >>= CHAR_BIT;
+            } /* for */
+            mpz_import(result, (size_t) size, 1, 1, 0, 0, negated_buffer);
+            free(negated_buffer);
+            mpz_neg(result, result);
+          } /* if */
+        } else {
+          mpz_import(result, (size_t) size, 1, 1, 0, 0, buffer);
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("bigFromByteBufferBe --> %s\n", bigHexCStri(result)););
@@ -770,29 +805,33 @@ bigIntType bigFromByteBufferLe (const memSizeType size,
       result = NULL;
     } else {
       ALLOC_BIG(result);
-      mpz_init(result);
-      if (isSigned && buffer[size - 1] > BYTE_MAX) {
-        negated_buffer = (ustriType) malloc(size);
-        if (unlikely(negated_buffer == NULL)) {
-          mpz_clear(result);
-          FREE_BIG(result);
-          raise_error(MEMORY_ERROR);
-          result = NULL;
-        } else {
-          carry = 1;
-          pos = 0;
-          while (pos < size) {
-            carry += ~buffer[pos] & 0xFF;
-            negated_buffer[pos] = (ucharType) (carry & 0xFF);
-            carry >>= CHAR_BIT;
-            pos++;
-          } /* for */
-          mpz_import(result, (size_t) size, -1, 1, 0, 0, negated_buffer);
-          free(negated_buffer);
-          mpz_neg(result, result);
-        } /* if */
+      if (unlikely(result == NULL)) {
+        raise_error(MEMORY_ERROR);
       } else {
-        mpz_import(result, (size_t) size, -1, 1, 0, 0, buffer);
+        mpz_init(result);
+        if (isSigned && buffer[size - 1] > BYTE_MAX) {
+          negated_buffer = (ustriType) malloc(size);
+          if (unlikely(negated_buffer == NULL)) {
+            mpz_clear(result);
+            FREE_BIG(result);
+            raise_error(MEMORY_ERROR);
+            result = NULL;
+          } else {
+            carry = 1;
+            pos = 0;
+            while (pos < size) {
+              carry += ~buffer[pos] & 0xFF;
+              negated_buffer[pos] = (ucharType) (carry & 0xFF);
+              carry >>= CHAR_BIT;
+              pos++;
+            } /* for */
+            mpz_import(result, (size_t) size, -1, 1, 0, 0, negated_buffer);
+            free(negated_buffer);
+            mpz_neg(result, result);
+          } /* if */
+        } else {
+          mpz_import(result, (size_t) size, -1, 1, 0, 0, buffer);
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("bigFromByteBufferLe --> %s\n", bigHexCStri(result)););
@@ -903,31 +942,40 @@ bigIntType bigFromDecimalBuffer (const memSizeType size,
         result = NULL;
       } else {
         ALLOC_BIG(result);
-        if (cstri[0] == '+' && cstri[1] != '-') {
-          mpz_result = mpz_init_set_str(result, &cstri[1], 10);
-        } else {
-          mpz_result = mpz_init_set_str(result, cstri, 10);
-        } /* if */
-        if (unlikely(mpz_result != 0)) {
-          logError(printf("bigFromDecimalBuffer(" FMT_U_MEM
-                          ", \"%.*s%s\", %s%d): "
-                          "mpz_init_set_str(*, \"%s\", 10) failed.\n",
-                          size, CSTRI_WITH_LIMIT(decimal, size),
-                          err_info == NULL ? "NULL " : "",
-                          err_info == NULL ? 0 : *err_info,
-                          cstri[0] == '+' && cstri[1] != '-' ?
-                              &cstri[1] : cstri););
+        if (unlikely(result == NULL)) {
           UNALLOC_CSTRI(cstri, size);
-          mpz_clear(result);
-          FREE_BIG(result);
           if (err_info == NULL) {
-            raise_error(RANGE_ERROR);
+            raise_error(MEMORY_ERROR);
           } else {
-            *err_info = RANGE_ERROR;
+            *err_info = MEMORY_ERROR;
           } /* if */
-          result = NULL;
         } else {
-          UNALLOC_CSTRI(cstri, size);
+          if (cstri[0] == '+' && cstri[1] != '-') {
+            mpz_result = mpz_init_set_str(result, &cstri[1], 10);
+          } else {
+            mpz_result = mpz_init_set_str(result, cstri, 10);
+          } /* if */
+          if (unlikely(mpz_result != 0)) {
+            logError(printf("bigFromDecimalBuffer(" FMT_U_MEM
+                            ", \"%.*s%s\", %s%d): "
+                            "mpz_init_set_str(*, \"%s\", 10) failed.\n",
+                            size, CSTRI_WITH_LIMIT(decimal, size),
+                            err_info == NULL ? "NULL " : "",
+                            err_info == NULL ? 0 : *err_info,
+                            cstri[0] == '+' && cstri[1] != '-' ?
+                                &cstri[1] : cstri););
+            UNALLOC_CSTRI(cstri, size);
+            mpz_clear(result);
+            FREE_BIG(result);
+            if (err_info == NULL) {
+              raise_error(RANGE_ERROR);
+            } else {
+              *err_info = RANGE_ERROR;
+            } /* if */
+            result = NULL;
+          } else {
+            UNALLOC_CSTRI(cstri, size);
+          } /* if */
         } /* if */
       } /* if */
     } /* if */
@@ -953,7 +1001,11 @@ bigIntType bigFromInt32 (int32Type number)
 
   /* bigFromInt32 */
     ALLOC_BIG(result);
-    mpz_init_set_si(result, number);
+    if (unlikely(result == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init_set_si(result, number);
+    } /* if */
     return result;
   } /* bigFromInt32 */
 
@@ -971,19 +1023,23 @@ bigIntType bigFromInt64 (int64Type number)
 
   /* bigFromInt64 */
     ALLOC_BIG(result);
+    if (unlikely(result == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
 #if LONG_SIZE == 64
-    mpz_init_set_si(result, number);
+      mpz_init_set_si(result, number);
 #else
-    {
-      mpz_t help;
+      {
+        mpz_t help;
 
-      mpz_init_set_si(result, (int32Type) ((number >> 32) & 0xFFFFFFFF));
-      mpz_mul_2exp(result, result, 32);
-      mpz_init_set_ui(help, (uint32Type) (number & 0xFFFFFFFF));
-      mpz_ior(result, result, help);
-      mpz_clear(help);
-    }
+        mpz_init_set_si(result, (int32Type) ((number >> 32) & 0xFFFFFFFF));
+        mpz_mul_2exp(result, result, 32);
+        mpz_init_set_ui(help, (uint32Type) (number & 0xFFFFFFFF));
+        mpz_ior(result, result, help);
+        mpz_clear(help);
+      }
 #endif
+    } /* if */
     return result;
   } /* bigFromInt64 */
 #endif
@@ -1001,7 +1057,11 @@ bigIntType bigFromUInt32 (uint32Type number)
 
   /* bigFromUInt32 */
     ALLOC_BIG(result);
-    mpz_init_set_ui(result, number);
+    if (unlikely(result == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init_set_ui(result, number);
+    } /* if */
     return result;
   } /* bigFromUInt32 */
 
@@ -1021,11 +1081,15 @@ bigIntType bigFromUInt64 (uint64Type number)
   /* bigFromUInt64 */
     logFunction(printf("bigFromUInt64(" FMT_U64 ")\n", number););
     ALLOC_BIG(result);
-    mpz_init_set_ui(result, (uint32Type) ((number >> 32) & 0xFFFFFFFF));
-    mpz_mul_2exp(result, result, 32);
-    mpz_init_set_ui(help, (uint32Type) (number & 0xFFFFFFFF));
-    mpz_ior(result, result, help);
-    mpz_clear(help);
+    if (unlikely(result == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init_set_ui(result, (uint32Type) ((number >> 32) & 0xFFFFFFFF));
+      mpz_mul_2exp(result, result, 32);
+      mpz_init_set_ui(help, (uint32Type) (number & 0xFFFFFFFF));
+      mpz_ior(result, result, help);
+      mpz_clear(help);
+    } /* if */
     logFunction(printf("bigFromUInt64 --> %s\n", bigHexCStri(result)););
     return result;
   } /* bigFromUInt64 */
@@ -1046,8 +1110,12 @@ bigIntType bigGcd (const const_bigIntType big1,
 
   /* bigGcd */
     ALLOC_BIG(result);
-    mpz_init(result);
-    mpz_gcd(result, big1, big2);
+    if (unlikely(result == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init(result);
+      mpz_gcd(result, big1, big2);
+    } /* if */
     return result;
   } /* bigGcd */
 
@@ -1158,8 +1226,12 @@ bigIntType bigIPow (const const_bigIntType base, intType exponent)
 #endif
     } else {
       ALLOC_BIG(power);
-      mpz_init(power);
-      mpz_pow_ui(power, base, (uintType) exponent);
+      if (unlikely(power == NULL)) {
+        raise_error(MEMORY_ERROR);
+      } else {
+        mpz_init(power);
+        mpz_pow_ui(power, base, (uintType) exponent);
+      } /* if */
     } /* if */
     logFunction(printf("bigIPow --> %s\n", bigHexCStri(power)););
     return power;
@@ -1188,19 +1260,23 @@ bigIntType bigIPowSignedDigit (intType base, intType exponent)
       power = NULL;
     } else {
       ALLOC_BIG(power);
-      mpz_init_set_si(power, base);
-#if AVOID_OVERFLOW_IN_MPZ_TYPE
-      if (unlikely(powerTooLarge(power, (uintType) exponent))) {
-        mpz_clear(power);
-        FREE_BIG(power);
-        raise_error(OVERFLOW_IN_MPZ_ERROR);
-        power = NULL;
+      if (unlikely(power == NULL)) {
+        raise_error(MEMORY_ERROR);
       } else {
-        mpz_pow_ui(power, power, (uintType) exponent);
-      } /* if */
+        mpz_init_set_si(power, base);
+#if AVOID_OVERFLOW_IN_MPZ_TYPE
+        if (unlikely(powerTooLarge(power, (uintType) exponent))) {
+          mpz_clear(power);
+          FREE_BIG(power);
+          raise_error(OVERFLOW_IN_MPZ_ERROR);
+          power = NULL;
+        } else {
+          mpz_pow_ui(power, power, (uintType) exponent);
+        } /* if */
 #else
-      mpz_pow_ui(power, power, (uintType) exponent);
+        mpz_pow_ui(power, power, (uintType) exponent);
 #endif
+      } /* if */
     } /* if */
     return power;
   } /* bigIPowSignedDigit */
@@ -1227,14 +1303,17 @@ bigIntType bigLog10 (const const_bigIntType big1)
                       bigHexCStri(big1)););
       raise_error(NUMERIC_ERROR);
       logarithm = NULL;
-    } else if (sign == 0) {
-      ALLOC_BIG(logarithm);
-      mpz_init_set_si(logarithm, -1);
     } else {
-      cstri = mpz_get_str(NULL, 10, big1);
       ALLOC_BIG(logarithm);
-      mpz_init_set_ui(logarithm, strlen(cstri) - 1);
-      free(cstri);
+      if (unlikely(logarithm == NULL)) {
+        raise_error(MEMORY_ERROR);
+      } else if (sign == 0) {
+        mpz_init_set_si(logarithm, -1);
+      } else {
+        cstri = mpz_get_str(NULL, 10, big1);
+        mpz_init_set_ui(logarithm, strlen(cstri) - 1);
+        free(cstri);
+      } /* if */
     } /* if */
     return logarithm;
   } /* bigLog10 */
@@ -1260,12 +1339,15 @@ bigIntType bigLog2 (const const_bigIntType big1)
                       bigHexCStri(big1)););
       raise_error(NUMERIC_ERROR);
       logarithm = NULL;
-    } else if (sign == 0) {
-      ALLOC_BIG(logarithm);
-      mpz_init_set_si(logarithm, -1);
     } else {
       ALLOC_BIG(logarithm);
-      mpz_init_set_ui(logarithm, mpz_sizeinbase(big1, 2) - 1);
+      if (unlikely(logarithm == NULL)) {
+        raise_error(MEMORY_ERROR);
+      } else if (sign == 0) {
+        mpz_init_set_si(logarithm, -1);
+      } else {
+        mpz_init_set_ui(logarithm, mpz_sizeinbase(big1, 2) - 1);
+      } /* if */
     } /* if */
     return logarithm;
   } /* bigLog2 */
@@ -1294,8 +1376,12 @@ bigIntType bigLowerBits (const const_bigIntType big1, const intType bits)
       result = NULL;
     } else {
       ALLOC_BIG(result);
-      mpz_init(result);
-      mpz_fdiv_r_2exp(result, big1, (uintType) bits);
+      if (unlikely(result == NULL)) {
+        raise_error(MEMORY_ERROR);
+      } else {
+        mpz_init(result);
+        mpz_fdiv_r_2exp(result, big1, (uintType) bits);
+      } /* if */
     } /* if */
     return result;
   } /* bigLowerBits */
@@ -1396,22 +1482,26 @@ bigIntType bigLShift (const const_bigIntType big1, const intType lshift)
     logFunction(printf("bigLShift(%s, " FMT_D ")\n",
                        bigHexCStri(big1), lshift););
     ALLOC_BIG(result);
-    mpz_init(result);
-    if (lshift <= 0) {
-      /* The unsigned value is negated to avoid a signed integer */
-      /* overflow if the smallest signed integer is negated.     */
-      mpz_fdiv_q_2exp(result, big1, -(uintType) lshift);
-#if AVOID_OVERFLOW_IN_MPZ_TYPE
-    } else if (unlikely((uintType) lshift / GMP_LIMB_BITS + 1 >
-                        GMP_MAX_LIMB_SIZE - mpz_size(big1) &&
-                        mpz_sgn(big1) != 0)) {
-      mpz_clear(result);
-      FREE_BIG(result);
-      raise_error(OVERFLOW_IN_MPZ_ERROR);
-      result = NULL;
-#endif
+    if (unlikely(result == NULL)) {
+      raise_error(MEMORY_ERROR);
     } else {
-      mpz_mul_2exp(result, big1, (uintType) lshift);
+      mpz_init(result);
+      if (lshift <= 0) {
+        /* The unsigned value is negated to avoid a signed integer */
+        /* overflow if the smallest signed integer is negated.     */
+        mpz_fdiv_q_2exp(result, big1, -(uintType) lshift);
+#if AVOID_OVERFLOW_IN_MPZ_TYPE
+      } else if (unlikely((uintType) lshift / GMP_LIMB_BITS + 1 >
+                          GMP_MAX_LIMB_SIZE - mpz_size(big1) &&
+                          mpz_sgn(big1) != 0)) {
+        mpz_clear(result);
+        FREE_BIG(result);
+        raise_error(OVERFLOW_IN_MPZ_ERROR);
+        result = NULL;
+#endif
+      } else {
+        mpz_mul_2exp(result, big1, (uintType) lshift);
+      } /* if */
     } /* if */
     logFunction(printf("bigLShift --> %s\n", bigHexCStri(result)););
     return result;
@@ -1468,20 +1558,24 @@ bigIntType bigLShiftOne (const intType lshift)
 
   /* bigLShiftOne */
     ALLOC_BIG(result);
-    if (lshift < 0) {
-      mpz_init_set_ui(result, 0);
-#if AVOID_OVERFLOW_IN_MPZ_TYPE
-    } else if (unlikely((uintType) lshift / GMP_LIMB_BITS + 1 >
-                        GMP_MAX_LIMB_SIZE - 1)) {
-      FREE_BIG(result);
-      raise_error(OVERFLOW_IN_MPZ_ERROR);
-      result = NULL;
-#endif
+    if (unlikely(result == NULL)) {
+      raise_error(MEMORY_ERROR);
     } else {
-      mpz_init(result);
-      mpz_init_set_ui(one, 1);
-      mpz_mul_2exp(result, one, (uintType) lshift);
-      mpz_clear(one);
+      if (lshift < 0) {
+        mpz_init_set_ui(result, 0);
+#if AVOID_OVERFLOW_IN_MPZ_TYPE
+      } else if (unlikely((uintType) lshift / GMP_LIMB_BITS + 1 >
+                          GMP_MAX_LIMB_SIZE - 1)) {
+        FREE_BIG(result);
+        raise_error(OVERFLOW_IN_MPZ_ERROR);
+        result = NULL;
+#endif
+      } else {
+        mpz_init(result);
+        mpz_init_set_ui(one, 1);
+        mpz_mul_2exp(result, one, (uintType) lshift);
+        mpz_clear(one);
+      } /* if */
     } /* if */
     return result;
   } /* bigLShiftOne */
@@ -1549,8 +1643,12 @@ bigIntType bigMDiv (const const_bigIntType dividend, const const_bigIntType divi
       quotient = NULL;
     } else {
       ALLOC_BIG(quotient);
-      mpz_init(quotient);
-      mpz_fdiv_q(quotient, dividend, divisor);
+      if (unlikely(quotient == NULL)) {
+        raise_error(MEMORY_ERROR);
+      } else {
+        mpz_init(quotient);
+        mpz_fdiv_q(quotient, dividend, divisor);
+      } /* if */
     } /* if */
     logFunction(printf("bigMDiv --> %s\n", bigHexCStri(quotient)););
     return quotient;
@@ -1580,8 +1678,12 @@ bigIntType bigMod (const const_bigIntType dividend, const const_bigIntType divis
       modulo = NULL;
     } else {
       ALLOC_BIG(modulo);
-      mpz_init(modulo);
-      mpz_fdiv_r(modulo, dividend, divisor);
+      if (unlikely(modulo == NULL)) {
+        raise_error(MEMORY_ERROR);
+      } else {
+        mpz_init(modulo);
+        mpz_fdiv_r(modulo, dividend, divisor);
+      } /* if */
     } /* if */
     logFunction(printf("bigMod --> %s\n", bigHexCStri(modulo)););
     return modulo;
@@ -1600,8 +1702,12 @@ bigIntType bigMult (const const_bigIntType factor1, const const_bigIntType facto
 
   /* bigMult */
     ALLOC_BIG(product);
-    mpz_init(product);
-    mpz_mul(product, factor1, factor2);
+    if (unlikely(product == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init(product);
+      mpz_mul(product, factor1, factor2);
+    } /* if */
     return product;
   } /* bigMult */
 
@@ -1633,8 +1739,12 @@ bigIntType bigMultSignedDigit (const_bigIntType factor1, intType factor2)
 
   /* bigMultSignedDigit */
     ALLOC_BIG(product);
-    mpz_init(product);
-    mpz_mul_si(product, factor1, factor2);
+    if (unlikely(product == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init(product);
+      mpz_mul_si(product, factor1, factor2);
+    } /* if */
     return product;
   } /* bigMultSignedDigit */
 
@@ -1651,8 +1761,12 @@ bigIntType bigNegate (const const_bigIntType big1)
 
   /* bigNegate */
     ALLOC_BIG(negatedValue);
-    mpz_init(negatedValue);
-    mpz_neg(negatedValue, big1);
+    if (unlikely(negatedValue == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init(negatedValue);
+      mpz_neg(negatedValue, big1);
+    } /* if */
     return negatedValue;
   } /* bigNegate */
 
@@ -1692,8 +1806,12 @@ bigIntType bigOr (const_bigIntType big1, const_bigIntType big2)
 
   /* bigOr */
     ALLOC_BIG(result);
-    mpz_init(result);
-    mpz_ior(result, big1, big2);
+    if (unlikely(result == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init(result);
+      mpz_ior(result, big1, big2);
+    } /* if */
     return result;
   } /* bigOr */
 
@@ -1737,24 +1855,29 @@ bigIntType bigParse (const const_striType stri)
       result = NULL;
     } else {
       ALLOC_BIG(result);
-      if (cstri[0] == '+' && cstri[1] != '-') {
-        mpz_result = mpz_init_set_str(result, &cstri[1], 10);
-      } else {
-        mpz_result = mpz_init_set_str(result, cstri, 10);
-      } /* if */
-      if (unlikely(mpz_result != 0)) {
-        logError(printf("bigParse(\"%s\"): "
-                        "mpz_init_set_str(*, \"%s\", 10) failed.\n",
-                        striAsUnquotedCStri(stri),
-                        cstri[0] == '+' && cstri[1] != '-' ?
-                            &cstri[1] : cstri););
+      if (unlikely(result == NULL)) {
         free_cstri(cstri, stri);
-        mpz_clear(result);
-        FREE_BIG(result);
-        raise_error(RANGE_ERROR);
-        result = NULL;
+        raise_error(MEMORY_ERROR);
       } else {
-        free_cstri(cstri, stri);
+        if (cstri[0] == '+' && cstri[1] != '-') {
+          mpz_result = mpz_init_set_str(result, &cstri[1], 10);
+        } else {
+          mpz_result = mpz_init_set_str(result, cstri, 10);
+        } /* if */
+        if (unlikely(mpz_result != 0)) {
+          logError(printf("bigParse(\"%s\"): "
+                          "mpz_init_set_str(*, \"%s\", 10) failed.\n",
+                          striAsUnquotedCStri(stri),
+                          cstri[0] == '+' && cstri[1] != '-' ?
+                              &cstri[1] : cstri););
+          free_cstri(cstri, stri);
+          mpz_clear(result);
+          FREE_BIG(result);
+          raise_error(RANGE_ERROR);
+          result = NULL;
+        } else {
+          free_cstri(cstri, stri);
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("bigParse --> %s\n", bigHexCStri(result)););
@@ -1811,24 +1934,29 @@ bigIntType bigParseBased (const const_striType stri, intType base)
         result = NULL;
       } else {
         ALLOC_BIG(result);
-        if (cstri[0] == '+' && cstri[1] != '-') {
-          mpz_result = mpz_init_set_str(result, &cstri[1], (int) base);
-        } else {
-          mpz_result = mpz_init_set_str(result, cstri, (int) base);
-        } /* if */
-        if (unlikely(mpz_result != 0)) {
-          logError(printf("bigParseBased(\"%s\", " FMT_D "): "
-                          "mpz_init_set_str(*, \"%s\", " FMT_D ") failed.\n",
-                          striAsUnquotedCStri(stri), base,
-                          cstri[0] == '+' && cstri[1] != '-' ? &cstri[1] : cstri,
-                          base););
+        if (unlikely(result == NULL)) {
           free_cstri(cstri, stri);
-          mpz_clear(result);
-          FREE_BIG(result);
-          raise_error(RANGE_ERROR);
-          result = NULL;
+          raise_error(MEMORY_ERROR);
         } else {
-          free_cstri(cstri, stri);
+          if (cstri[0] == '+' && cstri[1] != '-') {
+            mpz_result = mpz_init_set_str(result, &cstri[1], (int) base);
+          } else {
+            mpz_result = mpz_init_set_str(result, cstri, (int) base);
+          } /* if */
+          if (unlikely(mpz_result != 0)) {
+            logError(printf("bigParseBased(\"%s\", " FMT_D "): "
+                            "mpz_init_set_str(*, \"%s\", " FMT_D ") failed.\n",
+                            striAsUnquotedCStri(stri), base,
+                            cstri[0] == '+' && cstri[1] != '-' ? &cstri[1] : cstri,
+                            base););
+            free_cstri(cstri, stri);
+            mpz_clear(result);
+            FREE_BIG(result);
+            raise_error(RANGE_ERROR);
+            result = NULL;
+          } else {
+            free_cstri(cstri, stri);
+          } /* if */
         } /* if */
       } /* if */
     } /* if */
@@ -1849,8 +1977,12 @@ bigIntType bigPred (const const_bigIntType big1)
 
   /* bigPred */
     ALLOC_BIG(predecessor);
-    mpz_init(predecessor);
-    mpz_sub_ui(predecessor, big1, 1);
+    if (unlikely(predecessor == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init(predecessor);
+      mpz_sub_ui(predecessor, big1, 1);
+    } /* if */
     return predecessor;
   } /* bigPred */
 
@@ -1941,20 +2073,26 @@ bigIntType bigRand (const const_bigIntType low,
       logError(printf("bigRand(%s, ", bigHexCStri(low));
                printf("%s): The range is empty (low > high holds).\n",
                       bigHexCStri(high)););
+      mpz_clear(range_limit);
       raise_error(RANGE_ERROR);
       randomNumber = NULL;
     } else {
       mpz_add_ui(range_limit, range_limit, 1);
       ALLOC_BIG(randomNumber);
-      mpz_init(randomNumber);
-      if (seed_necessary) {
-        gmp_randinit_default(state);
-        seed_necessary = FALSE;
+      if (unlikely(randomNumber == NULL)) {
+        mpz_clear(range_limit);
+        raise_error(MEMORY_ERROR);
+      } else {
+        mpz_init(randomNumber);
+        if (seed_necessary) {
+          gmp_randinit_default(state);
+          seed_necessary = FALSE;
+        } /* if */
+        mpz_urandomm(randomNumber, state, range_limit);
+        mpz_add(randomNumber, randomNumber, low);
+        mpz_clear(range_limit);
       } /* if */
-      mpz_urandomm(randomNumber, state, range_limit);
-      mpz_add(randomNumber, randomNumber, low);
     } /* if */
-    mpz_clear(range_limit);
     return randomNumber;
   } /* bigRand */
 
@@ -1982,8 +2120,12 @@ bigIntType bigRem (const const_bigIntType dividend, const const_bigIntType divis
       remainder = NULL;
     } else {
       ALLOC_BIG(remainder);
-      mpz_init(remainder);
-      mpz_tdiv_r(remainder, dividend, divisor);
+      if (unlikely(remainder == NULL)) {
+        raise_error(MEMORY_ERROR);
+      } else {
+        mpz_init(remainder);
+        mpz_tdiv_r(remainder, dividend, divisor);
+      } /* if */
     } /* if */
     logFunction(printf("bigRem --> %s\n", bigHexCStri(remainder)););
     return remainder;
@@ -2007,22 +2149,26 @@ bigIntType bigRShift (const const_bigIntType big1, const intType rshift)
     logFunction(printf("bigRShift(%s, " FMT_D ")\n",
                        bigHexCStri(big1), rshift););
     ALLOC_BIG(result);
-    mpz_init(result);
-    if (rshift >= 0) {
-      mpz_fdiv_q_2exp(result, big1, (uintType) rshift);
-#if AVOID_OVERFLOW_IN_MPZ_TYPE
-    } else if (unlikely((-(uintType) rshift) / GMP_LIMB_BITS + 1 >
-                        GMP_MAX_LIMB_SIZE - mpz_size(big1) &&
-                        mpz_sgn(big1) != 0)) {
-      mpz_clear(result);
-      FREE_BIG(result);
-      raise_error(OVERFLOW_IN_MPZ_ERROR);
-      result = NULL;
-#endif
+    if (unlikely(result == NULL)) {
+      raise_error(MEMORY_ERROR);
     } else {
-      /* The unsigned value is negated to avoid a signed integer */
-      /* overflow if the smallest signed integer is negated.     */
-      mpz_mul_2exp(result, big1, -(uintType) rshift);
+      mpz_init(result);
+      if (rshift >= 0) {
+        mpz_fdiv_q_2exp(result, big1, (uintType) rshift);
+#if AVOID_OVERFLOW_IN_MPZ_TYPE
+      } else if (unlikely((-(uintType) rshift) / GMP_LIMB_BITS + 1 >
+                          GMP_MAX_LIMB_SIZE - mpz_size(big1) &&
+                          mpz_sgn(big1) != 0)) {
+        mpz_clear(result);
+        FREE_BIG(result);
+        raise_error(OVERFLOW_IN_MPZ_ERROR);
+        result = NULL;
+#endif
+      } else {
+        /* The unsigned value is negated to avoid a signed integer */
+        /* overflow if the smallest signed integer is negated.     */
+        mpz_mul_2exp(result, big1, -(uintType) rshift);
+      } /* if */
     } /* if */
     logFunction(printf("bigRShift --> %s\n", bigHexCStri(result)););
     return result;
@@ -2074,8 +2220,12 @@ bigIntType bigSbtr (const const_bigIntType minuend, const const_bigIntType subtr
 
   /* bigSbtr */
     ALLOC_BIG(difference);
-    mpz_init(difference);
-    mpz_sub(difference, minuend, subtrahend);
+    if (unlikely(difference == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init(difference);
+      mpz_sub(difference, minuend, subtrahend);
+    } /* if */
     return difference;
   } /* bigSbtr */
 
@@ -2120,8 +2270,12 @@ bigIntType bigSquare (const_bigIntType big1)
 
   /* bigSquare */
     ALLOC_BIG(result);
-    mpz_init(result);
-    mpz_mul(result, big1, big1);
+    if (unlikely(result == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init(result);
+      mpz_mul(result, big1, big1);
+    } /* if */
     return result;
   } /* bigSquare */
 
@@ -2199,8 +2353,12 @@ bigIntType bigSucc (const const_bigIntType big1)
 
   /* bigSucc */
     ALLOC_BIG(successor);
-    mpz_init(successor);
-    mpz_add_ui(successor, big1, 1);
+    if (unlikely(successor == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init(successor);
+      mpz_add_ui(successor, big1, 1);
+    } /* if */
     return successor;
   } /* bigSucc */
 
@@ -2540,7 +2698,7 @@ int64Type bigToInt64 (const const_bigIntType big1, errInfoType *err_info)
         } else {
           result = (int64Type)
                    (((uint64Type) (uint32Type) mpz_get_si(help) << 32) |
-		    (uint64Type) (uint32Type) mpz_get_ui(big1));
+                    (uint64Type) (uint32Type) mpz_get_ui(big1));
         } /* if */
       } /* if */
       mpz_clear(help);
@@ -2608,8 +2766,12 @@ bigIntType bigXor (const_bigIntType big1, const_bigIntType big2)
 
   /* bigXor */
     ALLOC_BIG(result);
-    mpz_init(result);
-    mpz_xor(result, big1, big2);
+    if (unlikely(result == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init(result);
+      mpz_xor(result, big1, big2);
+    } /* if */
     return result;
   } /* bigXor */
 
@@ -2622,7 +2784,11 @@ bigIntType bigZero (void)
 
   /* bigZero */
     ALLOC_BIG(result);
-    mpz_init_set_ui(result, 0);
+    if (unlikely(result == NULL)) {
+      raise_error(MEMORY_ERROR);
+    } else {
+      mpz_init_set_ui(result, 0);
+    } /* if */
     return result;
   } /* bigZero */
 
