@@ -376,7 +376,7 @@ void bigAddAssignSignedDigit (bigIntType *const big_variable, const intType delt
 #else
     if (delta < 0) {
       mpz_sub_ui(*big_variable, *big_variable,
-                 (unsigned long int) -(uintType) -delta);
+                 (unsigned long int) -(uintType) delta);
     } else {
       mpz_add_ui(*big_variable, *big_variable,
                  (unsigned long int) delta);
@@ -1364,10 +1364,10 @@ bigIntType bigIPowSignedDigit (intType base, intType exponent)
           raise_error(OVERFLOW_IN_MPZ_ERROR);
           power = NULL;
         } else {
-          mpz_pow_ui(power, power, (uint32Type) exponent);
+          mpz_pow_ui(power, power, (uintType) exponent);
         } /* if */
 #else
-        mpz_pow_ui(power, power, (uint32Type) exponent);
+        mpz_pow_ui(power, power, (uintType) exponent);
 #endif
       } /* if */
     } /* if */
