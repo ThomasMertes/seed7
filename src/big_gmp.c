@@ -424,26 +424,38 @@ intType bigBitLength (const const_bigIntType big1)
   {
     int sign;
     mpz_t help;
+    mp_bitcnt_t bitSize;
     intType bitLength;
 
   /* bigBitLength */
+    logFunction(printf("bigBitLength(%s)\n", bigHexCStri(big1)););
     sign = mpz_sgn(big1);
-    if (sign < 0) {
-      if (mpz_cmp_si(big1, -1) == 0) {
-        bitLength = 0;
-      } else {
-        mpz_init(help);
-        mpz_add_ui(help, big1, 1);
-        /* Assume mpz_sizeinbase() <= INTTYPE_MAX. */
-        bitLength = (intType) mpz_sizeinbase(help, 2);
-        mpz_clear(help);
-      } /* if */
-    } else if (sign == 0) {
+    if (sign == 0) {
       bitLength = 0;
     } else {
-      /* Assume mpz_sizeinbase() <= INTTYPE_MAX. */
-      bitLength = (intType) mpz_sizeinbase(big1, 2);
+      if (sign < 0) {
+        if (mpz_cmp_si(big1, -1) == 0) {
+          bitSize = 0;
+        } else {
+          mpz_init(help);
+          mpz_add_ui(help, big1, 1);
+          bitSize = mpz_sizeinbase(help, 2);
+          mpz_clear(help);
+	} /* if */
+      } else {
+        bitSize = mpz_sizeinbase(big1, 2);
+      } /* if */
+      if (unlikely(bitSize > (uintType) INTTYPE_MAX)) {
+        logError(printf("bigBitLength(%s): "
+                        "Result does not fit into an integer.\n",
+                        bigHexCStri(big1)););
+        raise_error(RANGE_ERROR);
+        bitLength = 0;
+      } else {
+        bitLength = (intType) bitSize;
+      } /* if */
     } /* if */
+    logFunction(printf("bigBitLength --> " FMT_D "\n", bitLength););
     return bitLength;
   } /* bigBitLength */
 
@@ -1362,11 +1374,11 @@ bigIntType bigLog10 (const const_bigIntType big1)
         cstriLength = strlen(cstri) - 1;
         free(cstri);
 #if LONG_SIZE == 32
-        if (unlikely(cstriLength > UINT32TYPE_MAX)) {
+        if (cstriLength > UINT32TYPE_MAX) {
           FREE_BIG(logarithm);
           logarithm = bigFromUInt64((uint64Type) cstriLength);
         } else {
-          mpz_init_set_ui(logarithm, cstriLength);
+          mpz_init_set_ui(logarithm, (unsigned long int) cstriLength);
         } /* if */
 #else
         mpz_init_set_ui(logarithm, cstriLength);
@@ -1388,6 +1400,7 @@ bigIntType bigLog2 (const const_bigIntType big1)
 
   {
     int sign;
+    size_t log2;
     bigIntType logarithm;
 
   /* bigLog2 */
@@ -1404,7 +1417,17 @@ bigIntType bigLog2 (const const_bigIntType big1)
       } else if (sign == 0) {
         mpz_init_set_si(logarithm, -1);
       } else {
-        mpz_init_set_ui(logarithm, mpz_sizeinbase(big1, 2) - 1);
+	log2 = mpz_sizeinbase(big1, 2) - 1;
+#if LONG_SIZE == 32
+        if (log2 > UINT32TYPE_MAX) {
+          FREE_BIG(logarithm);
+          logarithm = bigFromUInt64((uint64Type) log2);
+        } else {
+          mpz_init_set_ui(logarithm, (unsigned long int) log2);
+        } /* if */
+#else
+        mpz_init_set_ui(logarithm, log2);
+#endif
       } /* if */
     } /* if */
     return logarithm;
@@ -1534,12 +1557,28 @@ uint64Type bigLowerBits64 (const const_bigIntType big1)
  *   bigLowestSetBit(-2_)  returns  1
  *   bigLowestSetBit(-4_)  returns  2
  *  @return the number of lowest-order zero bits or -1 for bigLowestSetBit(0_).
+ *  @exception RANGE_ERROR The result does not fit into an integer.
  */
 intType bigLowestSetBit (const const_bigIntType big1)
 
-  { /* bigLowestSetBit */
-    /* Assume mpz_scan1() <= INTTYPE_MAX. */
-    return mpz_sgn(big1) == 0 ? -1 : (intType) mpz_scan1(big1, 0);
+  {
+    mp_bitcnt_t pos;
+    intType result;
+
+  /* bigLowestSetBit */
+    logFunction(printf("bigLowestSetBit(%s)\n", bigHexCStri(big1)););
+    pos = mpz_scan1(big1, 0);
+    if (unlikely(pos > (uintType) INTTYPE_MAX)) {
+      logError(printf("bigLowestSetBit(%s): "
+                      "Result does not fit into an integer.\n",
+                      bigHexCStri(big1)););
+      raise_error(RANGE_ERROR);
+      result = 0;
+    } else {
+      result = mpz_sgn(big1) == 0 ? -1 : (intType) pos;
+    } /* if */
+    logFunction(printf("bigLowestSetBit --> " FMT_D "\n", result););
+    return result;
   } /* bigLowestSetBit */
 
 
