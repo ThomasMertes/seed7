@@ -1352,6 +1352,7 @@ uint64Type bigLowerBits64 (const const_bigIntType big1)
       mpz_clear(help);
     }
 #endif
+    mpz_clear(mod64);
     logFunction(printf("bigLowerBits64(%s) --> " FMT_U64 "\n",
                        bigHexCStri(big1), result););
     return result;
@@ -1805,6 +1806,7 @@ bigIntType bigParseBased (const const_striType stri, intType base)
         logError(printf("bigParseBased(\"%s\", " FMT_D "): "
                         "String contains whitespace characters.\n",
                         striAsUnquotedCStri(stri), base););
+        free_cstri(cstri, stri);
         raise_error(RANGE_ERROR);
         result = NULL;
       } else {
@@ -1940,7 +1942,7 @@ bigIntType bigRand (const const_bigIntType low,
                printf("%s): The range is empty (low > high holds).\n",
                       bigHexCStri(high)););
       raise_error(RANGE_ERROR);
-      randomNumber = 0;
+      randomNumber = NULL;
     } else {
       mpz_add_ui(range_limit, range_limit, 1);
       ALLOC_BIG(randomNumber);
@@ -2581,6 +2583,7 @@ uint64Type bigToUInt64 (const const_bigIntType big1)
       if (unlikely(!mpz_fits_ulong_p(help))) {
         logError(printf("bigToUInt64(%s): mpz_fits_ulong_p failed.\n",
                         bigHexCStri(big1)););
+        mpz_clear(help);
         raise_error(RANGE_ERROR);
         result = 0;
       } else {
