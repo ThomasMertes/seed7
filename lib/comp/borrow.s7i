@@ -299,6 +299,214 @@ const func boolean: changedByExpression (in reference: searched,
   end func;
 
 
+const func boolean: usedInExpression (in reference: searched,
+    in reference: expression) is func
+
+  result
+    var boolean: found is FALSE;
+  local
+    var category: exprCategory is category.value;
+    var ref_list: params is ref_list.EMPTY;
+    var reference: function is NIL;
+    var reference: aParam is NIL;
+  begin
+    exprCategory := category(expression);
+    case exprCategory of
+      when {CALLOBJECT, MATCHOBJECT}:
+        params := getValue(expression, ref_list);
+        function := params[1];
+        if category(function) = ACTOBJECT or
+            category(function) = BLOCKOBJECT then
+          for aParam range params[2 ..] until found do
+            found := usedInExpression(searched, aParam);
+          end for;
+        end if;
+      otherwise:
+        found := searched = expression;
+    end case;
+  end func;
+
+
+const func boolean: expressionChangesVariable (in reference: expression,
+    in reference: aVariable, inout boolean: isSafe) is func
+  result
+    var boolean: changesParam is FALSE
+  local
+    const set of string: actionChangingParam1 is
+        {"ACE_CPY",
+         "ARR_APPEND", "ARR_CPY", "ARR_INSERT", "ARR_INSERT_ARRAY",
+         "ARR_PUSH", "ARR_REMOVE", "ARR_REMOVE_ARRAY",
+         "BIG_ADD_ASSIGN", "BIG_CPY", "BIG_DECR", "BIG_INCR",
+         "BIG_LSHIFT_ASSIGN", "BIG_MULT_ASSIGN", "BIG_RSHIFT_ASSIGN",
+         "BIG_SBTR_ASSIGN",
+         "BLN_AND_ASSIGN", "BLN_CPY", "BLN_OR_ASSIGN", "BLN_XOR_ASSIGN",
+         "BST_APPEND", "BST_CPY",
+         "CHR_CPY", "CHR_DECR", "CHR_INCR",
+         "FIL_CPY",
+         "FLT_ADD_ASSIGN", "FLT_CPY", "FLT_DIV_ASSIGN", "FLT_MULT_ASSIGN",
+         "FLT_SBTR_ASSIGN",
+         "HSH_CPY", "HSH_EXCL", "HSH_INCL",
+         "INT_ADD_ASSIGN", "INT_CPY", "INT_DECR", "INT_INCR",
+         "INT_LSHIFT_ASSIGN", "INT_MULT_ASSIGN", "INT_RSHIFT_ASSIGN",
+         "INT_SBTR_ASSIGN",
+         "ITF_CPY",
+         "PCS_CPY",
+         "POL_ADD_CHECK", "POL_CLEAR", "POL_CPY", "POL_REMOVE_CHECK",
+         "PRC_CPY",
+         "PRG_CPY",
+         "REF_CPY",
+         "RFL_APPEND", "RFL_CPY", "RFL_ELEMCPY", "RFL_INCL",
+         "RFL_SET_VALUE",
+         "SCT_CPY",
+         "SET_CPY", "SET_DIFF_ASSIGN", "SET_EXCL", "SET_INCL",
+         "SET_INTERSECT_ASSIGN", "SET_UNION_ASSIGN",
+         "SOC_CPY",
+         "STR_APPEND", "STR_CPY", "STR_ELEMCPY", "STR_POSCPY", "STR_PUSH",
+         "TYP_CPY"};
+    const set of string: structuredStatementAction is
+        {"PRC_CASE", "PRC_CASE_DEF", "PRC_CASE_HASHSET", "PRC_CASE_HASHSET_DEF",
+         "PRC_FOR_DOWNTO", "PRC_FOR_DOWNTO_STEP", "PRC_FOR_TO", "PRC_FOR_TO_STEP",
+         "PRC_IF", "PRC_IF_ELSIF", "PRC_IF_NOOP", "PRC_REPEAT", "PRC_REPEAT_NOOP",
+         "PRC_WHILE", "PRC_WHILE_NOOP"};
+    var ref_list: actualParams is ref_list.value;
+    var reference: function is NIL;
+    var ref_list: formalParams is ref_list.value;
+    var reference: actualParam is NIL;
+    var reference: formalParam is NIL;
+    var integer: number is 0;
+  begin
+    case category(expression) of
+      when {CALLOBJECT, MATCHOBJECT}:
+        actualParams := getValue(expression, ref_list);
+        function := actualParams[1];
+        actualParams := actualParams[2 ..];
+        case category(function) of
+          when {ACTOBJECT}:
+            case str(getValue(function, ACTION)) of
+              when actionChangingParam1:
+                if actualParams[1] = aVariable then
+                  changesParam := TRUE;
+                elsif referredByExpression(aVariable, actualParams[1]) then
+                  changesParam := TRUE;
+                end if;
+                for actualParam key number range actualParams do
+                  if number > 1 and
+                      expressionChangesVariable(actualParam, aVariable, isSafe) then
+                    writeln(number <& ": usedInExpression");
+                    isSafe := FALSE;
+                  end if;
+                end for;
+              when structuredStatementAction:
+                writeln("other action: " <& str(getValue(function, ACTION)));
+                isSafe := FALSE;
+            end case;
+          when {BLOCKOBJECT}:
+            formalParams := formalParams(function);
+            for actualParam key number range actualParams do
+              formalParam := formalParams[number];
+              if isInOutParam(formalParam) and
+                  actualParam = aVariable then
+                changesParam := TRUE;
+              end if;
+            end for;
+        end case;
+    end case;
+  end func;
+
+
+const proc: statementIsSafe (in reference: statement,
+    in reference: formalInOutParam, in reference: formalRefParam,
+    inout boolean: inOutParamChanged, inout boolean: isSafe) is func
+
+  begin
+    TRACE_REF(statement);
+    writeln;
+    if inOutParamChanged and usedInExpression(formalRefParam, statement) then
+      isSafe := FALSE;
+      writeln("not safe");
+    end if;
+    inOutParamChanged |:= expressionChangesVariable(statement,
+                                                    formalInOutParam, isSafe);
+    writeln("inOutParamChanged: " <& inOutParamChanged);
+  end func;
+
+
+const proc: statementSequenceIsSafe (in var reference: statement,
+    in reference: formalInOutParam, in reference: formalRefParam,
+    inout boolean: inOutParamChanged, inout boolean: isSafe) is func
+
+  local
+    var ref_list: params is ref_list.value;
+    var boolean: finished is FALSE;
+  begin
+    repeat
+      case category(statement) of
+        when {CALLOBJECT}:
+          params := getValue(statement, ref_list);
+          case category(params[1]) of
+            when {ACTOBJECT}:
+              case str(getValue(params[1], ACTION)) of
+                when {"PRC_SEMICOLON"}:
+                  statementIsSafe(params[2], formalInOutParam,
+                                  formalRefParam, inOutParamChanged,
+                                  isSafe);
+                  statement := params[4];
+                otherwise:
+                  statementIsSafe(statement, formalInOutParam,
+                                  formalRefParam, inOutParamChanged,
+                                  isSafe);
+                  finished := TRUE;
+              end case;
+            otherwise:
+              statementIsSafe(statement, formalInOutParam,
+                              formalRefParam, inOutParamChanged,
+                              isSafe);
+              finished := TRUE;
+          end case;
+        otherwise:
+          statementIsSafe(statement, formalInOutParam,
+                          formalRefParam, inOutParamChanged, isSafe);
+          finished := TRUE;
+      end case;
+    until finished;
+  end func;
+
+
+const func boolean: functionIsSafe (in reference: function,
+    in reference: formalInOutParam, in reference: formalRefParam) is func
+
+  result
+    var boolean: isSafe is FALSE;
+  local
+    const set of string: safeActions is
+        {"BIG_CPY", "BST_APPEND", "BST_CPY", "HSH_CPY", "STR_APPEND", "STR_CPY"};
+    var reference: body is NIL;
+    var ref_list: params is ref_list.EMPTY;
+    var boolean: inOutParamChanged is FALSE;
+  begin
+    body := body(function);
+    case category(body) of
+      when {CALLOBJECT}:
+        params := getValue(body, ref_list);
+        case category(params[1]) of
+          when {ACTOBJECT}:
+            case str(getValue(params[1], ACTION)) of
+              when safeActions:
+                isSafe := TRUE;
+              when {"PRC_SEMICOLON"}:
+                isSafe := TRUE;
+                statementIsSafe(params[2], formalInOutParam,
+                                formalRefParam, inOutParamChanged,
+                                isSafe);
+                statementSequenceIsSafe(params[4], formalInOutParam,
+                                        formalRefParam, inOutParamChanged,
+                                        isSafe);
+            end case;
+        end case;
+    end case;
+  end func;
+
+
 const proc: checkInOutParamAliasing (in reference: function,
     in ref_list: formalParams, in ref_list: actualParams,
     in expr_type: c_expr) is func
@@ -333,7 +541,9 @@ const proc: checkInOutParamAliasing (in reference: function,
                         actualParam, checkedFormalInOutParam, c_expr);
                   incl(alreadyComplained, checkedParamNumber);
                 end if;
-              elsif category(formalParam) = REFPARAMOBJECT then
+              elsif category(formalParam) = REFPARAMOBJECT and
+                  not functionIsSafe(function, checkedFormalInOutParam,
+                                     formalParam) then
                 error(VARIABLE_USED_AS_INOUT_AND_REF_PARAMETER,
                       actualParam, checkedFormalInOutParam, formalParam, c_expr);
               end if;

@@ -26,8 +26,8 @@ CFLAGS = $(CC_OPT_LINK_TIME_OPTIMIZATION) $(CFLAGS_NO_FLTO)
 LDFLAGS = -Wl,--gc-sections
 # LDFLAGS = -pg
 # LDFLAGS = -pg -lc_p
-SYSTEM_LIBS =
-# SYSTEM_LIBS = -lm -ldl -lgmp
+# SYSTEM_LIBS =
+SYSTEM_LIBS = -lm -ldl -lgmp
 # SYSTEM_LIBS = -lm_p -lc_p
 # SYSTEM_BIGINT_LIBS is defined in the file "macros". The program chkccomp.c writes it to "macros" when doing "make depend".
 # SYSTEM_CONSOLE_LIBS is defined in the file "macros". The program chkccomp.c writes it to "macros" when doing "make depend".
@@ -241,7 +241,7 @@ chkccomp.h:
 	echo "#define LINKER_OPT_NO_LTO \"-fno-lto\"" >> chkccomp.h
 	echo "#define LINKER_OPT_DYN_LINK_LIBS \"-ldl\"" >> chkccomp.h
 	echo "#define POTENTIAL_PARTIAL_LINKING_OPTIONS \"-r\", \"-r -nostdlib\"" >> chkccomp.h
-	echo "#define USE_GMP 0" >> chkccomp.h
+	echo "#define USE_GMP 1" >> chkccomp.h
 	echo "#define ALLOW_REPLACEMENT_OF_SYSTEM_HEADERS" >> chkccomp.h
 
 base.h:

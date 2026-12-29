@@ -1,8 +1,1019 @@
-20261124:
-- A question about threads, concurrency and parallelism has been added
-  to doc/faq.txt and doc/faq.htm, and to the FAQ of the Seed7
-  homepage. It follows discussion #98 and issue #99, where the
-  absence of thread support is explained.
+
+ Replace HAS_GETGRNAM_R with HAS_GETPWNAM_R
+ Improve getUserFromUid() and getUidFromUser() to enlarge the buffer if necessary
+ Use UNALLOC_UTF16() instead of FREE_OS_STRI()
+ Rename pathBufferLength to pathBufferSize
+ Improve getGidFromGroup() to enlarge the buffer if necessary
+ Improve getGroupFromGid() to enlarge the buffer is necessary
+ Improve logging functions
+ Use function result instead of errno variable
+ Free DomainName and use os_stri_strcmp() instead of memcmp()
+ Check env == NULL separately from env[0] == NULL
+ Fix logging function
+ Add check for pathBufferLength > UINT32TYPE_MAX
+ Improve getExecutablePath() to support big paths
+ An error is unlikely
+ Improve logging function
+ Improve logging function
+ Improve logging function
+ Use conversionDivisorCacheSize[base] = pos - 1
+ Update conversionDivisorCache before raising MEMORY_ERROR
+ Fix bigMultAssign() and getConversionDivisor()
+ Improve logging and check numDigits != NULL
+ Call normalize(result) only for result != NULL
+Add POLLERR to revents check
+ Wrap parentheses around macro bodys
+ define MOST_SIGNIFICANT_BYTE_IN_DIGIT
+ Don't leak scale_limit
+ Free the conversionDivisorCache
+ Fix format strings in logging
+ Call malloc() and PeekConsoleInputW() only for numEvents != 0
+ Add err_info parameter to readVolumeName()
+ Failing openVolumeList() and readVolumeName() raise MEMORY_ERROR
+ In case of error winFollowSymlink() sets errno
+ Avoid overflow in wOpenDir() and opendir() allocation
+Check that a sid is valid
+ Use EqualSid() instead of memcmp()
+Close handle leak in cmdUser()
+Assure that a gid or uid of 4294967295 triggers RANGE_ERROR
+Don't raise MEMORY_ERROR after doGetCwd() failed
+Remove double free()
+Avoid wrap-around in checks for MEMORY_ERROR
+Preserve original err_info if copy_dir() fails
+ Add overflow check for stdinPath, stdoutPath, and stderrPath
+ Avoid use-after-free in logError()
+Check for os_cwd != NULL
+Free emptyWindow and raise GRAPHIC_ERROR when returning NULL
+Check result of XRenderFindVisualFormat()
+Improve drwRgbColor() for non-TrueColor
+Remove dead code, since XCreatePixmap() never returns 0
+Check if XCreatePixmap() returns 0
+Add numPoints > INT_MAX check
+Use unlikely() after an exception has been raised
+Change drwPolyLine() and drwFPolyLine() to check <= INT_MAX
+drwSetSize() does not work for pixmap
+Clear with 0 (black)
+Call drwClear() before calling BitBlt()
+Let WM_SIZE call resize() which resizes backup and sends a KEY_RESIZE notification
+Fix drwSetSize() to work for managed windows
+Change condition to recognize the emptyWindow
+Avoid increasing the parent usage_count if drwOpenSubWindow() fails
+Add parentWindow reference and manage its usage_count
+Fix drwXPos() and drwYPos() to work for managed windows
+Update logging function
+to_window(sourceWindow) != 0 is always TRUE here
+Do drwSetTransparentColor() only for pixmaps
+Assign NULL to border in case getFrameExtents() failed
+Free clip_mask in drwFree()
+Assure that the computation of result_size does not overflow
+Avoid division by zero
+Add missing opening brace
+Assure that the computation of result_size does not overflow
+Improve drwText() to support surrogate pairs
+Win32 RECT is exclusive on right and bottom
+Replace xPos with yPos
+Assure that GetParent() succeeds before calling ScreenToClient()
+Cast to memSizeType and avoid division by zero
+Add missing paranthesis
+Remove SelectObject(resizeWindow->backup_hdc, oldNewBackup)
+Fix syntax errors
+Fix drwSetTransparentColor() and drwFree()
+Consider stdFont in resize()
+If resize() fails the width and height remain unchanged
+Use ReleaseDC() instead of DeleteDC()
+Free emptyWindow in drawClose()
+Introduce and use freePenAndBrush()
+ Improve drwSetWindowName() to work only on managed (decorated) windows
+Don't move if the document tab has been opened as window
+ In drwSetSize(), handle a tab like a subwindow
+ Use resizeTo() instead of assigning to innerWidth and innerHeight
+ In drwToBottom() the case to_parentWindow(actual_window) == NULL is handled
+ Unmanaged windows have a border of zero
+Close a window only when it is not window.document
+ Improve drwSetWindowName() to work only on managed (decorated) windows
+ Raise RANGE_ERROR for pixmaps in drwPointer*Pos()
+ Support top-level windows without decoration
+ Improve logging functions
+ Improve logging functions
+Assure that the area edges are int coordinates
+ Update copyright notices
+Call moveTo() instead of assigning values to screenX and screenY
+ Remove usage of macro assert_ptr_not_null()
+ Add XConfigureWindow() support and update x11_x.h
+ Copy with option /Y
+ Improve drwBorder(), drwXPos(), and drwYPos() to work for managed windows with root parent
+ Use ALLOC_EMPTY_RTL_ARRAY
+ Replace dummy drwSetCursorVisible() with real function
+ drwSetCursorVisible() does not work for pixmaps
+ Spelling correction
+ Update manual
+ Whitespace correction
+Update files.txt
+ Remove / hide private console only if drwOpen() succeeds
+ Raise GRAPHIC_ERROR if GetDC(), CreateCompatibleDC(), or CreateCompatibleBitmap() fails
+ Add semicolons
+ Allocate first and then call CreateWindowW()
+ Assign to hWnd
+ Assign to hWnd and move check for numPoints >= 2
+ Raise GRAPHIC_ERROR if CreateWindowW() fails
+ Raise an exception in drwCapture()
+ Improve checks
+ Don't allow negative left and upper coordinates
+ Replace dummy drwGetPixelData() with real function
+ Raising an exception is unlikely
+ Remove unnecessary call of XMapWindow()
+ drwSetCursorVisible() does not work for pixmaps
+ drwSetWindowName() works only for managed (decorated) windows
+ Improve drwToBottom() to work for unmanaged undecorated windows
+ Top level windows without decorations are not managed by the window manager
+ Raise RANGE_ERROR if drwToTop() or drwToBottom() is called with a pixmap
+ Improve drwGetPixel() to check the x and y coordinates
+ Handle WM_SETCURSOR correctly
+ Check paint_window != NULL and pixmap->hdc == NULL || pixmap->hBitmap == NULL
+ Improve documentation comments
+ Fix error handling in drwBorder() and check numPoints != 0
+ Do DeleteDC(to_backup_hdc(.. before DeleteObject(to_backup(...
+ Fix error in drwOpen() and drwOpenSubWindow()
+ Free stdFont when the window is freed
+ Improve memory management
+ Rename drwOpen() and drwOpenSubWindow() result to newWindow
+ Raise MEMORY_ERROR if ALLOC_RECORD2() fails
+ Scaling to a width or height < 1 raises RANGE_ERROR
+ Avoid memory leak if a coordinate is too big or too small
+ Free the charPressed hash table
+ Fix compilation of drw_emc.c
+ Simplify code to get left or top from a canvas
+ Fix some bugs
+ Compute the left position of a document tab window from its canvas
+ Use '(intType) windowId' as key for the hash table
+ WebAssembly traps signed division overflow before C signals can handle it
+ Include data_rtl.h
+ Replace sys_window with windowId
+ Use FREE_STRI2(stri, capacity)
+ Use correct function name in setDbErrorMsg()
+ Raise RANGE_ERROR instead of MEMORY_ERROR for over-length inputs
+ Raise DATABASE_ERROR for indicator != 0
+ Prevent connect-string injection
+ Fix bookkeeping of string chars
+ Fix fetchData leak
+ Add logging functions
+ Introduce emptyRtlArrayType and emptyRtlArrayRecord
+ Change SIZ_STRI_0 and SIZ_BSTRI_0 to avoid memory sanitizer errors
+ Improve allocation size computation with SIZ_STRI() and SIZ_BSTRI()
+ Create timezoneStri in the format expected by OCIDateTimeConstruct()
+ Fix strTimeZone() to write time zone minutes with two digits
+ Use yearToMonthType
+ Use INTERVAL DAY TO SECOND(9) for durationType of DB_OCI
+ Allow zero duration for INTERVAL YEAR TO MONTH and INTERVAL DAY TO SECOND
+ Introduce yearToMonthType()
+ Add logging functions
+ Assure that no exception has been raised
+ Use getQuotedSqlWStri() instead of stri_to_sqlwstri()
+ Use *err_info instead of err_info
+ Free connectionString1 if necessary
+ Introduce and use quoteSqlWStri()
+ Remove parameter from getRegularName()
+ Introduce getRegularNameFromStri(), checkForServer(), and searchForServer()
+ Improve calls of doSqlConnectW() and logging around it
+ Free the sql_connection and sql_environment handles
+ Fix NALLOC_SQLWSTRI(query to use queryLength instead of statementStri
+ Check for err_info != OKAY_NO_ERROR after doSqlConnectW()
+ Introduce function doSqlConnectW()
+ Use getQuotedSqlWStri
+ Fix result of connectToDriver()
+ Allocate inConnectionString
+ Allocate inConnectionString
+ Free the statement handle if SQLPrepareW() fails
+ Call setDbErrorMsg() only if it has not already been called
+ Remove checks that have been done in createConnectionString()
+ Use getQuotedSqlWStri()
+ Move getQuotedSqlWStri() to sql_cli.c
+ Raise RANGE_ERROR if the connect string is too long
+ Add port inside a quoted host
+ Avoid integer overflow in connectToServer
+ Quote elements of the connection string if necessary
+ Use resultDescrRecord as type in FREE_TABLE call
+ Allocate inConnectionString
+ Do year and time_zone corrections only if no error occurred
+ Add support for MYSQL_TYPE_JSON
+ Improve logging function
+ Raise RANGE_ERROR if it is not possible to cast length
+ Use dbLibError("sqlExecute", "sqlExecute", ...) instead of "SQLExecute"
+ Try utf8mb4 and if it fails use utf8
+ Assign a value to fetchOkay in case of DATABASE_ERROR
+ Don't raise an exception from closePreparedStmt()
+ Improve sqlClose() to close all prepared statements of the database
+ Add function pointer for closePreparedStmt()
+ Register and deregister prepared statements
+ Add fields to databaseStruct and sqlStmtStruct
+ Introduce closePreparedStmt()
+ Assure that sqlExecute() and sqlFetch() work only with an open database
+ Add definition of UNSIGNED_FLAG
+ Add tests for big-endian and little-endian integer conversions with length
+ Fix spelling and grammar
+ Whitespace changes to align with faq.txt
+ Shorten the lines
+ Merge pull request #148 from barankegnu/concurrency-docs
+ Merge pull request #151 from chucknuris/fix-bytes-signed-be-padding
+ Add support for MYSQL_TYPE_BIT
+ Add support for MYSQL_TYPE_YEAR
+ Add support for UNSIGNED fields
+ Use MALLOC_OF_0_RETURNS_NULL
+ Improve comments and logging
+ Assure that malloc(1) is used for buffer_length == 0
+ Assure that memcpy() is not called with a NULL destination
+ Fix setBigRat() to assign RANGE_ERROR to *err_info
+ Add comma
+ Improve comments and logging and omit unnecessary check
+ Close potential memory leak in sqlPrepare()
+ Check results of OCITransCommit() and OCITransRollback()
+ Explain why OCI_SUCCESS_WITH_INFO is considered as error
+ Handle the case that malloc(0) returns NULL
+ Reset long_data_length and start with MIN_LONG_DATA_PIECE_SIZE
+ Allow reading LONG / LONG RAW fields larger than 65535 bytes
+ Improve logging and comment
+ Do free(param->buffer) before param->buffer = malloc(1)
+ Check the return code of OCI time and date functions
+ Fix handling of SQLT_VST (OCI STRING type) in sqlColumnStri
+ Reuse the existing temporary LOB
+ Call OCIDateTimeGetTimeZoneOffset() only for SQLT_TIMESTAMP_TZ
+ If lobLength == 0 return an empty string or bstring
+ Assure preconditions for OCISessionEnd() and OCIServerDetach()
+ Fix sqltNumberFromDecimalInt() to do rounding to 40 or 39 decimal places
+ Set value_size to 0 for descriptor types
+ Set value_size to sizeof(void *) for descriptor types
+ Fix potential double free if OCIEnvNlsCreate() fails
+ Update comments and log messages
+ Ignore numStruct.rscale completely
+ weight refers to the first two-byte digit
+ Update documentation comments
+ Rename numeric to pgNumericStruct and add comments
+ Replace tab with spaces
+ A boolType value does not need (value != 0)
+ Improve sqlBindBool() to support BOOLOID
+ Avoid that 12 * year overflows
+ Explain the implicit handing of doubled quotes
+ In case of NaN or Infinity don't allocate memory
+ Improve sqlBindFloat() to bind to NUMERICOID fields
+ Update changes
+ Free numerator if an exception has been raised
+ Document that integer overflow is not possible
+ Add checks for integer overflow
+ Fix rounding of double timestamps sqlColumnDuration() and sqlColumnTime()
+ Fix comments, debug log, and macro definition
+ Use bigHexCStri() and handle logging of uninitialized denominator
+ An unknown sign raises RANGE_ERROR
+ Improve getNumericAs*() functions to recognize NAN, +INF, and -INF
+ Improve logging function
+ Improve freePreparedStmt() to avoid NULL dereference
+ Add check for processed != NULL
+ Dollar not allowed for quoting and positional parameters
+ Increment activeTdsConnections only if sqlOpenTds() succeeds
+ Call dbinit() for the first connection and dbexit() on final close
+ Fix freeStmtParts()
+ Free stmtPartArray and return MEMORY_ERROR in setStmtPartArrayCharCount()
+ Improve TDS driver to support IPv6 addresses with a non-zero port
+ Improve logging function
+ Use result of sprintf() instead of calling strlen()
+ Check that the port is in the allowed range
+ Fix tp_mysql_stmt_store_result, setBigRat(), and determineIfBackslashEscapes()
+ Fix sqlBindStri() and sqlBindTime()
+ Improve logging functions
+ Add function getMoneyDenominator()
+ Improve getLocale() and raise RANGE_ERROR for illegal port
+ Enclosing a host in brackets is not allowed
+ Close memory leaks in case of a RANGE_ERROR
+ Assure that there are brackets around an IPv6 address
+ Free resizedHostName8
+ Assign resizedHostName8 to loginData.hostName8 after realloc() succeeded
+ Check port range and enclose IPv6 Addresses in brackets
+ Fix appending the extension and avoid memory leak
+ Improve Firebird/InterBase driver to allow specifying host and port
+ Update documentation comments
+ Update documentation comments
+ Update documentation comments
+ Update documentation comments
+ Update documentation comments
+ Update documentation comments
+ Update documentation comments
+ Update documentation comments
+Add checks to the actions HSH_FOR, HSH_FOR_DATA_KEY and HSH_FOR_KEY
+Improve borrow checker to check call-by-name parameters
+Add checks to the actions STR_FOR, STR_FOR_KEY and STR_FOR_VAR_KEY
+ Add support for TIFF files with Zstd compression
+ Add logging function
+ Update documentation comments
+ Update documentation comments
+ Fix deprecated function gzuncompress()
+ Check the adler32 checksum
+ Fail if the decompression needs to provide a dictionary
+ The function gzuncompress() is deprecated - use zlibDecompress() from zlib.s7i instead.
+ Update documentation comments
+ Rename and move zlib compression/decompression functions
+ The function gzip() is deprecated - use gzipCompress() instead.
+ Improve getHttpBody() in case of identity transfer encoding
+ Mention LZIP in the documentation comments
+ Add close() function for lzmaRangeDecoderState
+ Add support for lzip compressed tar files
+ Add support for lzip compressed data
+ Add function gzipDecompress(file)
+ The function gunzip() is deprecated - use gzipDecompress() instead
+ Replace PRIMITIVE_GRAPHIC_OPEN() with openWindow()
+ Fix progs.s7i to include pointlist.s7i
+ Improve documentation comments
+ Add documentation comments
+ Improve documentation comments
+ Move pointList functions from graph.s7i to pointlist.s7i
+ Add function pieslice() where the window can be specified
+ Change parameter from ref to in
+ Improve gzcompress() to append an Adler-32 checksum
+ Add support for the Adler-32 checksum
+ Update documentation comments
+ Update documentation comment
+ Move declaration of type pixel to new library pixel.s7i
+ The function colorPixel(col) is deprecated - use pixel(col) instead
+ Improve documentation comments
+ Add openWindow() and remove PRIMITIVE_GRAPHIC_OPEN()
+ Improve documentation comments
+ Add documentation comments
+ Improve optimization for ceilDiv operator
+ Move comment
+ Improve optimization for ceilDiv operator
+ Fix ceilDiv optimization
+ Improve optimization for ceilDiv operator
+ Improve optimization for ceilDiv operator
+ Add comments
+ Add INT_CEIL_DIV constant to compiler
+ Prevent accessing /proc/self/mem in compiled programs
+ Add HAS_PRCTL to the configuration values
+ Prevent accessing /proc/self/mem from the interpreter
+ Improve documentation of times operator
+ Add tests for times operator
+ Add documentation comment for times operator
+ Add documentation comment
+ Add tests with peelFirstChar2(), peelLastChar(), and peelLastChar2()
+ Improve documentation comment
+ Add tests for array @:= operator
+ Add support for @:= to the array types
+ Improve valueIsAtHeap to contain POLLOBJECT
+Use localObjectCategory instead of localsAndParameters
+ Replace "[](" with "[] (" in chkarr.sd7
+ Change "x array" to 'array x' in error messages
+Use also ARR_PUSH to determine the element type of an array
+ Add support for the action ARR_POSCPY to the compiler
+ Add definition of cpy_array_allow_overlap()
+ Add support for the action ARR_POSCPY to the interpreter
+ Rename test functions
+ Add tests for array slice with given length
+ Add missing tests for fixLen array slice
+ Improve tests for string slices with length
+ After an error accept only declaration and include statements
+ Execute declaration statements if error_count is not 0
+ Add logging function
+ Support definition of procedures with empty body
+ Add support for action PRC_LOCAL_NOOP
+ Add tests for array slices from position with guaranteed length
+ Add array slices from position with guaranteed length
+ Add support for action ARR_SUBARR_FIXLEN to compiler
+ Add support for action ARR_SUBARR_FIXLEN to interpreter
+ Move definition of simpleValueType constant
+ Explain what is done after realloc() failed
+ Improve logging functions
+ Remove local variable that is just used once
+ Improve logging functions
+ Improve comment explaining realloc()
+ Errors trigger an exit code of 1 in the compiler
+ Errors trigger an exit code of 1
+ Reactivate heap statistic function
+Improve code generation for action ARR_ARRLIT
+ Improve compiler to use array slices
+ Add config value ALLOW_RTL_ARRAY_SLICES
+ Add config value ALLOW_RTL_ARRAY_SLICES
+ Add config value ALLOW_RTL_ARRAY_SLICES
+ Add tests for array append ( &:= )
+ Add optimization for strTailAssign() if start is 1
+ Add optimization for STR_TAIL [1 ..]
+ Undo change of ARR_ARRLIT handling
+ Improve code generation for action ARR_ARRLIT
+ Improve tests for array append ( &:= )
+ Reduce size of test functions
+ Improve rtl array copy to allow array slices
+ Add tests for array slices
+ Add compiler option -n (no error limit)
+ Improve description of option -n
+ Introduce limit for parser errors and option -n (no error limit)
+ Add tests for array insert of slices with length
+ Add tests for array insert of range slices
+ Add tests for array slices
+ Improve arrInsertArray() to allow array slices
+ Improve rtl array copy to allow array slices
+ Fix error messages in chkarr.sd7
+ readCsvLine() supports reading CSV fields with linefeed characters
+ Csv funtions raise RANGE_ERROR for illegal separators
+ Remove syntax of ptr and forward_ptr pointer type
+ Order the cases of the switch statement alphabetically
+ Fix writeLine() to process extremely long lines correctly
+ Avoid changing the for-variable of a for-each loop in the body
+ Avoid changing the for-variable of a for-each loop in the body
+ Avoid changing the key of a for-each loop in the body
+ Support ternary operator for type reference
+ Rename usedInExpression() to referredByExpression()
+Move code into checkInOutParamAliasing()
+ Define readBufferEmpty() only if necessary
+ Fix check of read_buffer_empty() macro in chkccomp.c
+ Replace tabs with spaces
+ Improve definition of read_buffer_empty() for Windows/MinGW UCRT FILE *
+ Update documentation comment
+ Add tests for sort with empty array
+ Pass stdin as FILE * instead of pointer to uninitialized struct
+ Replace tabs with spaces
+ Fix compilation of chkccomp.c
+ Define read_buffer_empty() for Windows/MinGW UCRT FILE *
+ Use ceilDiv operator
+ Update manual and FAQ
+ Add tests for ceilDiv operator
+ Add support for the action INT_CEIL_DIV in the compiler
+ Add support for ceilDiv operator
+ Add support for the action INT_CEIL_DIV in the interpreter
+ Improve tests for division by zero
+ Add tests for division by zero
+ Improve tests for integer.first div -1 and integer.first mdiv -1
+ Add tests for hashset >< operator
+ Add tests for hashset ><:= operator
+ Add support for hashset ><:= operator
+ Remove support for action RFL_INCL
+ Move declared_types to typeData and define it as set of type
+ Remove support for action RFL_EXCL
+ Add period to end of sentences
+ Add tests for symmetric difference assignments
+ Add support for symmetric difference assignments
+ Add support for action SET_SYMDIFF_ASSIGN in the compiler
+ Add support for action SET_SYMDIFF_ASSIGN in the interpreter
+ Add tests for boolean &:= and |:= with value parameter
+ Do &:= and |:= optimizations for VALUEPARAMOBJECT
+ Add tests for boolean &:= and |:= operators
+ Change boolean &:= to use lazy evaluation like dest := dest and source;
+ Change boolean |:= to use lazy evaluation like dest := dest or source;
+ Check if SET_INCL and SET_EXCL change a global variable
+ Separate makeData and rule in-parameters from rulesProcessed inout-parameter
+ Add support for the Shift JIS character encoding
+ Remove unnecessary increment of pos variable
+ Change indentation
+ Avoid borrow checker warnings
+Improve borrow checker function usedInExpression()
+ Add code to read the XZ index structure
+ Remove parameter block_params (always NULL) from function new_block()
+ Support read and extract compressed CPIO and other archives
+ Use fixed size array for offsetHistory
+ Add support for fixed size array literals
+ Improve compiler to support the actions ARR_ARRLIT3 and ARR_BASELIT3
+ Add support for the action ARR_ARRLIT3 and ARR_BASELIT3
+ Avoid borrow checker warnings
+ Avoid borrow checker warnings
+ Avoid borrow checker warnings
+Add borrow checker
+ Avoid borrow checker warnings
+ Define constants for XZ block checks
+ Rename variable from skipSize to paddingSize
+ Add support for the XZ x86 BCJ filter
+ Refactor handling of XZ filters
+ Update documentation comments
+ Introduce constant XZ_LZMA2_FILTER
+ Add support for XZ delta filter
+ Refactor XZ decompression support
+ Update copyright
+ Compute the contents of bzip2Crc32Table
+ Add crc64() function with oldCrc parameter
+ Refactor CRC-32 library
+ Add CRC-64 library
+ Refactor crc32 library
+ Add check for XZ header crc32
+ Test cases where the initialization cannot be done at compile-time
+ Initialize result variables at compile-time
+ Add logging functions
+ Add logging functions
+ Use for-each-loops
+ Use for-each-loops
+ Call mysql_stmt_fetch_column() with columnData
+ Add logging for the case that cstri8_buf_to_stri() fails
+ Introduce function cstriBufAsUnquotedCLiteral()
+ Add casts to avoid clang sanitizer complaints about implicit conversion
+ Allow that main() is called recursively
+ Spelling corrections
+ Fix spelling of PROTOCOL_VERSION
+ Fix elliptic curve name "secp521r1"
+
+
+- Reading of MariaDB/MySQL blob fields (MYSQL_TYPE_BLOB and similar)
+  has been fixed. Many thanks to Zykaris for pointing out problems
+  with them.
+- The Seed7 parser has been changed to initialize result variables
+  at compile-time. Many thanks to Zykaris for pointing out compiled
+  and interpreted value discrepancies. Now the general rule that all
+  initializations are done at compile-time applies to result
+  variables as well.
+- Support for the Windows UCRT run-time library has been added. Many
+  thanks to Ronin-s_Spirit for pointing out a compilation error and
+  for helping with the problem fix.
+- A question about threads, concurrency, and parallelism has been
+  added to doc/faq.txt and doc/faq.htm, and to the FAQ of the Seed7
+  homepage. Many thanks to Barankegnu for providing a pull request.
+- The function intNBytesBeSigned has been improved to initialize the
+  leading bytes of negative numbers. Many thanks to Nuris Samardzic
+  for providing a pull request.
+- Many thanks to Josef (J0s3f) for pointing out a compilation
+  problem with Emscripten.
+- Chapters about base index array, fixed size array, bin16, pixel,
+  pointList, string files, files with binary data, and path
+  functions have been added to the manual.
+- Chapters about keyboard, color, drawing primitives, opening a
+  window, reading an image, string array images, drawing text, and
+  pixel have been added to the graphics library section of the
+  manual.
+- Explanations about ceilDiv, primitive actions, and MEMORY_ERROR in
+  the manual have been improved.
+- In the FAQ, explanations about stack overflow and shell injection
+  have been added.
+- Numerous spelling and grammar corrections have been made in the
+  manual and FAQ as well.
+- The interpreter and compiler have been improved to limit the
+  number of errors displayed to 10.
+- The option -n has been introduced to the interpreter and compiler.
+  With -n, there is no limit on the number of errors displayed.
+- The interpreter and compiler have been improved to terminate with
+  exit code 1 if compile-time errors occur.
+- In reference.s7i, support for the ternary operator for the type
+  'reference' has been added.
+- The interpreter and compiler have been improved to prevent
+  accessing the device "/proc/self/mem", as this would break memory
+  safety.
+- The crc32.s7i library has been refactored. Among other things, the
+  contents of bzip2Crc32Table are computed, instead of being written
+  as a literal. Support for the Adler-32 checksum has been added as
+  well.
+- The new library crc64.s7i has been added. This library supports
+  CRC-64 cyclic redundancy checks.
+- The new library lzip.s7i has been added. This library supports
+  the decompression of LZIP compressed data.
+- The new library zlib.s7i has been added. The functions
+  gzuncompress and gzcompress have been renamed to zlibDecompress
+  and zlibCompress, respectively, and moved from gzip.s7i to
+  zlib.s7i. The libraries png.s7i and tiff.s7i have been changed to
+  call the new functions.
+- In zstd.s7i, the type zstdOffsetHistoryType has been changed to
+  use a fixed size array.
+- The new library shiftjis.s7i has been added. This library supports
+  the Shift JIS character encoding.
+- The new library pixel.s7i has been added. The declaration of the
+  type pixel and the corresponding functions have been moved from
+  graph.s7i to pixel.s7i.
+- The new library pointlist.s7i has been added. The declaration of
+  the type pointList and the corresponding functions have been moved
+  from graph.s7i to pointlist.s7i.
+- In zlib.s7i, the function zlibDecompress() has been improved to
+  check the Adler-32 checksum and to fail if the decompression needs
+  to provide a dictionary.
+- In lzma.s7i, a close() function has been added for
+  lzmaRangeDecoderState.
+- In graph.s7i, the undocumented function PRIMITIVE_GRAPHIC_OPEN()
+  has been renamed to openWindow() and documentation comments have
+  been added for it. All calls of PRIMITIVE_GRAPHIC_OPEN() have been
+  replaced by calls of openWindow().
+- In draw.s7i, the function colorPixel(col) is deprecated now. The
+  function pixel(col) should be used instead. All calls of
+  colorPixel(col) have been replaced by calls of pixel(col).
+- In draw.s7i, the function pieslice() has been overloaded to allow
+  specifying the window as a parameter.
+- Support for TIFF files with Zstd compression has been added to the
+  library tiff.s7i.
+- In http_request.s7i, the function getHttpBody() has been improved
+  to handle identity transfer encoding with fewer operations.
+- The functions in csv.s7i have been improved to raise RANGE_ERROR
+  if they are called with an illegal separator.
+- In time.s7i, the function strTimeZone() has been fixed to write the
+  time zone minutes with two digits.
+- In db_prop.s7i, the function yearToMonthType() has been introduced
+  and the function durationType() has been changed to return
+  "INTERVAL DAY TO SECOND(9)" for DB_OCI. The program chkdb.sd7 has
+  been improved to use yearToMonthType().
+- The boolean operators &:= and |:= have been changed to use lazy
+  evaluation like 'dest := dest and source' and
+  'dest := dest or source', respectively.
+- Support for the ceilDiv operator has been added to integer.s7i.
+  CeilDiv is an integer division which is rounded up towards
+  positive infinity. Tests for the ceilDiv operator have been added
+  to chkint.sd7 and chkovf.sd7. The libraries ar.s7i, bmp.s7i,
+  cpio.s7i, deflate.s7i, elf.s7i, elliptic.s7i, ico.s7i, jpeg.s7i,
+  pbm.s7i, tar.s7i, tar_cmds.s7i, tga.s7i, and tiff.s7i have been
+  improved to use the ceilDiv operator.
+- The libraries xz.s7i, tls.s7i, zstd.s7i, zip.s7i, tar_cmds.s7i,
+  archive_base.s7i, and make.s7i have been refactored to avoid
+  borrow checker warnings.
+- In make.s7i, the makeData and rule in-parameters are separated from
+  the rulesProcessed inout-parameter.
+- In the zlib.s7i library, the function zlibCompress() has been
+  improved to append an Adler-32 checksum to the compressed data.
+- The function gzipDecompress(file) has been added to gzip.s7i.
+- In gzip.s7i, the function gzip() is deprecated now. The function
+  gzipCompress() should be used instead. In the library rpm.s7i,
+  gzip() has been replaced by gzipCompress().
+- In gzip.s7i, the function gunzip() is deprecated now. The function
+  gzipDecompress(string) should be used instead. All calls of
+  gunzip() have been replaced by calls of gzipDecompress(string).
+- In the libraries tls.s7i and x509cert.s7i, the wrong elliptic
+  curve name "secp512r1" has been renamed to "secp521r1".
+- The libraries array.s7i, basearray.s7i, and fixarray.s7i have been
+  improved to support array slices from a position with a guaranteed
+  length.
+- The libraries array.s7i, basearray.s7i, and fixarray.s7i have been
+  improved to support @:= assignments.
+- Functions to get an array slice have been added to fixarray.s7i.
+  These slices can be copied with an @:= assignment into an array
+  of the same type.
+- Support for fixed size array literals and for comparisons with
+  = and <> has been added to fixarray.s7i. Tests of fixed size array
+  literals have been added to chkarr.sd7.
+- In bitset.s7i, bitsetof.s7i, and hashsetof.s7i, support for the
+  symmetric difference assignment ( ><:= ) has been added.
+- The syntax of the ptr and forward_ptr pointer types has been
+  removed from syntax.s7i.
+- The libraries syntax.s7i and seed7_05.s7i have been improved to
+  support the definition of procedures with local variables and an
+  empty body.
+- The XZ compression support library (xz.s7i) has been improved:
+  - A check for the stream header CRC-32 has been added.
+  - The decompression has been refactored to accept a sequence of
+    blocks.
+  - A verification of the block checksum has been added.
+  - Support for the delta filter has been added.
+  - Support for the x86 BCJ filter has been added.
+  - Occurrences of filterFlags have been renamed to filters.
+  - Constants for block checks (CRC-32, etc.) have been added.
+  - Code to read the XZ index structure has been added.
+- The Seed7 compiler (s7c.sd7) has been improved:
+  - Array slice data structures are used in generated code now. This
+    avoids copying of array contents if a slice of an array is
+    taken.
+  - The function process_arr_cpy_declaration() has been improved to
+    allow array slices.
+  - An optimization for STR_TAIL [1 ..] has been added.
+  - An optimization for strTailAssign() if start is 1 has been
+    added.
+  - Recursive calls of main() are supported now.
+  - Casts have been added to avoid Clang sanitizer complaints about
+    implicit conversion.
+  - Several places in the compiler have been refactored to use
+    for-each-loops.
+  - The function writeLine() has been fixed to process extremely
+    long lines correctly.
+  - The compilation of the boolean operators &:= and |:= has been
+    changed to use lazy evaluation for the right-hand side.
+  - Calls of checkGlobalVariableChange() have been added to all
+    primitive action handling functions where the action changes a
+    value. This allows the borrow checker to know where a global
+    variable is changed.
+  - The variable declared_types has been moved to the typeData
+    struct and its type has been changed to set of type.
+- The tar7 example program has been improved to support reading and
+  extracting ZIP, RPM, CPIO, and AR archives (in addition to TAR
+  archives). The changes have been made in the tar_cmds.s7i library.
+- The tar7 example program has been improved to support
+  LZIP-compressed archive files. The changes have been made in the
+  tar_cmds.s7i library.
+- Test cases where the initialization cannot be done at compile-time
+  have been added to chkerr.sd7.
+- In chkbool.sd7, tests for boolean &:= and |:= operators have been
+  added.
+- In chkint.sd7, tests for the conversion of integers to big-endian
+  and little-endian encoded byte strings with a length of 10 have
+  been added.
+- In chkint.sd7, tests for division by zero have been added.
+- In chkovf.sd7, tests for integer.first div -1 and
+  integer.first mdiv -1 have been improved.
+- The test program chkarr.sd7 has been improved:
+  - Tests for the times operator have been added.
+  - Tests for array append ( &:= ) have been added.
+  - Tests for the array @:= operator have been added.
+  - Tests for array slices with maximum length have been added.
+  - Tests for array slices with guaranteed length have been added.
+  - Tests for other array slices have been added.
+  - Tests for array slices have been added.
+  - Tests for array insert of slices with length have been added.
+  - Tests for array insert of range slices have been added.
+  - Tests for sort with an empty array have been added.
+  - "[](" has been replaced with "[] (".
+  - In error messages, "x array" has been changed to 'array x'.
+  - Test functions have been renamed and the size of test functions
+    has been reduced.
+- Tests with peelFirstChar2(), peelLastChar(), and peelLastChar2()
+  have been added to chkstr.sd7.
+- In chkset.sd7, tests for the hashset operators >< and ><:= have
+  been added.
+- Support for the configuration values ALLOW_RTL_ARRAY_SLICES and
+  HAS_PRCTL has been added to cc_conf.s7i, confval.sd7, and
+  cmd_rtl.c.
+- Support for the configuration value ALLOW_RTL_ARRAY_SLICES has
+  been added to config.h.
+- Support for the actions RFL_INCL and RFL_EXCL has been removed
+  from the interpreter and compiler.
+- Support for the actions ARR_ARRLIT3, ARR_BASELIT3, ARR_POSCPY,
+  ARR_SUBARR_FIXLEN, INT_CEIL_DIV, and SET_SYMDIFF_ASSIGN has been
+  added to the interpreter and compiler.
+- Support for the action PRC_LOCAL_NOOP has been added to the
+  interpreter.
+- In analyze.c, the function declAny() has been improved to accept
+  only declaration and include statements after an error occurred.
+- The function sqlClose() has been improved to close all prepared
+  statements of a database before closing the database. Afterwards,
+  all attempts to use the database raise DATABASE_ERROR.
+- In all database drivers, the function closePreparedStmt() has been
+  introduced. It closes a prepared statement without freeing the
+  memory. This allows variables to still refer to a closed prepared
+  statement. Using a closed prepared statement raises
+  DATABASE_ERROR.
+- In sql_rtl.c, the functions sqlExecute() and sqlFetch() have been
+  improved to work only with an open database.
+- The sql_post.c database driver has been improved:
+  - The function sqlBindFloat() has been improved to bind to
+    NUMERICOID fields.
+  - The function sqlBindFloat() has been improved to raise
+    RANGE_ERROR if NaN or Infinity is bound to a CASHOID field.
+  - The function sqlBindBool() has been improved to bind to
+    BOOLOID fields.
+  - The function sqlBindDuration() has been improved to prevent
+    12 * year from overflowing.
+  - In sqlColumnDuration() and sqlColumnTime(), the rounding of
+    negative double timestamps has been fixed.
+  - The getNumericAs*() functions have been improved to recognize
+    NAN, +INF, and -INF correctly.
+  - In getNumericAsBigRat(), the numerator is freed if an exception
+    has been raised.
+  - The type numeric has been renamed to pgNumericStruct and the
+    types pgNumericType and const_pgNumericType have been
+    introduced.
+  - Occurrences of the numStruct.rscale field have been removed.
+  - The function getMoneyDenominator(), which determines the money
+    denominator without using the locale, has been added.
+  - The function getLocale() has been improved to just use the
+    LC_MONETARY locale.
+  - The function processStatementStri() has been improved to prevent
+    a Dollar ($) from being used for quoting and positional
+    parameters.
+  - Now, the function processStatementStri() ensures that NULL is
+    not dereferenced in case of an error.
+  - freePreparedStmt() has been improved to avoid a NULL
+    dereference.
+- The sql_my.c database driver has been improved:
+  - Support for MYSQL_TYPE_BIT, MYSQL_TYPE_YEAR, and MYSQL_TYPE_JSON
+    has been added.
+  - Support for UNSIGNED fields has been added.
+  - Call malloc(1) instead of malloc(0) for buffer_length == 0 if
+    MALLOC_OF_0_RETURNS_NULL is set.
+  - In sqlBindBStri(), it is ensured that memcpy() is not called
+    with a NULL destination.
+  - The function setBigRat() has been fixed to assign RANGE_ERROR to
+    *err_info.
+  - When the database is opened, the UTF-8 setting "utf8mb4" (UTF-8
+    with up to four bytes) is tried, and if it fails, the setting
+    "utf8", which usually refers to "utf8mb3" (UTF-8 with up to
+    three bytes), is used.
+  - The type tp_mysql_stmt_store_result has been fixed.
+  - The function setBigRat() has been fixed to work correctly for
+    the value 0.0.
+  - The function determineIfBackslashEscapes() has been improved to
+    work correctly if sqlColumnStri() fails. 
+- The sql_oci.c database driver has been improved:
+  - Reading of LONG / LONG RAW fields has been improved to support
+    fields larger than 65535 bytes.
+  - The function sqltNumberFromDecimalInt() has been improved to do
+    rounding to 40 or 39 decimal places.
+  - The handling of SQLT_VST (OCI STRING type) has been fixed in
+    sqlColumnStri(), setupResultColumn(), and freeResultData().
+  - The function sqlColumnTime() has been improved to check the
+    return code of OCI time and date functions.
+  - The function sqlColumnTime() has been changed to call
+    OCIDateTimeGetTimeZoneOffset() only for the buffer type
+    SQLT_TIMESTAMP_TZ.
+  - The results of OCITransCommit() and OCITransRollback() are
+    checked now.
+  - In sqlOpenOci(), a connect-string injection is prevented.
+  - In sqlOpenOci(), a potential double free if OCIEnvNlsCreate()
+    fails has been fixed.
+  - A potential memory leak in sqlPrepare() has been closed.
+  - The function closePreparedStmt() has been improved to avoid
+    raising an exception.
+  - Call malloc(1) instead of malloc(0) for column_size == 0 if
+    MALLOC_OF_0_RETURNS_NULL is set.
+  - In sqlBindBool(), the old buffer is freed before a new one is
+    allocated.
+  - In sqlBindTime(), year and time_zone corrections are only made
+    if no error occurred.
+  - In sqlBindBStri(), existing temporary LOBs are reused.
+  - When reading BLOBs and CLOBs, an empty string or bstring is
+    returned for lobLength == 0.
+  - The function sqlClose() has been improved to check preconditions
+    before calling OCISessionEnd() and OCIServerDetach().
+  - The function sqlBindTime() has been improved to create
+    timezoneStri in the format expected by OCIDateTimeConstruct().
+  - The functions getRowid() and getRef() have been changed to
+    use FREE_STRI2 with 'capacity' instead of 'length', because
+    'length' might be changed by OCIRowidToChar().
+  - The function sqlBindDuration() has been improved to allow
+    binding a zero duration for INTERVAL YEAR TO MONTH and
+    INTERVAL DAY TO SECOND fields.
+- The sql_srv.c database driver has been improved:
+  - The function connectToServer() has been improved to allocate
+    inConnectionString.
+  - In createConnectionString(), the port is added inside a quoted
+    host.
+  - The function connectToServer() has been improved to avoid an
+    integer overflow.
+- The sql_odbc.c database driver has been improved:
+  - The functions connectToDriver() and connectToServer() have been
+    improved to allocate inConnectionString.
+  - The functions quoteSqlWStri(), getRegularNameFromStri(),
+    checkForServer(), and searchForServer() have been added.
+- The file sql_cli.c has been improved:
+  - The function determineIfBackslashEscapes() has been improved to
+    work correctly if sqlColumnStri() fails.
+  - The function getQuotedSqlWStri() has been added. This function
+    is used by sql_db2.c, sql_ifx.c, sql_odbc.c, and sql_srv.c to
+    quote data that is later put in a semicolon-separated connection
+    string.
+  - The function doSqlConnectW() has been added. This function calls
+    SQLConnectW() with unquoted dbName, user, and password. It is
+    used by sql_db2.c, sql_ifx.c, and sql_odbc.c.
+  - In doPrepare(), the statement handle is freed if SQLPrepareW()
+    fails.
+  - In freePrefetched(), a fetchData leak has been fixed.
+- The sql_tds.c database driver has been improved:
+  - dbinit() is called for the first connection and dbexit() is
+    called on the final close.
+  - The function freeStmtParts() has been improved to free the used
+    statement parts and the whole stmtPartArray.
+  - Support for IPv6 host addresses has been added.
+- The sql_fire.c database driver has been improved:
+  - The function sqlOpenFire() has been improved to open databases
+    with host and port.
+  - Support for IPv6 host addresses has been added. The function
+    sqlOpenFire() does not accept a host address that is enclosed
+    in brackets.
+- In sql_ifx.c, the function doOpenInformix() has been improved to
+  free connectionString1 if necessary.
+- In sql_db2.c, sql_ifx.c, and sql_odbc.c, calls of doSqlConnectW()
+  have been improved and logging has been added around the calls.
+- In sql_db2.c, sql_fire.c, sql_ifx.c, sql_my.c, sql_oci.c,
+  sql_srv.c, and sql_tds.c, a check that the port is in the allowed
+  range has been added.
+- In sql_cli.c, sql_lite.c, sql_my.c, sql_oci.c, and sql_post.c, the
+  exception RANGE_ERROR is raised instead of MEMORY_ERROR if it is
+  not possible to cast the length.
+- Improvements have been made in drw_emc.c, drw_win.c, and
+  drw_x11.c:
+  - The functions drwPointerXpos(), drwPointerYpos(), drwToTop(),
+    drwToBottom(), and drwSetCursorVisible() have been improved to
+    raise RANGE_ERROR if they are called with a pixmap.
+  - The function drwSetWindowName() has been improved to work only
+    for managed (decorated) windows. For other windows and for
+    pixmaps the exception RANGE_ERROR is raised.
+  - In drwPutScaled(), scaling to a width or height < 1 now raises
+    RANGE_ERROR.
+  - The function drwGetPixel() has been improved to check the x and
+    y coordinates.
+  - Functions have been improved to raise MEMORY_ERROR if
+    ALLOC_RECORD2() fails.
+  - The function drwGenPointList() has been improved to avoid a
+    memory leak if a coordinate is too big or too small.
+  - In drwPolyLine() and drwFPolyLine(), a check for numPoints != 0
+    has been added.
+  - The error handling in drwBorder() has been fixed.
+- The file drw_x11.c has been improved:
+  - The functions drwBorder(), drwXPos(), and drwYPos() have been
+    improved to work for managed windows if they have root as
+    parent.
+  - The function drwToBottom() has been improved to work for
+    unmanaged (undecorated) windows.
+  - The function drwCapture() has been improved to raise RANGE_ERROR
+    for negative left and upper coordinates.
+  - The function omitWindowDecorationsAndTaskbarEntry() has been
+    changed. Now, top-level windows without decorations are not
+    managed by the window manager.
+- The file drw_win.c has been improved:
+  - In drwOpen() and drwOpenSubWindow(), the exception GRAPHIC_ERROR
+    is raised if a GDI function fails.
+  - The functions drwOpen(), drwOpenSubWindow(), and drwFree() have
+    been improved to free stdFont when the window is freed.
+  - Private console windows are only removed/hidden if drwOpen()
+    succeeds.
+  - In drwCapture(), drwGetPixmap(), drwImage(), drwNewPixmap() and
+    drwOpenSubWindow(), the resource management has been improved.
+  - In WndProc(), a check for paint_window != NULL has been added.
+- The file drw_emc.c has been improved:
+  - Support for top-level windows without decoration has been added.
+  - The function drwCapture() has been improved to raise an
+    exception.
+  - The dummy functions drwGetPixelData() and drwSetCursorVisible()
+    have been replaced with real functions.
+  - The functions drwXPos() and drwYPos() have been improved to
+    raise GRAPHIC_ERROR if the windowId is not found.
+  - The code to get the left or the top from a canvas has been
+    simplified.
+  - The functions getWindowLeftPos() and getWindowTopPos() have been
+    changed to compute the left and top positions of a document tab
+    window from its canvas.
+  - The function drwBorder() has been improved to return a border of
+    zero for unmanaged windows.
+  - The function drwSetSize() has been improved to use resizeTo()
+    instead of assigning values to innerWidth and innerHeight.
+  - The function drwSetSize() has been improved to handle is_tab()
+    like is_subwindow().
+  - The function drwToBottom() has been improved to handle the case
+    to_parentWindow(actual_window) == NULL.
+- The file gkb_emc.c has been improved:
+  - The nonexistent parameter 'sys_window' has been replaced with
+    'windowId'.
+  - In gkbCloseKeyboard(), the charPressed hash table is freed now.
+- In drw_emc.c and drw_x11.c, the result of drwOpen() and
+  drwOpenSubWindow() has been renamed from 'result' to 'newWindow'.
+- The function XConfigureWindow() has been added to fwd_x11.c and
+  fwd_x11.h.
+- The file x11_x.h has been improved to contain all definitions used
+  by drw_x11.c.
+- In data_rtl.h, the types emptyRtlArrayType and emptyRtlArrayRecord
+  have been added. 
+- A definition of ALLOC_EMPTY_RTL_ARRAY() has been added to
+  heaputl.h.
+- In heaputl.h, definitions of SIZ_STRI_0, SIZ_BSTRI_0, SIZ_STRI(),
+  and SIZ_BSTRI() have been changed to avoid memory sanitizer errors
+  and to allow correct memory bookkeeping.
+- In libpath.c and s7.c, calls of ALLOC_RTL_ARRAY() with a size of 0
+  have been replaced with calls of ALLOC_EMPTY_RTL_ARRAY().
+- The program chkccomp.c has been improved:
+  - Now it detects if the Windows UCRT run-time is used. In this
+    case, the macro read_buffer_empty() calls the new function
+    readBufferEmpty().
+  - Now it detects if the Linux function prctl() is available.
+  - When determining INT_DIV_OVERFLOW, it considers that WebAssembly
+    traps signed division overflow before C signals can handle it.
+- In fil_win.c, the function readBufferEmpty() has been added. This
+  function calls _get_stream_buffer_pointers() to determine if the
+  read buffer is empty.
+- In fil_win.c, the function stdinReady() has been improved to call
+  malloc() and PeekConsoleInputW() only for numEvents != 0.
+- In striutl.c, the function cstriBufAsUnquotedCLiteral() has been
+  introduced.
+- The file arr_rtl.c has been improved:
+  - The function arrInsertArray() has been improved to allow array
+    slices.
+  - Calls of ALLOC_RTL_ARRAY() with a size of 0 have been replaced
+    with calls of ALLOC_EMPTY_RTL_ARRAY().
+  - A local variable that is just used once has been removed.
+- In big_rtl.c, the memory management of bigRand(), bigLog10(),
+  bigMultAssign(), getConversionDivisor(), bigLowerBits(),
+  bigLowerBitsTemp(), and closeBig() has been improved.
+- In big_rtl.c, the functions bigToBStriBe() and bigToBStriLe() have
+  been improved to work for BIGDIGIT_SIZE != 32.
+- In dir_rtl.c, an err_info parameter has been added to
+  readVolumeName().
+- In dir_rtl.c, the functions dirOpen() and dirRead() have been
+  improved to raise MEMORY_ERROR if the underlying functions
+  openVolumeList() or readVolumeName() fail.
+- In dir_win.c, the functions wOpenDir() and opendir() have been
+  improved avoid an integer overflow in the allocation.
+- In cmd_unx.c, the functions getGroupFromGid(), getGidFromGroup(),
+  getUserFromUid(), and getUidFromUser() have been improved to
+  enlarge the buffer if necessary.
+- In cmd_win.c, the function getNameFromSid() has been improved to
+  use EqualSid() instead of memcmp().
+- In cmd_win.c, the function getExecutablePath() has been improved
+  to support big paths.
+- In cmd_rtl.c, in the function createCommandLine() overflow checks
+  for stdinPath, stdoutPath, and stderrPath have been added.
+- The function cpy_array_allow_overlap() has been added to
+  executl.c.
+- In blockutl.c, the parameter block_params, which is NULL in all
+  calls, has been removed from the function new_block(). The calls
+  of new_block() in prclib.c have been adjusted.
+- Logging functions have been improved in arrlib.c, arr_rtl.c,
+  big_rtl.c, cmd_rtl.c, cmd_unx.c, cmd_win.c, dir_win.c, drw_emc.c,
+  drw_x11.c, executl.c, flt_rtl.c, gkb_emc.c, prclib.c, ref_data.c,
+  str_rtl.c, sql_cli.c, sql_my.c, sql_odbc.c, sql_tds.c, and
+  sql_post.c.
+- Documentation comments have been added or improved in ar.s7i,
+  array.s7i, basearray.s7i, bitdata.s7i, bmp.s7i, bytedata.s7i,
+  bzip2.s7i, clib_file.s7i, cpio.s7i, crc32.s7i, crc64.s7i,
+  deflate.s7i, dir.s7i, draw.s7i, external_file.s7i, file.s7i,
+  filesys.s7i, ftp.s7i, getf.s7i, gethttp.s7i, gethttps.s7i,
+  gzip.s7i, huffman.s7i, ico.s7i, inflate.s7i, integer.s7i,
+  iobuffer.s7i, leb128.s7i, lzip.s7i, lzma.s7i, null_file.s7i,
+  osfiles.s7i, pbm.s7i, pgm.s7i, pixel.s7i, pixelimage.s7i, png.s7i,
+  pointlist.s7i, ppm.s7i, rpm.s7i, rpmext.s7i, strifile.s7i,
+  string.s7i, subfile.s7i, tar.s7i, tls.s7i, utf16.s7i, xz.s7i,
+  zip.s7i, zlib.s7i, zstd.s7i, cmd_rtl.c, cmdlib.c, drw_emc.c,
+  drw_win.c, drw_x11.c, and drwlib.c.
+
+
+
 
 20260711:
 - In encoding.s7i Base64Url encoding and decoding has been added.
