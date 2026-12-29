@@ -627,9 +627,9 @@ void memset_to_strelem (register strElemType *const dest,
     register const strElemType ch, memSizeType len)
 
   { /* memset_to_strelem */
-    while (len != 0) { \
+    while (len != 0) {
       len--;
-      dest[len] = (strElemType) ch; \
+      dest[len] = (strElemType) ch;
     } /* while */
   } /* memset_to_strelem */
 
@@ -652,7 +652,7 @@ boolType memcpy_from_strelem (register const ustriType dest,
   /* memcpy_from_strelem */
     while (len != 0) {
       len--;
-      check |= src[len]
+      check |= src[len];
       dest[len] = src[len];
     } /* while */
     return check >= 256;
@@ -1507,7 +1507,7 @@ static inline boolType conv_to_os_stri (const os_striType os_stri,
         logError(printf("conv_to_os_stri: "
                         "Null character or non-ISO-8859-1 character "
                         "in string ('\\" FMT_U32 ";').\n",
-                        str[len]););
+                        strelem[len]););
         *err_info = RANGE_ERROR;
         okay = FALSE;
       } /* if */
@@ -2468,7 +2468,9 @@ striType stri_to_standard_path (const striType stri)
         stdPath->mem[0] = (strElemType) '/';
         if (pathLength >= 3) {
           if (stdPath->mem[2] != '/') {
-            if (likely(ALLOC_STRI_CHECK_SIZE(stdPath, pathLength + 1))) {
+            if (unlikely(!ALLOC_STRI_CHECK_SIZE(stdPath, pathLength + 1))) {
+              FREE_STRI2(stri, pathLength);
+            } else {
               /* Stri points to the old stdPath. */
               stdPath->mem[0] = stri->mem[0];
               stdPath->mem[1] = stri->mem[1];
@@ -2588,9 +2590,12 @@ striType cp_from_os_path_buffer (const_os_striType os_path,
 
   /* cp_from_os_path_buffer */
 #if defined USE_EXTENDED_LENGTH_PATH && USE_EXTENDED_LENGTH_PATH
-    if (memcmp(os_path, PATH_PREFIX, PREFIX_LEN * sizeof(os_charType)) == 0) {
+    if (length >= PREFIX_LEN &&
+        memcmp(os_path, PATH_PREFIX,
+               PREFIX_LEN * sizeof(os_charType)) == 0) {
       /* For extended path omit the prefix. */
       os_path = &os_path[PREFIX_LEN];
+      length -= PREFIX_LEN;
     } /* if */
 #endif
     stdPath = conv_from_os_stri(os_path, length);
@@ -3135,7 +3140,8 @@ os_striType cp_to_os_path (const_striType std_path, int *path_info,
         result = append_path(emulated_root, &std_path->mem[1], std_path->size - 1,
                              path_info, err_info);
 #else
-        result = map_to_drive_letter(&std_path->mem[1], std_path->size - 1, err_info);
+        result = map_to_drive_letter(&std_path->mem[1], std_path->size - 1,
+                                     path_info, err_info);
 #endif
       } else {
 #if EMULATE_ROOT_CWD
