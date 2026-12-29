@@ -341,11 +341,35 @@ void bigAddAssign (bigIntType *const big_variable, const const_bigIntType delta)
 void bigAddAssignSignedDigit (bigIntType *const big_variable, const intType delta)
 
   { /* bigAddAssignSignedDigit */
+#if LONG_SIZE == 32
     if (delta < 0) {
-      mpz_sub_ui(*big_variable, *big_variable, (unsigned long int) -delta);
+      if (unlikely(-(uintType) delta > UINT32TYPE_MAX)) {
+        logError(printf("bigAddAssignSignedDigit(%s, " FMT_D "): "
+                        "Delta is too small.\n",
+                        bigHexCStri(*const big_variable), delta););
+        raise_error(MEMORY_ERROR);
+      } else {
+        mpz_sub_ui(*big_variable, *big_variable,
+                   (unsigned long int) -(uintType) delta);
+      } /* if */
+    } else if (unlikely(delta > UINT32TYPE_MAX)) {
+      logError(printf("bigAddAssignSignedDigit(%s, " FMT_D "): "
+                      "Delta is too large.\n",
+                      bigHexCStri(*const big_variable), delta););
+      raise_error(MEMORY_ERROR);
     } else {
-      mpz_add_ui(*big_variable, *big_variable, (unsigned long int) delta);
+      mpz_add_ui(*big_variable, *big_variable,
+                 (unsigned long int) delta);
     } /* if */
+#else
+    if (delta < 0) {
+      mpz_sub_ui(*big_variable, *big_variable,
+                 (unsigned long int) -(uintType) -delta);
+    } else {
+      mpz_add_ui(*big_variable, *big_variable,
+                 (unsigned long int) delta);
+    } /* if */
+#endif
   } /* bigAddAssignSignedDigit */
 
 
@@ -1221,6 +1245,14 @@ bigIntType bigIPow (const const_bigIntType base, intType exponent)
                       bigHexCStri(base), exponent););
       raise_error(NUMERIC_ERROR);
       power = NULL;
+#if LONG_SIZE == 32
+    } else if (unlikely((uintType) exponent > UINT32TYPE_MAX)) {
+      logError(printf("bigIPow(%s, " FMT_D "): "
+                      "Exponent is too large.\n",
+                      bigHexCStri(base), exponent););
+      raise_error(MEMORY_ERROR);
+      power = NULL;
+#endif
 #if AVOID_OVERFLOW_IN_MPZ_TYPE
     } else if (unlikely(powerTooLarge(base, (uintType) exponent))) {
       raise_error(OVERFLOW_IN_MPZ_ERROR);
@@ -1266,6 +1298,17 @@ bigIntType bigIPowSignedDigit (intType base, intType exponent)
         raise_error(MEMORY_ERROR);
       } else {
         mpz_init_set_si(power, base);
+#if LONG_SIZE == 32
+        if (unlikely((uintType) exponent > UINT32TYPE_MAX)) {
+          logError(printf("bigIPowSignedDigit(" FMT_D ", " FMT_D "): "
+                          "Exponent is too large.\n",
+                          base, exponent););
+          mpz_clear(power);
+          FREE_BIG(power);
+          raise_error(MEMORY_ERROR);
+          power = NULL;
+        } else
+#endif
 #if AVOID_OVERFLOW_IN_MPZ_TYPE
         if (unlikely(powerTooLarge(power, (uintType) exponent))) {
           mpz_clear(power);
@@ -1273,10 +1316,10 @@ bigIntType bigIPowSignedDigit (intType base, intType exponent)
           raise_error(OVERFLOW_IN_MPZ_ERROR);
           power = NULL;
         } else {
-          mpz_pow_ui(power, power, (uintType) exponent);
+          mpz_pow_ui(power, power, (uint32Type) exponent);
         } /* if */
 #else
-        mpz_pow_ui(power, power, (uintType) exponent);
+        mpz_pow_ui(power, power, (uint32Type) exponent);
 #endif
       } /* if */
     } /* if */
