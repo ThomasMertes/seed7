@@ -1417,7 +1417,7 @@ bigIntType bigLowerBitsTemp (const bigIntType big1, const intType bits)
       mpz_clear(big1);
       FREE_BIG(big1);
       raise_error(NUMERIC_ERROR);
-      big1 = NULL;
+      return NULL;
 #if MP_BITCNT_T_SIZE < INTTYPE_SIZE
     } else if (unlikely((uintType) bits > MAX_MP_BITCNT)) {
       logError(printf("bigLowerBitsTemp(%s, " FMT_D "): "
@@ -1426,7 +1426,7 @@ bigIntType bigLowerBitsTemp (const bigIntType big1, const intType bits)
       mpz_clear(big1);
       FREE_BIG(big1);
       raise_error(MEMORY_ERROR);
-      big1 = NULL;
+      return NULL;
 #endif
     } else {
       mpz_fdiv_r_2exp(big1, big1, (mp_bitcnt_t) bits);
@@ -1634,6 +1634,7 @@ bigIntType bigLShiftOne (const intType lshift)
         logError(printf("bigLShiftOne(" FMT_D "): "
                         "Number of bits too large.\n",
                         lshift););
+        FREE_BIG(result);
         raise_error(MEMORY_ERROR);
 #endif
 #if AVOID_OVERFLOW_IN_MPZ_TYPE
