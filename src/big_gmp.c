@@ -1171,20 +1171,20 @@ bigIntType bigGcd (const const_bigIntType big1,
     const const_bigIntType big2)
 
   {
-    bigIntType result;
+    bigIntType gcd;
 
   /* bigGcd */
     logFunction(printf("bigGcd(%s, ", bigHexCStri(big1));
                 printf("%s)\n", bigHexCStri(big2)););
-    ALLOC_BIG(result);
-    if (unlikely(result == NULL)) {
+    ALLOC_BIG(gcd);
+    if (unlikely(gcd == NULL)) {
       raise_error(MEMORY_ERROR);
     } else {
-      mpz_init(result);
-      mpz_gcd(result, big1, big2);
+      mpz_init(gcd);
+      mpz_gcd(gcd, big1, big2);
     } /* if */
     logFunction(printf("bigGcd -->%s\n", bigHexCStri(gcd)););
-    return result;
+    return gcd;
   } /* bigGcd */
 
 
@@ -2560,21 +2560,21 @@ bigIntType bigSbtrTemp (bigIntType minuend, const_bigIntType subtrahend)
 bigIntType bigSquare (const_bigIntType big1)
 
   {
-    bigIntType result;
+    bigIntType square;
 
   /* bigSquare */
     logFunction(printf("bigSquare(%s)\n",
                        bigHexCStri(big1)););
-    ALLOC_BIG(result);
-    if (unlikely(result == NULL)) {
+    ALLOC_BIG(square);
+    if (unlikely(square == NULL)) {
       raise_error(MEMORY_ERROR);
     } else {
-      mpz_init(result);
-      mpz_mul(result, big1, big1);
+      mpz_init(square);
+      mpz_mul(square, big1, big1);
     } /* if */
     logFunction(printf("bigSquare --> %s\n",
                        bigHexCStri(square)););
-    return result;
+    return square;
   } /* bigSquare */
 
 
