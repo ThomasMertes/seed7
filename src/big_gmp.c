@@ -202,6 +202,9 @@ cstriType bigHexCStri (const const_bigIntType big1)
         result = NULL;
       } else {
         mpz_export(buffer, &bytesExported, 1, 1, 0, 0, big1);
+        /* In case of big1 == 0 buffer stays uninitialized  */
+        /* and bytesExported is 0. Since buffer is only     */
+        /* used in case of sign != 0 this is not a problem. */
         sign = mpz_sgn(big1);
         if (sign < 0) {
           carry = 1;
@@ -1408,18 +1411,24 @@ bigIntType bigLog10 (const const_bigIntType big1)
         mpz_init_set_si(logarithm, -1);
       } else {
         cstri = mpz_get_str(NULL, 10, big1);
-        cstriLength = strlen(cstri) - 1;
-        free(cstri);
-#if LONG_SIZE == 32
-        if (cstriLength > UINT32TYPE_MAX) {
+        if (unlikely(cstri == NULL)) {
           FREE_BIG(logarithm);
-          logarithm = bigFromUInt64((uint64Type) cstriLength);
+          raise_error(MEMORY_ERROR);
+          logarithm = NULL;
         } else {
-          mpz_init_set_ui(logarithm, (unsigned long int) cstriLength);
-        } /* if */
+          cstriLength = strlen(cstri) - 1;
+          free(cstri);
+#if LONG_SIZE == 32
+          if (cstriLength > UINT32TYPE_MAX) {
+            FREE_BIG(logarithm);
+            logarithm = bigFromUInt64((uint64Type) cstriLength);
+          } else {
+            mpz_init_set_ui(logarithm, (unsigned long int) cstriLength);
+          } /* if */
 #else
-        mpz_init_set_ui(logarithm, cstriLength);
+          mpz_init_set_ui(logarithm, cstriLength);
 #endif
+        } /* if */
       } /* if */
     } /* if */
     logFunction(printf("bigLog10 --> %s\n", bigHexCStri(logarithm)););
@@ -2717,6 +2726,9 @@ bstriType bigToBStriBe (const const_bigIntType big1, const boolType isSigned)
       result = NULL;
     } else {
       mpz_export(buffer, &bytesExported, 1, 1, 0, 0, big1);
+      /* In case of big1 == 0 buffer stays uninitialized  */
+      /* and bytesExported is 0. Since buffer is only     */
+      /* used in case of sign != 0 this is not a problem. */
       sign = mpz_sgn(big1);
       if (isSigned) {
         if (sign < 0) {
@@ -2813,6 +2825,9 @@ bstriType bigToBStriLe (const const_bigIntType big1, const boolType isSigned)
       result = NULL;
     } else {
       mpz_export(buffer, &bytesExported, -1, 1, 0, 0, big1);
+      /* In case of big1 == 0 buffer stays uninitialized  */
+      /* and bytesExported is 0. Since buffer is only     */
+      /* used in case of sign != 0 this is not a problem. */
       sign = mpz_sgn(big1);
       if (isSigned) {
         if (sign < 0) {
