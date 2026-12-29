@@ -1636,6 +1636,7 @@ bigIntType bigLShiftOne (const intType lshift)
                         lshift););
         FREE_BIG(result);
         raise_error(MEMORY_ERROR);
+        result = NULL;
 #endif
 #if AVOID_OVERFLOW_IN_MPZ_TYPE
       } else if (unlikely((uintType) lshift / GMP_LIMB_BITS + 1 >
