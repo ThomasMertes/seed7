@@ -271,6 +271,7 @@ bigIntType bigAbs (const const_bigIntType big1)
     bigIntType absoluteValue;
 
   /* bigAbs */
+    logFunction(printf("bigAbs(%s)\n", bigHexCStri(big1)););
     ALLOC_BIG(absoluteValue);
     if (unlikely(absoluteValue == NULL)) {
       raise_error(MEMORY_ERROR);
@@ -278,6 +279,7 @@ bigIntType bigAbs (const const_bigIntType big1)
       mpz_init(absoluteValue);
       mpz_abs(absoluteValue, big1);
     } /* if */
+    logFunction(printf("bigAbs --> %s\n", bigHexCStri(absoluteValue)););
     return absoluteValue;
   } /* bigAbs */
 
@@ -291,7 +293,9 @@ bigIntType bigAbs (const const_bigIntType big1)
 bigIntType bigAbsTemp (bigIntType big1)
 
   { /* bigAbsTemp */
+    logFunction(printf("bigAbsTemp(%s)\n", bigHexCStri(big1)););
     mpz_abs(big1, big1);
+    logFunction(printf("bigAbsTemp --> %s\n", bigHexCStri(big1)););
     return big1;
   } /* bigAbsTemp */
 
@@ -307,6 +311,8 @@ bigIntType bigAdd (const_bigIntType summand1, const_bigIntType summand2)
     bigIntType sum;
 
   /* bigAdd */
+    logFunction(printf("bigAdd(%s, ", bigHexCStri(summand1));
+                printf("%s)\n", bigHexCStri(summand2)););
     ALLOC_BIG(sum);
     if (unlikely(sum == NULL)) {
       raise_error(MEMORY_ERROR);
@@ -314,6 +320,7 @@ bigIntType bigAdd (const_bigIntType summand1, const_bigIntType summand2)
       mpz_init(sum);
       mpz_add(sum, summand1, summand2);
     } /* if */
+    logFunction(printf("bigAdd --> %s\n", bigHexCStri(sum)););
     return sum;
   } /* bigAdd */
 
@@ -327,7 +334,10 @@ bigIntType bigAdd (const_bigIntType summand1, const_bigIntType summand2)
 void bigAddAssign (bigIntType *const big_variable, const const_bigIntType delta)
 
   { /* bigAddAssign */
+    logFunction(printf("bigAddAssign(%s, ", bigHexCStri(*big_variable));
+                printf("%s)\n", bigHexCStri(delta)););
     mpz_add(*big_variable, *big_variable, delta);
+    logFunction(printf("bigAddAssign --> %s\n", bigHexCStri(*big_variable)););
   } /* bigAddAssign */
 
 
@@ -341,6 +351,8 @@ void bigAddAssign (bigIntType *const big_variable, const const_bigIntType delta)
 void bigAddAssignSignedDigit (bigIntType *const big_variable, const intType delta)
 
   { /* bigAddAssignSignedDigit */
+    logFunction(printf("bigAddAssignSignedDigit(%s, " FMT_D ")\n",
+                       bigHexCStri(*big_variable), delta););
 #if LONG_SIZE == 32
     if (delta < 0) {
       if (unlikely(-(uintType) delta > UINT32TYPE_MAX)) {
@@ -370,6 +382,8 @@ void bigAddAssignSignedDigit (bigIntType *const big_variable, const intType delt
                  (unsigned long int) delta);
     } /* if */
 #endif
+    logFunction(printf("bigAddAssignSignedDigit --> %s\n",
+                       bigHexCStri(*big_variable)););
   } /* bigAddAssignSignedDigit */
 
 
@@ -394,6 +408,8 @@ bigIntType bigAnd (const_bigIntType big1, const_bigIntType big2)
     bigIntType result;
 
   /* bigAnd */
+    logFunction(printf("bigAnd(%s, ", bigHexCStri(big1));
+                printf("%s)\n", bigHexCStri(big2)););
     ALLOC_BIG(result);
     if (unlikely(result == NULL)) {
       raise_error(MEMORY_ERROR);
@@ -401,6 +417,7 @@ bigIntType bigAnd (const_bigIntType big1, const_bigIntType big2)
       mpz_init(result);
       mpz_and(result, big1, big2);
     } /* if */
+    logFunction(printf("bigAnd --> %s\n", bigHexCStri(result)););
     return result;
   } /* bigAnd */
 
@@ -441,7 +458,7 @@ intType bigBitLength (const const_bigIntType big1)
           mpz_add_ui(help, big1, 1);
           bitSize = mpz_sizeinbase(help, 2);
           mpz_clear(help);
-	} /* if */
+        } /* if */
       } else {
         bitSize = mpz_sizeinbase(big1, 2);
       } /* if */
@@ -600,7 +617,9 @@ rtlValueUnion bigCreateValue (const rtlValueUnion source)
 void bigDecr (bigIntType *const big_variable)
 
   { /* bigDecr */
+    logFunction(printf("bigDecr(%s)\n", bigHexCStri(*big_variable)););
     mpz_sub_ui(*big_variable, *big_variable, 1);
+    logFunction(printf("bigDecr --> %s\n", bigHexCStri(*big_variable)););
   } /* bigDecr */
 
 
@@ -1040,12 +1059,14 @@ bigIntType bigFromInt32 (int32Type number)
     bigIntType result;
 
   /* bigFromInt32 */
+    logFunction(printf("bigFromInt32(" FMT_D32 ")\n", number););
     ALLOC_BIG(result);
     if (unlikely(result == NULL)) {
       raise_error(MEMORY_ERROR);
     } else {
       mpz_init_set_si(result, number);
     } /* if */
+    logFunction(printf("bigFromInt32 --> %s\n", bigHexCStri(result)););
     return result;
   } /* bigFromInt32 */
 
@@ -1062,6 +1083,7 @@ bigIntType bigFromInt64 (int64Type number)
     bigIntType result;
 
   /* bigFromInt64 */
+    logFunction(printf("bigFromInt64(" FMT_D64 ")\n", number););
     ALLOC_BIG(result);
     if (unlikely(result == NULL)) {
       raise_error(MEMORY_ERROR);
@@ -1080,6 +1102,7 @@ bigIntType bigFromInt64 (int64Type number)
       }
 #endif
     } /* if */
+    logFunction(printf("bigFromInt64 --> %s\n", bigHexCStri(result)););
     return result;
   } /* bigFromInt64 */
 #endif
@@ -1096,12 +1119,14 @@ bigIntType bigFromUInt32 (uint32Type number)
     bigIntType result;
 
   /* bigFromUInt32 */
+    logFunction(printf("bigFromUInt32(" FMT_U32 ")\n", number););
     ALLOC_BIG(result);
     if (unlikely(result == NULL)) {
       raise_error(MEMORY_ERROR);
     } else {
       mpz_init_set_ui(result, number);
     } /* if */
+    logFunction(printf("bigFromUInt32 --> %s\n", bigHexCStri(result)););
     return result;
   } /* bigFromUInt32 */
 
@@ -1149,6 +1174,8 @@ bigIntType bigGcd (const const_bigIntType big1,
     bigIntType result;
 
   /* bigGcd */
+    logFunction(printf("bigGcd(%s, ", bigHexCStri(big1));
+                printf("%s)\n", bigHexCStri(big2)););
     ALLOC_BIG(result);
     if (unlikely(result == NULL)) {
       raise_error(MEMORY_ERROR);
@@ -1156,6 +1183,7 @@ bigIntType bigGcd (const const_bigIntType big1,
       mpz_init(result);
       mpz_gcd(result, big1, big2);
     } /* if */
+    logFunction(printf("bigGcd -->%s\n", bigHexCStri(gcd)););
     return result;
   } /* bigGcd */
 
@@ -1203,7 +1231,9 @@ intType bigHashCodeValue (const rtlValueUnion aValue)
 void bigIncr (bigIntType *const big_variable)
 
   { /* bigIncr */
+    logFunction(printf("bigIncr(%s)\n", bigHexCStri(*big_variable)););
     mpz_add_ui(*big_variable, *big_variable, 1);
+    logFunction(printf("bigIncr --> %s\n", bigHexCStri(*big_variable)););
   } /* bigIncr */
 
 
@@ -1300,6 +1330,8 @@ bigIntType bigIPowSignedDigit (intType base, intType exponent)
     bigIntType power;
 
   /* bigIPowSignedDigit */
+    logFunction(printf("bigIPowSignedDigit(" FMT_D ", " FMT_D ")\n",
+                       base, exponent););
     if (unlikely(exponent < 0)) {
       logError(printf("bigIPowSignedDigit(" FMT_D ", " FMT_D "): "
                       "Exponent is negative.\n",
@@ -1337,6 +1369,8 @@ bigIntType bigIPowSignedDigit (intType base, intType exponent)
 #endif
       } /* if */
     } /* if */
+    logFunction(printf("bigIPowSignedDigit --> %s\n",
+                       bigHexCStri(power)););
     return power;
   } /* bigIPowSignedDigit */
 
@@ -1357,6 +1391,7 @@ bigIntType bigLog10 (const const_bigIntType big1)
     bigIntType logarithm;
 
   /* bigLog10 */
+    logFunction(printf("bigLog10(%s)\n", bigHexCStri(big1)););
     sign = mpz_sgn(big1);
     if (unlikely(sign < 0)) {
       logError(printf("bigLog10(%s): Number is negative.\n",
@@ -1385,6 +1420,7 @@ bigIntType bigLog10 (const const_bigIntType big1)
 #endif
       } /* if */
     } /* if */
+    logFunction(printf("bigLog10 --> %s\n", bigHexCStri(logarithm)););
     return logarithm;
   } /* bigLog10 */
 
@@ -1400,10 +1436,11 @@ bigIntType bigLog2 (const const_bigIntType big1)
 
   {
     int sign;
-    size_t log2;
+    size_t log2Value;
     bigIntType logarithm;
 
   /* bigLog2 */
+    logFunction(printf("bigLog2(%s)\n", bigHexCStri(big1)););
     sign = mpz_sgn(big1);
     if (unlikely(sign < 0)) {
       logError(printf("bigLog2(%s): Number is negative.\n",
@@ -1417,19 +1454,20 @@ bigIntType bigLog2 (const const_bigIntType big1)
       } else if (sign == 0) {
         mpz_init_set_si(logarithm, -1);
       } else {
-	log2 = mpz_sizeinbase(big1, 2) - 1;
+        log2Value = mpz_sizeinbase(big1, 2) - 1;
 #if LONG_SIZE == 32
-        if (log2 > UINT32TYPE_MAX) {
+        if (log2Value > UINT32TYPE_MAX) {
           FREE_BIG(logarithm);
-          logarithm = bigFromUInt64((uint64Type) log2);
+          logarithm = bigFromUInt64((uint64Type) log2Value);
         } else {
-          mpz_init_set_ui(logarithm, (unsigned long int) log2);
+          mpz_init_set_ui(logarithm, (unsigned long int) log2Value);
         } /* if */
 #else
-        mpz_init_set_ui(logarithm, log2);
+        mpz_init_set_ui(logarithm, log2Value);
 #endif
       } /* if */
     } /* if */
+    logFunction(printf("bigLog2 --> %s\n", bigHexCStri(logarithm)););
     return logarithm;
   } /* bigLog2 */
 
@@ -1449,6 +1487,8 @@ bigIntType bigLowerBits (const const_bigIntType big1, const intType bits)
     bigIntType result;
 
   /* bigLowerBits */
+    logFunction(printf("bigLowerBits(%s, " FMT_D ")\n",
+                       bigHexCStri(big1), bits););
     if (unlikely(bits < 0)) {
       logError(printf("bigLowerBits(%s, " FMT_D "): "
                       "Number of bits is negative.\n",
@@ -1472,6 +1512,8 @@ bigIntType bigLowerBits (const const_bigIntType big1, const intType bits)
         mpz_fdiv_r_2exp(result, big1, (mp_bitcnt_t) bits);
       } /* if */
     } /* if */
+    logFunction(printf("bigLowerBits --> %s\n",
+                       bigHexCStri(result)););
     return result;
   } /* bigLowerBits */
 
@@ -1489,6 +1531,8 @@ bigIntType bigLowerBits (const const_bigIntType big1, const intType bits)
 bigIntType bigLowerBitsTemp (const bigIntType big1, const intType bits)
 
   { /* bigLowerBitsTemp */
+    logFunction(printf("bigLowerBitsTemp(%s, " FMT_D ")\n",
+                       bigHexCStri(big1), bits););
     if (unlikely(bits < 0)) {
       logError(printf("bigLowerBitsTemp(%s, " FMT_D "): "
                       "Number of bits is negative.\n",
@@ -1510,6 +1554,8 @@ bigIntType bigLowerBitsTemp (const bigIntType big1, const intType bits)
     } else {
       mpz_fdiv_r_2exp(big1, big1, (mp_bitcnt_t) bits);
     } /* if */
+    logFunction(printf("bigLowerBitsTemp --> %s\n",
+                       bigHexCStri(result)););
     return big1;
   } /* bigLowerBitsTemp */
 
@@ -1768,6 +1814,8 @@ bigIntType bigLog2BaseIPow (const intType log2base, const intType exponent)
     bigIntType power;
 
   /* bigLog2BaseIPow */
+    logFunction(printf("bigLog2BaseIPow(" FMT_D ", " FMT_D ")\n",
+                       log2base, exponent););
     if (unlikely(log2base < 0 || exponent < 0)) {
       logError(printf("bigLog2BaseIPow(" FMT_D ", " FMT_D "): "
                       "Log2base or exponent is negative.\n",
@@ -1787,6 +1835,8 @@ bigIntType bigLog2BaseIPow (const intType log2base, const intType exponent)
         power = bigLShiftOne((intType) low_shift);
       } /* if */
     } /* if */
+    logFunction(printf("bigLog2BaseIPow --> %s\n",
+                       bigHexCStri(power)););
     return power;
   } /* bigLog2BaseIPow */
 
@@ -1873,6 +1923,8 @@ bigIntType bigMult (const const_bigIntType factor1, const const_bigIntType facto
     bigIntType product;
 
   /* bigMult */
+    logFunction(printf("bigMult(%s, ", bigHexCStri(factor1));
+                printf("%s)\n", bigHexCStri(factor2)););
     ALLOC_BIG(product);
     if (unlikely(product == NULL)) {
       raise_error(MEMORY_ERROR);
@@ -1880,6 +1932,7 @@ bigIntType bigMult (const const_bigIntType factor1, const const_bigIntType facto
       mpz_init(product);
       mpz_mul(product, factor1, factor2);
     } /* if */
+    logFunction(printf("bigMult --> %s\n", bigHexCStri(product)););
     return product;
   } /* bigMult */
 
@@ -1891,7 +1944,10 @@ bigIntType bigMult (const const_bigIntType factor1, const const_bigIntType facto
 void bigMultAssign (bigIntType *const big_variable, const_bigIntType factor)
 
   { /* bigMultAssign */
+    logFunction(printf("bigMultAssign(%s, ", bigHexCStri(*big_variable));
+                printf("%s)\n", bigHexCStri(factor)););
     mpz_mul(*big_variable, *big_variable, factor);
+    logFunction(printf("bigMultAssign --> %s\n", bigHexCStri(*big_variable)););
   } /* bigMultAssign */
 
 
@@ -1910,6 +1966,8 @@ bigIntType bigMultSignedDigit (const_bigIntType factor1, intType factor2)
     bigIntType product;
 
   /* bigMultSignedDigit */
+    logFunction(printf("bigMultSignedDigit(%s, " FMT_D ")\n",
+                       bigHexCStri(factor1), factor2););
     ALLOC_BIG(product);
     if (unlikely(product == NULL)) {
       raise_error(MEMORY_ERROR);
@@ -1917,6 +1975,7 @@ bigIntType bigMultSignedDigit (const_bigIntType factor1, intType factor2)
       mpz_init(product);
       mpz_mul_si(product, factor1, factor2);
     } /* if */
+    logFunction(printf("bigMultSignedDigit --> %s\n", bigHexCStri(product)););
     return product;
   } /* bigMultSignedDigit */
 
@@ -1932,6 +1991,7 @@ bigIntType bigNegate (const const_bigIntType big1)
     bigIntType negatedValue;
 
   /* bigNegate */
+    logFunction(printf("bigNegate(%s)\n", bigHexCStri(big1)););
     ALLOC_BIG(negatedValue);
     if (unlikely(negatedValue == NULL)) {
       raise_error(MEMORY_ERROR);
@@ -1939,6 +1999,7 @@ bigIntType bigNegate (const const_bigIntType big1)
       mpz_init(negatedValue);
       mpz_neg(negatedValue, big1);
     } /* if */
+    logFunction(printf("bigNegate --> %s\n", bigHexCStri(negatedValue)););
     return negatedValue;
   } /* bigNegate */
 
@@ -1952,7 +2013,9 @@ bigIntType bigNegate (const const_bigIntType big1)
 bigIntType bigNegateTemp (bigIntType big1)
 
   { /* bigNegateTemp */
+    logFunction(printf("bigNegateTemp(%s)\n", bigHexCStri(big1)););
     mpz_neg(big1, big1);
+    logFunction(printf("bigNegateTemp --> %s\n", bigHexCStri(big1)););
     return big1;
   } /* bigNegateTemp */
 
@@ -1977,6 +2040,8 @@ bigIntType bigOr (const_bigIntType big1, const_bigIntType big2)
     bigIntType result;
 
   /* bigOr */
+    logFunction(printf("bigOr(%s, ", bigHexCStri(big1));
+                printf("%s)\n", bigHexCStri(big2)););
     ALLOC_BIG(result);
     if (unlikely(result == NULL)) {
       raise_error(MEMORY_ERROR);
@@ -1984,6 +2049,7 @@ bigIntType bigOr (const_bigIntType big1, const_bigIntType big2)
       mpz_init(result);
       mpz_ior(result, big1, big2);
     } /* if */
+    logFunction(printf("bigOr --> %s\n", bigHexCStri(result)););
     return result;
   } /* bigOr */
 
@@ -2083,6 +2149,8 @@ bigIntType bigParseBased (const const_striType stri, intType base)
     bigIntType result;
 
   /* bigParseBased */
+    logFunction(printf("bigParseBased(\"%s\", " FMT_D ")\n",
+                       striAsUnquotedCStri(stri), base););
     if (unlikely(stri->size == 0 || base < 2 || base > 36)) {
       logError(printf("bigParseBased(\"%s\", " FMT_D "): "
                       "String empty or base not in allowed range.\n",
@@ -2132,6 +2200,7 @@ bigIntType bigParseBased (const const_striType stri, intType base)
         } /* if */
       } /* if */
     } /* if */
+    logFunction(printf("bigParseBased --> %s\n", bigHexCStri(result)););
     return result;
   } /* bigParseBased */
 
@@ -2148,6 +2217,7 @@ bigIntType bigPred (const const_bigIntType big1)
     bigIntType predecessor;
 
   /* bigPred */
+    logFunction(printf("bigPred(%s)\n", bigHexCStri(big1)););
     ALLOC_BIG(predecessor);
     if (unlikely(predecessor == NULL)) {
       raise_error(MEMORY_ERROR);
@@ -2155,6 +2225,7 @@ bigIntType bigPred (const const_bigIntType big1)
       mpz_init(predecessor);
       mpz_sub_ui(predecessor, big1, 1);
     } /* if */
+    logFunction(printf("bigPred --> %s\n", bigHexCStri(predecessor)););
     return predecessor;
   } /* bigPred */
 
@@ -2167,7 +2238,9 @@ bigIntType bigPred (const const_bigIntType big1)
 bigIntType bigPredTemp (bigIntType big1)
 
   { /* bigPredTemp */
+    logFunction(printf("bigPredTemp(%s)\n", bigHexCStri(big1)););
     mpz_sub_ui(big1, big1, 1);
+    logFunction(printf("bigPredTemp --> %s\n", bigHexCStri(big1)););
     return big1;
   } /* bigPredTemp */
 
@@ -2239,6 +2312,8 @@ bigIntType bigRand (const const_bigIntType low,
     bigIntType randomNumber;
 
   /* bigRand */
+    logFunction(printf("bigRand(%s, ", bigHexCStri(low));
+                printf("%s)\n", bigHexCStri(high)););
     mpz_init(range_limit);
     mpz_sub(range_limit, high, low);
     if (unlikely(mpz_sgn(range_limit) < 0)) {
@@ -2265,6 +2340,7 @@ bigIntType bigRand (const const_bigIntType low,
         mpz_clear(range_limit);
       } /* if */
     } /* if */
+    logFunction(printf("bigRand --> %s\n", bigHexCStri(randomNumber)););
     return randomNumber;
   } /* bigRand */
 
@@ -2431,6 +2507,8 @@ bigIntType bigSbtr (const const_bigIntType minuend, const const_bigIntType subtr
     bigIntType difference;
 
   /* bigSbtr */
+    logFunction(printf("bigSbtr(%s, ", bigHexCStri(minuend));
+                printf("%s)\n", bigHexCStri(subtrahend)););
     ALLOC_BIG(difference);
     if (unlikely(difference == NULL)) {
       raise_error(MEMORY_ERROR);
@@ -2438,6 +2516,7 @@ bigIntType bigSbtr (const const_bigIntType minuend, const const_bigIntType subtr
       mpz_init(difference);
       mpz_sub(difference, minuend, subtrahend);
     } /* if */
+    logFunction(printf("bigSbtr --> %s\n", bigHexCStri(difference)););
     return difference;
   } /* bigSbtr */
 
@@ -2450,7 +2529,10 @@ bigIntType bigSbtr (const const_bigIntType minuend, const const_bigIntType subtr
 void bigSbtrAssign (bigIntType *const big_variable, const const_bigIntType delta)
 
   { /* bigSbtrAssign */
+    logFunction(printf("bigSbtrAssign(%s, ", bigHexCStri(*big_variable));
+                printf("%s)\n", bigHexCStri(delta)););
     mpz_sub(*big_variable, *big_variable, delta);
+    logFunction(printf("bigSbtrAssign --> %s\n", bigHexCStri(*big_variable)););
   } /* bigSbtrAssign */
 
 
@@ -2481,6 +2563,8 @@ bigIntType bigSquare (const_bigIntType big1)
     bigIntType result;
 
   /* bigSquare */
+    logFunction(printf("bigSquare(%s)\n",
+                       bigHexCStri(big1)););
     ALLOC_BIG(result);
     if (unlikely(result == NULL)) {
       raise_error(MEMORY_ERROR);
@@ -2488,6 +2572,8 @@ bigIntType bigSquare (const_bigIntType big1)
       mpz_init(result);
       mpz_mul(result, big1, big1);
     } /* if */
+    logFunction(printf("bigSquare --> %s\n",
+                       bigHexCStri(square)););
     return result;
   } /* bigSquare */
 
@@ -2564,6 +2650,7 @@ bigIntType bigSucc (const const_bigIntType big1)
     bigIntType successor;
 
   /* bigSucc */
+    logFunction(printf("bigSucc(%s)\n", bigHexCStri(big1)););
     ALLOC_BIG(successor);
     if (unlikely(successor == NULL)) {
       raise_error(MEMORY_ERROR);
@@ -2571,6 +2658,7 @@ bigIntType bigSucc (const const_bigIntType big1)
       mpz_init(successor);
       mpz_add_ui(successor, big1, 1);
     } /* if */
+    logFunction(printf("bigSucc --> %s\n", bigHexCStri(successor)););
     return successor;
   } /* bigSucc */
 
@@ -2584,7 +2672,9 @@ bigIntType bigSucc (const const_bigIntType big1)
 bigIntType bigSuccTemp (bigIntType big1)
 
   { /* bigSuccTemp */
+    logFunction(printf("bigSuccTemp(%s)\n", bigHexCStri(big1)););
     mpz_add_ui(big1, big1, 1);
+    logFunction(printf("bigSuccTemp --> %s\n", bigHexCStri(big1)););
     return big1;
   } /* bigSuccTemp */
 
@@ -2617,6 +2707,7 @@ bstriType bigToBStriBe (const const_bigIntType big1, const boolType isSigned)
     bstriType result;
 
   /* bigToBStriBe */
+    logFunction(printf("bigToBStriBe(%s, %d)\n", bigHexCStri(big1), isSigned););
     sizeInBytes = (mpz_sizeinbase(big1, 2) + CHAR_BIT - 1) / CHAR_BIT;
     buffer = (ustriType) malloc(sizeInBytes);
     if (unlikely(buffer == NULL)) {
@@ -2679,6 +2770,8 @@ bstriType bigToBStriBe (const const_bigIntType big1, const boolType isSigned)
       } /* if */
       free(buffer);
     } /* if */
+    logFunction(printf("bigToBStriBe --> \"%s\"\n",
+                       bstriAsUnquotedCStri(result)););
     return result;
   } /* bigToBStriBe */
 
@@ -2710,6 +2803,7 @@ bstriType bigToBStriLe (const const_bigIntType big1, const boolType isSigned)
     bstriType result;
 
   /* bigToBStriLe */
+    logFunction(printf("bigToBStriLe(%s, %d)\n", bigHexCStri(big1), isSigned););
     sizeInBytes = (mpz_sizeinbase(big1, 2) + CHAR_BIT - 1) / CHAR_BIT;
     buffer = (ustriType) malloc(sizeInBytes);
     if (unlikely(buffer == NULL)) {
@@ -2769,6 +2863,8 @@ bstriType bigToBStriLe (const const_bigIntType big1, const boolType isSigned)
       } /* if */
       free(buffer);
     } /* if */
+    logFunction(printf("bigToBStriLe -->\"%s\"\n",
+                       bstriAsUnquotedCStri(result)););
     return result;
   } /* bigToBStriLe */
 
@@ -2788,11 +2884,12 @@ int16Type bigToInt16 (const const_bigIntType big1, errInfoType *err_info)
     long int result;
 
   /* bigToInt16 */
+    logFunction(printf("bigToInt16(%s)\n", bigHexCStri(big1)););
     if (unlikely(!mpz_fits_slong_p(big1))) {
       logError(printf("bigToInt16(%s): mpz_fits_slong_p failed.\n",
                       bigHexCStri(big1)););
       *err_info = RANGE_ERROR;
-      return 0;
+      result = 0;
     } else {
       result = mpz_get_si(big1);
 #if LONG_SIZE > 16
@@ -2801,8 +2898,10 @@ int16Type bigToInt16 (const const_bigIntType big1, errInfoType *err_info)
         return 0;
       } /* if */
 #endif
-      return (int16Type) result;
     } /* if */
+    logFunction(printf("bigToInt16 --> " FMT_D16 "\n",
+                       (int16Type) result););
+    return (int16Type) result;
   } /* bigToInt16 */
 
 
@@ -2977,6 +3076,8 @@ bigIntType bigXor (const_bigIntType big1, const_bigIntType big2)
     bigIntType result;
 
   /* bigXor */
+    logFunction(printf("bigXor(%s, ", bigHexCStri(big1));
+                printf("%s)\n", bigHexCStri(big2)););
     ALLOC_BIG(result);
     if (unlikely(result == NULL)) {
       raise_error(MEMORY_ERROR);
@@ -2984,6 +3085,7 @@ bigIntType bigXor (const_bigIntType big1, const_bigIntType big2)
       mpz_init(result);
       mpz_xor(result, big1, big2);
     } /* if */
+    logFunction(printf("bigXor --> %s\n", bigHexCStri(result)););
     return result;
   } /* bigXor */
 
