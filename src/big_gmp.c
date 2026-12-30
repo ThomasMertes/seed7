@@ -1648,7 +1648,7 @@ intType bigLowestSetBit (const const_bigIntType big1)
       raise_error(RANGE_ERROR);
       result = 0;
     } else {
-      result = mpz_sgn(big1) == 0 ? -1 : (intType) pos;
+      result = (intType) pos;
     } /* if */
     logFunction(printf("bigLowestSetBit --> " FMT_D "\n", result););
     return result;
