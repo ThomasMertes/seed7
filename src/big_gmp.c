@@ -1258,8 +1258,12 @@ void bigIncr (bigIntType *const big_variable)
 static boolType powerTooLarge (const const_bigIntType base, uintType exponent)
 
   {
+#if MP_BITCNT_T_SIZE < 64
+    const uint64Type maxBits = MAX_SHIFT_BITS;
+#else
     const uint64Type maxBits = (uint64Type) (GMP_MAX_LIMB_SIZE - 8) *
                                GMP_LIMB_BITS;
+#endif
     uint64Type bitCount;
 
   /* powerTooLarge */
