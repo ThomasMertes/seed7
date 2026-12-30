@@ -1251,6 +1251,7 @@ void bigIncr (bigIntType *const big_variable)
  *  Determine if mpz_pow_ui() would trigger a gmp overflow error.
  *  To compute the power gmp allocates space for the number of bits
  *  in 'base' times 'exponent' plus a few extra limbs.
+ *  The callers assure that 'base' is never zero.
  *  @return TRUE if the power is too large for the gmp library, and
  *          FALSE otherwise.
  */
@@ -1262,16 +1263,12 @@ static boolType powerTooLarge (const const_bigIntType base, uintType exponent)
     uint64Type bitCount;
 
   /* powerTooLarge */
-    if (mpz_sgn(base) == 0) {
-      return FALSE;
-    } else {
-      bitCount = (uint64Type) mpz_sizeinbase(base, 2);
-      if (mpz_scan1(base, 0) == bitCount - 1) {
-        /* Powers of two (including 1 and -1) are computed with a shift. */
-        bitCount--;
-      } /* if */
-      return bitCount != 0 && exponent > maxBits / bitCount;
+    bitCount = (uint64Type) mpz_sizeinbase(base, 2);
+    if (mpz_scan1(base, 0) == bitCount - 1) {
+      /* Powers of two (including 1 and -1) are computed with a shift. */
+      bitCount--;
     } /* if */
+    return bitCount != 0 && exponent > maxBits / bitCount;
   } /* powerTooLarge */
 #endif
 
