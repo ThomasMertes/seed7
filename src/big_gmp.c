@@ -1676,7 +1676,10 @@ bigIntType bigLShift (const const_bigIntType big1, const intType lshift)
       raise_error(MEMORY_ERROR);
     } else {
       mpz_init(result);
-      if (lshift <= 0) {
+      if (mpz_sgn(big1) == 0) {
+        /* Left or right shifting zero always results in zero. */
+        /* The result is already 0 from mpz_init(result).      */
+      } else if (lshift <= 0) {
 #if MP_BITCNT_T_SIZE < INTTYPE_SIZE
         /* The unsigned value is negated to avoid a signed integer */
         /* overflow if the smallest signed integer is negated.     */
@@ -1702,8 +1705,7 @@ bigIntType bigLShift (const const_bigIntType big1, const intType lshift)
 #endif
 #if AVOID_OVERFLOW_IN_MPZ_TYPE
       } else if (unlikely((uintType) lshift / GMP_LIMB_BITS + 1 >
-                          GMP_MAX_LIMB_SIZE - mpz_size(big1) &&
-                          mpz_sgn(big1) != 0)) {
+                          GMP_MAX_LIMB_SIZE - mpz_size(big1))) {
         mpz_clear(result);
         FREE_BIG(result);
         raise_error(OVERFLOW_IN_MPZ_ERROR);
@@ -1732,7 +1734,9 @@ void bigLShiftAssign (bigIntType *const big_variable, intType lshift)
     big1 = *big_variable;
     logFunction(printf("bigLShiftAssign(%s, " FMT_D ")\n",
                        bigHexCStri(big1), lshift););
-    if (lshift < 0) {
+    if (mpz_sgn(big1) == 0) {
+      /* Left or right shifting zero always results in zero. */
+    } else if (lshift < 0) {
 #if MP_BITCNT_T_SIZE < INTTYPE_SIZE
       /* The unsigned value is negated to avoid a signed integer */
       /* overflow if the smallest signed integer is negated.     */
@@ -1757,8 +1761,7 @@ void bigLShiftAssign (bigIntType *const big_variable, intType lshift)
 #endif
 #if AVOID_OVERFLOW_IN_MPZ_TYPE
     } else if (unlikely((uintType) lshift / GMP_LIMB_BITS + 1 >
-                        GMP_MAX_LIMB_SIZE - mpz_size(big1) &&
-                        mpz_sgn(big1) != 0)) {
+                        GMP_MAX_LIMB_SIZE - mpz_size(big1))) {
       raise_error(OVERFLOW_IN_MPZ_ERROR);
 #endif
     } else {
@@ -2421,7 +2424,10 @@ bigIntType bigRShift (const const_bigIntType big1, const intType rshift)
       raise_error(MEMORY_ERROR);
     } else {
       mpz_init(result);
-      if (rshift >= 0) {
+      if (mpz_sgn(big1) == 0) {
+        /* Right or left shifting zero always results in zero. */
+        /* The result is already 0 from mpz_init(result).      */
+      } else if (rshift >= 0) {
 #if MP_BITCNT_T_SIZE < INTTYPE_SIZE
         if (unlikely((uintType) rshift > MAX_MP_BITCNT)) {
           if (mpz_sgn(big1) < 0) {
@@ -2443,8 +2449,7 @@ bigIntType bigRShift (const const_bigIntType big1, const intType rshift)
 #endif
 #if AVOID_OVERFLOW_IN_MPZ_TYPE
       } else if (unlikely((-(uintType) rshift) / GMP_LIMB_BITS + 1 >
-                          GMP_MAX_LIMB_SIZE - mpz_size(big1) &&
-                          mpz_sgn(big1) != 0)) {
+                          GMP_MAX_LIMB_SIZE - mpz_size(big1))) {
         mpz_clear(result);
         FREE_BIG(result);
         raise_error(OVERFLOW_IN_MPZ_ERROR);
@@ -2475,7 +2480,9 @@ void bigRShiftAssign (bigIntType *const big_variable, intType rshift)
     big1 = *big_variable;
     logFunction(printf("bigRShiftAssign(%s, " FMT_D ")\n",
                        bigHexCStri(big1), rshift););
-    if (rshift > 0) {
+    if (mpz_sgn(big1) == 0) {
+      /* Right or left shifting zero always results in zero. */
+    } else if (rshift > 0) {
 #if MP_BITCNT_T_SIZE < INTTYPE_SIZE
       if (unlikely((uintType) rshift > MAX_MP_BITCNT)) {
         mpz_set_si(big1, mpz_sgn(big1) < 0 ? -1 : 0);
@@ -2496,8 +2503,7 @@ void bigRShiftAssign (bigIntType *const big_variable, intType rshift)
 #endif
 #if AVOID_OVERFLOW_IN_MPZ_TYPE
     } else if (unlikely((-(uintType) rshift) / GMP_LIMB_BITS + 1 >
-                        GMP_MAX_LIMB_SIZE - mpz_size(big1) &&
-                        mpz_sgn(big1) != 0)) {
+                        GMP_MAX_LIMB_SIZE - mpz_size(big1))) {
       raise_error(OVERFLOW_IN_MPZ_ERROR);
 #endif
     } else {
