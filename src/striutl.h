@@ -43,7 +43,7 @@
 #define STRINGIFY(s) STRINGIFY_HELPER(s)
 #define STRINGIFY_HELPER(s) #s
 #else
-#define STRINGIFY(s) stringify((intType) s)
+#define STRINGIFY(s) stringify((intType) (s))
 #endif
 
 #define CSTRI_LITERAL_TO_STRI(literal) cstri_buf_to_stri(literal, STRLEN(literal))
@@ -91,8 +91,8 @@ extern const const_cstriType cstri_escape_sequence[];
 
 #define MAX_UTF8_EXPANSION_FACTOR 6
 #define max_utf8_size(size) (MAX_UTF8_EXPANSION_FACTOR * (size))
-#define free_cstri(cstri,stri) UNALLOC_CSTRI(cstri, (stri)->size);
-#define free_cstri8(cstri,stri) UNALLOC_CSTRI(cstri, max_utf8_size((stri)->size));
+#define free_cstri(cstri,stri) UNALLOC_CSTRI(cstri, (stri)->size)
+#define free_cstri8(cstri,stri) UNALLOC_CSTRI(cstri, max_utf8_size((stri)->size))
 
 /**
  *  UTF-16 encodes characters > 0xffff with surrogate pairs.
@@ -222,7 +222,7 @@ boolType memcpy_from_strelem (register const ustriType dest,
                               memSizeType len);
 #if HAS_WMEMCHR && WCHAR_T_SIZE == 32
 #define memchr_strelem(mem, ch, len) \
-    (const strElemType *) wmemchr((const wchar_t *) mem, (wchar_t) ch, (size_t) len)
+    (const strElemType *) wmemchr((const wchar_t *) (mem), (wchar_t) (ch), (size_t) (len))
 #else
 const strElemType *memchr_strelem (register const strElemType *mem,
     const strElemType ch, memSizeType len);

@@ -2568,7 +2568,7 @@ striType strConcatN (const const_striType striArray[], memSizeType arraySize)
                 for (pos = 0; pos < arraySize; pos++) {
                   printf("\"%s\", ",
                          striAsUnquotedCStri(striArray[pos]));
-                } /* if */
+                } /* for */
                 printf(FMT_U_MEM ")", arraySize);
                 fflush(stdout););
     pos = arraySize;
