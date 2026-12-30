@@ -714,16 +714,19 @@ bigIntType bigDivRem (const const_bigIntType dividend, const const_bigIntType di
       logError(printf("bigDivRem(%s, ", bigHexCStri(dividend));
                printf("%s): Division by zero.\n",
                       bigHexCStri(divisor)););
+      *remainderAddr = NULL;
       raise_error(NUMERIC_ERROR);
       quotient = NULL;
     } else {
       ALLOC_BIG(quotient);
       if (unlikely(quotient == NULL)) {
+        *remainderAddr = NULL;
         raise_error(MEMORY_ERROR);
       } else {
         ALLOC_BIG(remainder);
         if (unlikely(remainder == NULL)) {
           FREE_BIG(quotient);
+          *remainderAddr = NULL;
           raise_error(MEMORY_ERROR);
           quotient = NULL;
         } else {
