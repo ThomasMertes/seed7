@@ -1294,23 +1294,31 @@ bigIntType bigIPow (const const_bigIntType base, intType exponent)
                       bigHexCStri(base), exponent););
       raise_error(NUMERIC_ERROR);
       power = NULL;
-#if LONG_SIZE == 32
-    } else if (unlikely((uintType) exponent > UINT32TYPE_MAX)) {
-      logError(printf("bigIPow(%s, " FMT_D "): "
-                      "Exponent is too large.\n",
-                      bigHexCStri(base), exponent););
-      raise_error(MEMORY_ERROR);
-      power = NULL;
-#endif
-#if AVOID_OVERFLOW_IN_MPZ_TYPE
-    } else if (unlikely(powerTooLarge(base, (uintType) exponent))) {
-      raise_error(OVERFLOW_IN_MPZ_ERROR);
-      power = NULL;
-#endif
     } else {
       ALLOC_BIG(power);
       if (unlikely(power == NULL)) {
         raise_error(MEMORY_ERROR);
+      } else if (exponent == 0 || mpz_cmp_si(base, 1) == 0) {
+        mpz_init_set_ui(power, 1);
+      } else if (mpz_sgn(base) == 0) {
+        mpz_init_set_ui(power, 0);
+      } else if (mpz_cmp_si(base, -1) == 0) {
+        mpz_init_set_si(power, (exponent & 1) != 0 ? -1 : 1);
+#if LONG_SIZE == 32
+      } else if (unlikely((uintType) exponent > UINT32TYPE_MAX)) {
+        logError(printf("bigIPow(%s, " FMT_D "): "
+                        "Exponent is too large.\n",
+                        bigHexCStri(base), exponent););
+        FREE_BIG(power);
+        raise_error(MEMORY_ERROR);
+        power = NULL;
+#endif
+#if AVOID_OVERFLOW_IN_MPZ_TYPE
+      } else if (unlikely(powerTooLarge(base, (uintType) exponent))) {
+        FREE_BIG(power);
+        raise_error(OVERFLOW_IN_MPZ_ERROR);
+        power = NULL;
+#endif
       } else {
         mpz_init(power);
         mpz_pow_ui(power, base, (uintType) exponent);
@@ -1347,6 +1355,12 @@ bigIntType bigIPowSignedDigit (intType base, intType exponent)
       ALLOC_BIG(power);
       if (unlikely(power == NULL)) {
         raise_error(MEMORY_ERROR);
+      } else if (exponent == 0 || base == 1) {
+        mpz_init_set_ui(power, 1);
+      } else if (base == 0) {
+        mpz_init_set_ui(power, 0);
+      } else if (base == -1) {
+        mpz_init_set_si(power, (exponent & 1) != 0 ? -1 : 1);
       } else {
         mpz_init_set_si(power, base);
 #if LONG_SIZE == 32
