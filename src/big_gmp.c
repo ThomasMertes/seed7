@@ -66,6 +66,9 @@
 #define GMP_MAX_LIMB_SIZE INT_MAX
 #define OVERFLOW_IN_MPZ_ERROR MEMORY_ERROR
 
+#define MAX_MP_BITCNT ((mp_bitcnt_t) -1)
+#define MAX_SHIFT_BITS (MAX_MP_BITCNT - 2 * GMP_LIMB_BITS)
+
 #define USE_CUSTOM_ALLOCATION 0
 
 #define HEAP_ALLOC_BIG     (bigIntType) malloc(sizeof(__mpz_struct))
@@ -91,9 +94,6 @@ static unsigned int flist_allowed = 100;
 #define FREE_BIG(var)   HEAP_FREE_BIG(var)
 
 #endif
-
-#define MAX_MP_BITCNT ((mp_bitcnt_t) -1)
-
 
 
 #if USE_CUSTOM_ALLOCATION
@@ -1521,7 +1521,7 @@ bigIntType bigLowerBits (const const_bigIntType big1, const intType bits)
       raise_error(NUMERIC_ERROR);
       result = NULL;
 #if MP_BITCNT_T_SIZE < INTTYPE_SIZE
-    } else if (unlikely((uintType) bits > MAX_MP_BITCNT)) {
+    } else if (unlikely((uintType) bits > MAX_SHIFT_BITS)) {
       logError(printf("bigLowerBits(%s, " FMT_D "): "
                       "Number of bits too large.\n",
                       bigHexCStri(big1), bits););
@@ -1567,7 +1567,7 @@ bigIntType bigLowerBitsTemp (const bigIntType big1, const intType bits)
       raise_error(NUMERIC_ERROR);
       return NULL;
 #if MP_BITCNT_T_SIZE < INTTYPE_SIZE
-    } else if (unlikely((uintType) bits > MAX_MP_BITCNT)) {
+    } else if (unlikely((uintType) bits > MAX_SHIFT_BITS)) {
       logError(printf("bigLowerBitsTemp(%s, " FMT_D "): "
                       "Number of bits too large.\n",
                       bigHexCStri(big1), bits););
@@ -1683,14 +1683,14 @@ bigIntType bigLShift (const const_bigIntType big1, const intType lshift)
 #if MP_BITCNT_T_SIZE < INTTYPE_SIZE
         /* The unsigned value is negated to avoid a signed integer */
         /* overflow if the smallest signed integer is negated.     */
-        if (unlikely(-(uintType) lshift > MAX_MP_BITCNT)) {
+        if (unlikely(-(uintType) lshift > MAX_SHIFT_BITS)) {
           if (mpz_sgn(big1) < 0) {
             mpz_set_si(result, -1);
           } /* if */
         } else {
           mpz_fdiv_q_2exp(result, big1, (mp_bitcnt_t) -(uintType) lshift);
         } /* if */
-      } else if (unlikely((uintType) lshift > MAX_MP_BITCNT)) {
+      } else if (unlikely((uintType) lshift > MAX_SHIFT_BITS)) {
         logError(printf("bigLShift(%s, " FMT_D "): "
                         "Number of bits too large.\n",
                         bigHexCStri(big1), lshift););
@@ -1740,7 +1740,7 @@ void bigLShiftAssign (bigIntType *const big_variable, intType lshift)
 #if MP_BITCNT_T_SIZE < INTTYPE_SIZE
       /* The unsigned value is negated to avoid a signed integer */
       /* overflow if the smallest signed integer is negated.     */
-      if (unlikely(-(uintType) lshift > MAX_MP_BITCNT)) {
+      if (unlikely(-(uintType) lshift > MAX_SHIFT_BITS)) {
         mpz_set_si(big1, mpz_sgn(big1) < 0 ? -1 : 0);
       } else {
         mpz_fdiv_q_2exp(big1, big1, (mp_bitcnt_t) -(uintType) lshift);
@@ -1753,7 +1753,7 @@ void bigLShiftAssign (bigIntType *const big_variable, intType lshift)
     } else if (lshift == 0) {
       /* do nothing */
 #if MP_BITCNT_T_SIZE < INTTYPE_SIZE
-    } else if (unlikely((uintType) lshift > MAX_MP_BITCNT)) {
+    } else if (unlikely((uintType) lshift > MAX_SHIFT_BITS)) {
       logError(printf("bigLShiftAssign(%s, " FMT_D "): "
                       "Number of bits too large.\n",
                       bigHexCStri(big1), lshift););
@@ -1795,7 +1795,7 @@ bigIntType bigLShiftOne (const intType lshift)
       if (lshift < 0) {
         mpz_init_set_ui(result, 0);
 #if MP_BITCNT_T_SIZE < INTTYPE_SIZE
-      } else if (unlikely((uintType) lshift > MAX_MP_BITCNT)) {
+      } else if (unlikely((uintType) lshift > MAX_SHIFT_BITS)) {
         logError(printf("bigLShiftOne(" FMT_D "): "
                         "Number of bits too large.\n",
                         lshift););
@@ -2429,14 +2429,14 @@ bigIntType bigRShift (const const_bigIntType big1, const intType rshift)
         /* The result is already 0 from mpz_init(result).      */
       } else if (rshift >= 0) {
 #if MP_BITCNT_T_SIZE < INTTYPE_SIZE
-        if (unlikely((uintType) rshift > MAX_MP_BITCNT)) {
+        if (unlikely((uintType) rshift > MAX_SHIFT_BITS)) {
           if (mpz_sgn(big1) < 0) {
             mpz_set_si(result, -1);
           } /* if */
         } else {
           mpz_fdiv_q_2exp(result, big1, (mp_bitcnt_t) rshift);
         } /* if */
-      } else if (unlikely(-(uintType) rshift > MAX_MP_BITCNT)) {
+      } else if (unlikely(-(uintType) rshift > MAX_SHIFT_BITS)) {
         logError(printf("bigRShift(%s, " FMT_D "): "
                         "Number of bits too small.\n",
                         bigHexCStri(big1), rshift););
@@ -2484,7 +2484,7 @@ void bigRShiftAssign (bigIntType *const big_variable, intType rshift)
       /* Right or left shifting zero always results in zero. */
     } else if (rshift > 0) {
 #if MP_BITCNT_T_SIZE < INTTYPE_SIZE
-      if (unlikely((uintType) rshift > MAX_MP_BITCNT)) {
+      if (unlikely((uintType) rshift > MAX_SHIFT_BITS)) {
         mpz_set_si(big1, mpz_sgn(big1) < 0 ? -1 : 0);
       } else {
         mpz_fdiv_q_2exp(big1, big1, (mp_bitcnt_t) rshift);
@@ -2495,7 +2495,7 @@ void bigRShiftAssign (bigIntType *const big_variable, intType rshift)
     } else if (rshift == 0) {
       /* do nothing */
 #if MP_BITCNT_T_SIZE < INTTYPE_SIZE
-    } else if (unlikely(-(uintType) rshift > MAX_MP_BITCNT)) {
+    } else if (unlikely(-(uintType) rshift > MAX_SHIFT_BITS)) {
       logError(printf("bigRShiftAssign(%s, " FMT_D "): "
                       "Number of bits too small.\n",
                       bigHexCStri(big1), rshift););
