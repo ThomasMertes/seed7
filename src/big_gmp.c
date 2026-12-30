@@ -1639,7 +1639,9 @@ intType bigLowestSetBit (const const_bigIntType big1)
   /* bigLowestSetBit */
     logFunction(printf("bigLowestSetBit(%s)\n", bigHexCStri(big1)););
     pos = mpz_scan1(big1, 0);
-    if (unlikely(pos > (uintType) INTTYPE_MAX)) {
+    if (pos ==  MAX_MP_BITCNT) {
+      result = -1;
+    } else if (unlikely(pos > (uintType) INTTYPE_MAX)) {
       logError(printf("bigLowestSetBit(%s): "
                       "Result does not fit into an integer.\n",
                       bigHexCStri(big1)););
