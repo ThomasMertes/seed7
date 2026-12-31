@@ -592,7 +592,16 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
       std_local_tm.tm_sec   = (int) second;
       std_local_tm.tm_isdst = 0;
       std_utc_time = mktime(&std_local_tm);
-      if (std_utc_time != (time_t) -1) {
+      if (unlikely(std_utc_time == (time_t) -1)) {
+        logError(printf("timSetLocalTZ("
+                        F_D(04) "-" F_D(02) "-" F_D(02) " "
+                        F_D(02) ":" F_D(02) ":" F_D(02)
+                        "): mktime() with tm_isdst == 0 failed:\n"
+                        "errno=%d\nerror: %s\n",
+                        year, month, day, hour, minute, second,
+                        errno, strerror(errno)););
+        raise_error(RANGE_ERROR);
+      } else {
         logMessage(printf("timSetLocalTZ: std mktime() result " FMT_T
                           ", %02d:%02d:%02d%s\n",
                           std_utc_time, std_local_tm.tm_hour,
@@ -614,7 +623,16 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
           dst_local_tm.tm_sec   = (int) second;
           dst_local_tm.tm_isdst = 1;
           dst_utc_time = mktime(&dst_local_tm);
-          if (dst_utc_time != (time_t) -1) {
+          if (unlikely(dst_utc_time == (time_t) -1)) {
+            logError(printf("timSetLocalTZ("
+                            F_D(04) "-" F_D(02) "-" F_D(02) " "
+                            F_D(02) ":" F_D(02) ":" F_D(02)
+                            "): mktime() with tm_isdst == 1 failed:\n"
+                            "errno=%d\nerror: %s\n",
+                            year, month, day, hour, minute, second,
+                            errno, strerror(errno)););
+            raise_error(RANGE_ERROR);
+          } else {
             logMessage(printf("timSetLocalTZ: dst mktime() result " FMT_T
                               ", %02d:%02d:%02d%s\n",
                               dst_utc_time, dst_local_tm.tm_hour,
@@ -634,7 +652,6 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
                               "The corresponding local time does not exist.\n",
                               year, month, day, hour, minute, second););
               raise_error(RANGE_ERROR);
-              return;
             } /* if */
           } /* if */
         } /* if */
