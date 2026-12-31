@@ -1017,10 +1017,18 @@ const func time: toUTC (in time: aTime) is func
 
 (**
  *  Convert the time ''aTime'' to a time in the local time zone.
- *  In the result, year, month, day, hour, minute, second and micro_second
- *  from ''aTime'' are adjusted to the local time zone.
+ *  In the result, date and time components from ''aTime'' are adjusted
+ *  to the local time zone (keeping micro_second unchanged).
+ *  The function safely converts ''aTime'' from any source time zone
+ *  to the local time zone.
  *  In the Central European Time (CET) time zone, the following holds:
- *   str(toLocalTZ(time("2000-1-1")))  returns "2000-01-01 01:00:00 UTC+1"
+ *   str(toLocalTZ(time("2000-1-1")))         returns "2000-01-01 01:00:00 UTC+1"
+ *   str(toLocalTZ(time("2026-3-29 0:59")))   returns "2026-03-29 01:59:00 UTC+1"
+ *   str(toLocalTZ(time("2026-3-29 1")))      returns "2026-03-29 03:00:00 UTC+2 (DST)"
+ *   str(toLocalTZ(time("2026-10-25 0:59")))  returns "2026-10-25 02:59:00 UTC+2 (DST)"
+ *   str(toLocalTZ(time("2026-10-25 1")))     returns "2026-10-25 02:00:00 UTC+1"
+ *  Note that time() returns a time in UTC, so the examples convert from
+ *  UTC to local time.
  *  @return the time in the local time zone.
  *)
 const func time: toLocalTZ (in time: aTime) is func
@@ -1035,13 +1043,25 @@ const func time: toLocalTZ (in time: aTime) is func
 (**
  *  Sets timeZone and daylightSavingTime for a given unzoned (wall-clock) time.
  *  In the result, year, month, day, hour, minute, second and micro_second
- *  from ''aTime'' are kept unchanged. At the end of a daylight saving time
- *  period, the wall-clock time is set back, so two different local times
- *  correspond to the same wall-clock time. The function setLocalTZ() chooses
- *  one of these two local times.
+ *  from ''aTime'' are kept unchanged. At the beginning of a daylight saving
+ *  time period, the wall-clock time is set forward, creating a gap of
+ *  non-existent local times that raise RANGE_ERROR. At the end of a daylight
+ *  saving time period, the wall-clock time is set back, so two different local
+ *  times correspond to the same wall-clock time. The function setLocalTZ()
+ *  chooses the standard (non-DST) local time.
  *  In the Central European Time (CET) time zone, the following holds:
- *   str(setLocalTZ(time("2000-1-1")))  returns "2000-01-01 00:00:00 UTC+1"
+ *   str(setLocalTZ(time("2000-1-1")))          returns "2000-01-01 00:00:00 UTC+1"
+ *   str(setLocalTZ(time("2026-3-29 1:59")))    returns "2026-03-29 01:59:00 UTC+1"
+ *   str(setLocalTZ(time("2026-3-29 2")))       raises RANGE_ERROR
+ *   str(setLocalTZ(time("2026-3-29 2:59:59"))) raises RANGE_ERROR
+ *   str(setLocalTZ(time("2026-3-29 3")))       returns "2026-03-29 03:00:00 UTC+2 (DST)"
+ *   str(setLocalTZ(time("2026-10-25 1:59")))   returns "2026-10-25 01:59:00 UTC+2 (DST)"
+ *   str(setLocalTZ(time("2026-10-25 2")))      returns "2026-10-25 02:00:00 UTC+1"
+ *  Note that time() returns a time in UTC, which the examples use as
+ *  wall-clock time.
  *  @return the time with the local time zone set.
+ *  @exception RANGE_ERROR If ''aTime'' represents a non-existent local time
+ *                         (during the spring DST transition) or is out of range.
  *)
 const func time: setLocalTZ (in time: aTime) is func
   result
