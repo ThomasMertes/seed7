@@ -225,7 +225,7 @@ void timFromOsTimestamp (time_t timestamp,
 
 
 
-#if TIME_T_SIZE == INTTYPE_SIZE && TIME_T_SIGNED
+#if TIME_T_SIZE == INTTYPE_SIZE && TIME_T_SIGNED && LOCALTIME_WORKS_SIGNED
 /**
  *  Convert a timestamp into a time from the local time zone.
  *  The timestamp is expressed in seconds since the Unix Epoch.
@@ -341,7 +341,8 @@ void timFromTimestamp (intType timestamp,
 
   { /* timFromTimestamp */
     logFunction(printf("timFromTimestamp(" FMT_D ")\n", timestamp););
-    if (timestamp < TIME_T_MIN || timestamp > TIME_T_MAX) {
+    if (timestamp < TIME_T_MIN || timestamp > TIME_T_MAX ||
+        (!LOCALTIME_WORKS_SIGNED && timestamp < 0)) {
       timFromIntTimestamp(timestamp, year, month, day,
                           hour, minute, second, micro_sec,
                           timeZone, isDst);
