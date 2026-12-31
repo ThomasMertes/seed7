@@ -591,8 +591,9 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
       std_local_tm.tm_min   = (int) minute;
       std_local_tm.tm_sec   = (int) second;
       std_local_tm.tm_isdst = 0;
+      errno = 0;
       std_utc_time = mktime(&std_local_tm);
-      if (unlikely(std_utc_time == (time_t) -1)) {
+      if (unlikely(std_utc_time == (time_t) -1 && errno != 0)) {
         logError(printf("timSetLocalTZ("
                         F_D(04) "-" F_D(02) "-" F_D(02) " "
                         F_D(02) ":" F_D(02) ":" F_D(02)
@@ -622,8 +623,9 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
           dst_local_tm.tm_min   = (int) minute;
           dst_local_tm.tm_sec   = (int) second;
           dst_local_tm.tm_isdst = 1;
+          errno = 0;
           dst_utc_time = mktime(&dst_local_tm);
-          if (unlikely(dst_utc_time == (time_t) -1)) {
+          if (unlikely(dst_utc_time == (time_t) -1 && errno != 0)) {
             logError(printf("timSetLocalTZ("
                             F_D(04) "-" F_D(02) "-" F_D(02) " "
                             F_D(02) ":" F_D(02) ":" F_D(02)
