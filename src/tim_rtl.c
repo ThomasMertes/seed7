@@ -59,16 +59,8 @@
 #endif
 #define STRUCT_TM_MAX_YEAR 2037
 #elif TIME_T_SIZE == 64
-#if   defined INT64TYPE_SUFFIX_LL
-#define STRUCT_TM_MIN_YEAR (-292277022655LL)
-#define STRUCT_TM_MAX_YEAR   292277026595LL
-#elif defined INT64TYPE_SUFFIX_L
-#define STRUCT_TM_MIN_YEAR (-292277022655L)
-#define STRUCT_TM_MAX_YEAR   292277026595L
-#else
-#define STRUCT_TM_MIN_YEAR (-292277022655)
-#define STRUCT_TM_MAX_YEAR   292277026595
-#endif
+#define STRUCT_TM_MIN_YEAR INT_SUFFIX(-2147481748)
+#define STRUCT_TM_MAX_YEAR  INT_SUFFIX(2147485547)
 #endif
 
 #define SECONDS_PER_DAY 86400
@@ -77,8 +69,8 @@
 #define DAYS_FROM_0_TO_1900 693595
 /* Days between 0-01-01 and 1970-01-01 */
 #define DAYS_FROM_0_TO_1970 719162
-#define MINIMUM_TIMESTAMP_YEAR -292277022657
-#define MAXIMUM_TIMESTAMP_YEAR  292277026596
+#define MINIMUM_TIMESTAMP_YEAR INT_SUFFIX(-292277022657)
+#define MAXIMUM_TIMESTAMP_YEAR  INT_SUFFIX(292277026596)
 
 #define isLeapYear(year) (((year) % 4 == 0 && (year) % 100 != 0) || (year) % 400 == 0)
 
@@ -576,10 +568,18 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
                                         F_D(02) ":" F_D(02) ":" F_D(02) ")\n",
                        year, month, day, hour, minute, second););
     timestamp = timToTimestamp(year, month, day, hour, minute, second, 0);
+    logMessage(printf("timSetLocalTZ: timestamp: " FMT_T "\n", timestamp););
     if (unlikely(timestamp == TIMESTAMPTYPE_MIN)) {
       logError(printf("timSetLocalTZ: Time " F_D(04) "-" F_D(02) "-" F_D(02) " "
                                              F_D(02) ":" F_D(02) ":" F_D(02)
                       " not in allowed range.\n",
+                      year, month, day, hour, minute, second););
+      raise_error(RANGE_ERROR);
+    } else if (unlikely(year < STRUCT_TM_MIN_YEAR ||
+                        year > STRUCT_TM_MAX_YEAR)) {
+      logError(printf("timSetLocalTZ: Time " F_D(04) "-" F_D(02) "-" F_D(02) " "
+                                             F_D(02) ":" F_D(02) ":" F_D(02)
+                      ": Year not in allowed range.\n",
                       year, month, day, hour, minute, second););
       raise_error(RANGE_ERROR);
     } else {
@@ -591,42 +591,52 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
       std_local_tm.tm_min   = (int) minute;
       std_local_tm.tm_sec   = (int) second;
       std_local_tm.tm_isdst = 0;
-      memcpy(&dst_local_tm, &std_local_tm, sizeof(struct tm));
-      dst_local_tm.tm_isdst = 1;
       std_utc_time = mktime(&std_local_tm);
-      dst_utc_time = mktime(&dst_local_tm);
-      if (std_utc_time != (time_t) -1 && dst_utc_time != (time_t) -1) {
+      if (std_utc_time != (time_t) -1) {
         logMessage(printf("timSetLocalTZ: std mktime() result " FMT_T
                           ", %02d:%02d:%02d%s\n",
                           std_utc_time, std_local_tm.tm_hour,
                           std_local_tm.tm_min, std_local_tm.tm_sec,
                           std_local_tm.tm_isdst > 0 ? " (DST)" : ""););
-        logMessage(printf("timSetLocalTZ: dst mktime() result " FMT_T
-                          ", %02d:%02d:%02d%s\n",
-                          dst_utc_time, dst_local_tm.tm_hour,
-                          dst_local_tm.tm_min, dst_local_tm.tm_sec,
-                          dst_local_tm.tm_isdst > 0 ? " (DST)" : ""););
         if (std_local_tm.tm_mday == day &&
             std_local_tm.tm_hour == hour &&
             std_local_tm.tm_min  == minute) {
           /* Normal time, no-DST zone, or autumn overlap (prefers standard time) */
           *isDst = std_local_tm.tm_isdst > 0;
           *timeZone = (intType) ((timestamp - (timeStampType) std_utc_time) / 60);
-        } else if (dst_local_tm.tm_mday == day &&
-                   dst_local_tm.tm_hour == hour &&
-                   dst_local_tm.tm_min  == minute) {
-          /* Unambiguous DST (summer time) */
-          *isDst = dst_local_tm.tm_isdst > 0;
-          *timeZone = (intType) ((timestamp - (timeStampType) dst_utc_time) / 60);
         } else {
-          /* Non-existent wall-clock time during spring-forward DST jump */
-          logError(printf("timSetLocalTZ("
-                           F_D(04) "-" F_D(02) "-" F_D(02) " "
-                           F_D(02) ":" F_D(02) ":" F_D(02) "): "
-                           "The corresponding local time does not exist.\n",
-                           year, month, day, hour, minute, second););
-          raise_error(RANGE_ERROR);
-          return;
+          memset(&dst_local_tm, 0, sizeof(struct tm));
+          dst_local_tm.tm_year  = (int) (year - 1900);
+          dst_local_tm.tm_mon   = (int) (month - 1);
+          dst_local_tm.tm_mday  = (int) day;
+          dst_local_tm.tm_hour  = (int) hour;
+          dst_local_tm.tm_min   = (int) minute;
+          dst_local_tm.tm_sec   = (int) second;
+          dst_local_tm.tm_isdst = 1;
+          dst_utc_time = mktime(&dst_local_tm);
+          if (dst_utc_time != (time_t) -1) {
+            logMessage(printf("timSetLocalTZ: dst mktime() result " FMT_T
+                              ", %02d:%02d:%02d%s\n",
+                              dst_utc_time, dst_local_tm.tm_hour,
+                              dst_local_tm.tm_min, dst_local_tm.tm_sec,
+                              dst_local_tm.tm_isdst > 0 ? " (DST)" : ""););
+	    if (dst_local_tm.tm_mday == day &&
+                dst_local_tm.tm_hour == hour &&
+                dst_local_tm.tm_min  == minute) {
+              /* Unambiguous DST (summer time) */
+              *isDst = dst_local_tm.tm_isdst > 0;
+              *timeZone = (intType) ((timestamp - (timeStampType) dst_utc_time) / 60);
+            } else {
+              /* Non-existent wall-clock time during spring-forward DST jump */
+              logError(printf("timSetLocalTZ("
+                              F_D(04) "-" F_D(02) "-" F_D(02) " "
+                              F_D(02) ":" F_D(02) ":" F_D(02) "): "
+                              "The corresponding local time does not exist.\n",
+                              year, month, day, hour, minute, second););
+              raise_error(RANGE_ERROR);
+              return;
+            } /* if */
+          } /* if */
         } /* if */
       } /* if */
     } /* if */
