@@ -566,10 +566,10 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
 
   {
     timeStampType timestamp;
-    struct tm local_tm;
     struct tm std_local_tm;
-    time_t utc_time;
+    struct tm dst_local_tm;
     time_t std_utc_time;
+    time_t dst_utc_time;
 
   /* timSetLocalTZ */
     logFunction(printf("timSetLocalTZ(" F_D(04) "-" F_D(02) "-" F_D(02) " "
@@ -583,38 +583,51 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
                       year, month, day, hour, minute, second););
       raise_error(RANGE_ERROR);
     } else {
-      memset(&local_tm, 0, sizeof(struct tm));
-      local_tm.tm_year  = (int) (year - 1900);
-      local_tm.tm_mon   = (int) (month - 1);
-      local_tm.tm_mday  = (int) day;
-      local_tm.tm_hour  = (int) hour;
-      local_tm.tm_min   = (int) minute;
-      local_tm.tm_sec   = (int) second;
-      local_tm.tm_isdst = -1;
-      utc_time = mktime(&local_tm);
-      if (utc_time != (time_t) -1) {
-        if (local_tm.tm_isdst > 0) {
-          /* Check if standard time (tm_isdst = 0) produces the exact same wall-clock time */
-          memset(&std_local_tm, 0, sizeof(struct tm));
-          std_local_tm.tm_year  = (int) (year - 1900);
-          std_local_tm.tm_mon   = (int) (month - 1);
-          std_local_tm.tm_mday  = (int) day;
-          std_local_tm.tm_hour  = (int) hour;
-          std_local_tm.tm_min   = (int) minute;
-          std_local_tm.tm_sec   = (int) second;
-          std_local_tm.tm_isdst = 0;
-          std_utc_time = mktime(&std_local_tm);
-          if (std_utc_time != (time_t) -1 &&
-              std_local_tm.tm_isdst == 0 &&
-              std_local_tm.tm_mday == day &&
-              std_local_tm.tm_hour == hour &&
-              std_local_tm.tm_min == minute) {
-            local_tm = std_local_tm;
-            utc_time = std_utc_time;
-          } /* if */
+      memset(&std_local_tm, 0, sizeof(struct tm));
+      std_local_tm.tm_year  = (int) (year - 1900);
+      std_local_tm.tm_mon   = (int) (month - 1);
+      std_local_tm.tm_mday  = (int) day;
+      std_local_tm.tm_hour  = (int) hour;
+      std_local_tm.tm_min   = (int) minute;
+      std_local_tm.tm_sec   = (int) second;
+      std_local_tm.tm_isdst = 0;
+      memcpy(&dst_local_tm, &std_local_tm, sizeof(struct tm));
+      dst_local_tm.tm_isdst = 1;
+      std_utc_time = mktime(&std_local_tm);
+      dst_utc_time = mktime(&dst_local_tm);
+      if (std_utc_time != (time_t) -1 && dst_utc_time != (time_t) -1) {
+        logMessage(printf("timSetLocalTZ: std mktime() result " FMT_T
+                          ", %02d:%02d:%02d%s\n",
+                          std_utc_time, std_local_tm.tm_hour,
+                          std_local_tm.tm_min, std_local_tm.tm_sec,
+                          std_local_tm.tm_isdst > 0 ? " (DST)" : ""););
+        logMessage(printf("timSetLocalTZ: dst mktime() result " FMT_T
+                          ", %02d:%02d:%02d%s\n",
+                          dst_utc_time, dst_local_tm.tm_hour,
+                          dst_local_tm.tm_min, dst_local_tm.tm_sec,
+                          dst_local_tm.tm_isdst > 0 ? " (DST)" : ""););
+        if (std_local_tm.tm_mday == day &&
+            std_local_tm.tm_hour == hour &&
+            std_local_tm.tm_min  == minute) {
+          /* Normal time, no-DST zone, or autumn overlap (prefers standard time) */
+          *isDst = std_local_tm.tm_isdst > 0;
+          *timeZone = (intType) ((timestamp - (timeStampType) std_utc_time) / 60);
+        } else if (dst_local_tm.tm_mday == day &&
+                   dst_local_tm.tm_hour == hour &&
+                   dst_local_tm.tm_min  == minute) {
+          /* Unambiguous DST (summer time) */
+          *isDst = dst_local_tm.tm_isdst > 0;
+          *timeZone = (intType) ((timestamp - (timeStampType) dst_utc_time) / 60);
+        } else {
+          /* Non-existent wall-clock time during spring-forward DST jump */
+          logError(printf("timSetLocalTZ("
+                           F_D(04) "-" F_D(02) "-" F_D(02) " "
+                           F_D(02) ":" F_D(02) ":" F_D(02) "): "
+                           "The corresponding local time does not exist.\n",
+                           year, month, day, hour, minute, second););
+          raise_error(RANGE_ERROR);
+          return;
         } /* if */
-        *isDst = local_tm.tm_isdst > 0;
-        *timeZone = (intType) ((timestamp - (timeStampType) utc_time) / 60);
       } /* if */
     } /* if */
     logFunction(printf("timSetLocalTZ(" F_D(04) "-" F_D(02) "-" F_D(02) " "
