@@ -638,7 +638,7 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
                               dst_utc_time, dst_local_tm.tm_hour,
                               dst_local_tm.tm_min, dst_local_tm.tm_sec,
                               dst_local_tm.tm_isdst > 0 ? " (DST)" : ""););
-	    if (dst_local_tm.tm_mday == day &&
+            if (dst_local_tm.tm_mday == day &&
                 dst_local_tm.tm_hour == hour &&
                 dst_local_tm.tm_min  == minute) {
               /* Unambiguous DST (summer time) */

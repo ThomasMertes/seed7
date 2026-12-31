@@ -1233,8 +1233,8 @@ static void createSymlink (const wchar_t *osSymlinkPath,
             } /* if */
             FREE_OS_STRI(destination);
           } /* if */
-	} else {
-	  *err_info = FILE_ERROR;
+        } else {
+          *err_info = FILE_ERROR;
         } /* if */
       } else {
         /* This is a root relative symbolic link. It is relative */

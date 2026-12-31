@@ -400,7 +400,7 @@ static void freeStmtParts (striType *stmtPartArray, memSizeType usedArraySize,
     if (partArraySize != 0) {
       FREE_TABLE(stmtPartArray, striType,
                  (((partArraySize - 1) >> STMT_TABLE_SIZE_INCREMENT_LD2) + 1) *
-		 STMT_TABLE_SIZE_INCREMENT);
+                 STMT_TABLE_SIZE_INCREMENT);
     } /* if */
   } /* freeStmtParts */
 

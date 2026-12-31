@@ -123,7 +123,7 @@ extern "C" {
 #define JoinRound       1
 #define JoinBevel       2
 
-#define InputOutput	1
+#define InputOutput     1
 
 #define CWBackPixmap           1L
 #define CWBackPixel            2L
@@ -141,8 +141,8 @@ extern "C" {
 #define CWColormap          8192L
 #define CWCursor           16384L
 
-#define CWSibling	      32L
-#define CWStackMode	      64L
+#define CWSibling             32L
+#define CWStackMode           64L
 
 #define USPosition     1L
 #define USSize         2L
