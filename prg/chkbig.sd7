@@ -27,6 +27,7 @@ $ include "seed7_05.s7i";
   include "bigint.s7i";
   include "bstring.s7i";
   include "bytedata.s7i";
+  include "bin64.s7i";
 
 
 # const func bigInteger: bigintExpr (in bigInteger: number) is
@@ -8495,6 +8496,57 @@ const proc: chkConv is func
     else
       writeln(" ***** Conversion of integer to bigInteger does not work correctly.");
       writeln;
+    end if;
+  end func;
+
+
+const proc: chkConvToFloat is func
+  local
+    var boolean: okay is TRUE;
+  begin
+    if  bin64(float(                 0_))  <> bin64(16#0000000000000000 ) or
+        bin64(float(                 1_))  <> bin64(16#3ff0000000000000 ) or
+        bin64(float( 16#1fffffffffffff_))  <> bin64(16#433fffffffffffff ) or   #   9007199254740991_ ->  9007199254740991.0
+        bin64(float( 16#20000000000000_))  <> bin64(16#4340000000000000 ) or   #   9007199254740992_ ->  9007199254740992.0
+        bin64(float( 16#20000000000001_))  <> bin64(16#4340000000000000 ) or   #   9007199254740993_ ->  9007199254740992.0
+        bin64(float( 16#20000000000003_))  <> bin64(16#4340000000000002 ) or   #   9007199254740995_ ->  9007199254740996.0
+        bin64(float( 16#3fffffffffffff_))  <> bin64(16#4350000000000000 ) or   #  18014398509481983_ -> 18014398509481984.0
+        bin64(float( 16#40000000000001_))  <> bin64(16#4350000000000000 ) or   #  18014398509481985_ -> 18014398509481984.0
+        bin64(float( 16#40000000000002_))  <> bin64(16#4350000000000000 ) or   #  18014398509481986_ -> 18014398509481984.0
+        bin64(float( 16#40000000000003_))  <> bin64(16#4350000000000001 ) or   #  18014398509481987_ -> 18014398509481988.0
+        bin64(float( 16#40000000000006_))  <> bin64(16#4350000000000002 ) or   #  18014398509481990_ -> 18014398509481992.0
+        bin64(float(                -1_))  <> bin64(16#bff0000000000000_) or 
+        bin64(float(-16#1fffffffffffff_))  <> bin64(16#c33fffffffffffff_) or   #  -9007199254740991_ ->  -9007199254740991.0
+        bin64(float(-16#20000000000000_))  <> bin64(16#c340000000000000_) or   #  -9007199254740992_ ->  -9007199254740992.0
+        bin64(float(-16#20000000000001_))  <> bin64(16#c340000000000000_) or   #  -9007199254740993_ ->  -9007199254740992.0
+        bin64(float(-16#20000000000003_))  <> bin64(16#c340000000000002_) or   #  -9007199254740995_ ->  -9007199254740996.0
+        bin64(float(-16#3fffffffffffff_))  <> bin64(16#c350000000000000_) or   # -18014398509481983_ -> -18014398509481984.0
+        bin64(float(-16#40000000000001_))  <> bin64(16#c350000000000000_) or   # -18014398509481985_ -> -18014398509481984.0
+        bin64(float(-16#40000000000002_))  <> bin64(16#c350000000000000_) or   # -18014398509481986_ -> -18014398509481984.0
+        bin64(float(-16#40000000000003_))  <> bin64(16#c350000000000001_) or   # -18014398509481987_ -> -18014398509481988.0
+        bin64(float(-16#40000000000006_))  <> bin64(16#c350000000000002_) then # -18014398509481990_ -> -18014398509481992.0
+      writeln(" ***** Conversion of bigInteger to float does not work correctly. (1)");
+      okay := FALSE;
+    end if;
+
+    if  bin64(float(  2_ ** 100 - 1_              ))  <> bin64(16#4630000000000000 ) or   # ->  1.2676506002282294e+30
+        bin64(float(  2_ ** 1024 - 2_ ** 971      ))  <> bin64(16#7fefffffffffffff ) or   # ->  1.7976931348623157e+308
+        bin64(float(  2_ ** 1024 - 2_ ** 970 - 1 _))  <> bin64(16#7fefffffffffffff ) or   # ->  1.7976931348623157e+308
+        bin64(float(  2_ ** 1024 - 2_ ** 970      ))  <> bin64(16#7ff0000000000000 ) or   # ->  Infinity
+        bin64(float(  2_ ** 1024                  ))  <> bin64(16#7ff0000000000000 ) or   # ->  Infinity
+        bin64(float(  2_ ** 10000                 ))  <> bin64(16#7ff0000000000000 ) or   # ->  Infinity
+        bin64(float(-(2_ ** 100 - 1_)             ))  <> bin64(16#c630000000000000_) or   # -> -1.2676506002282294e+30
+        bin64(float(-(2_ ** 1024 - 2_ ** 971)     ))  <> bin64(16#ffefffffffffffff_) or   # -> -1.7976931348623157e+308
+        bin64(float(-(2_ ** 1024 - 2_ ** 970 - 1_)))  <> bin64(16#ffefffffffffffff_) or   # -> -1.7976931348623157e+308
+        bin64(float(-(2_ ** 1024 - 2_ ** 970)     ))  <> bin64(16#fff0000000000000_) or   # -> -Infinity
+        bin64(float(-(2_ ** 1024)                 ))  <> bin64(16#fff0000000000000_) or   # -> -Infinity
+        bin64(float(-(2_ ** 10000)                ))  <> bin64(16#fff0000000000000_) then # -> -Infinity
+      writeln(" ***** Conversion of bigInteger to float does not work correctly. (2)");
+      okay := FALSE;
+    end if;
+
+    if okay then
+      writeln("Conversion of bigInteger to float works correctly.");
     end if;
   end func;
 
@@ -28981,6 +29033,7 @@ const proc: main is func
     chkOrd;
     chkBigOrdWithBigMod;
     chkConv;
+    chkConvToFloat;
     chkBytesBe;
     chkBytesLe;
     chkBytesBe2BigInt;

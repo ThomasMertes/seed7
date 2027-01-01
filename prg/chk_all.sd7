@@ -285,6 +285,7 @@ const string: chkbig_output is "\n\
   \Conversion of bigInteger to integer works correctly.\n\
   \ord(aBigInteger mod 2_**y) works correctly.\n\
   \Conversion of integer to bigInteger works correctly.\n\
+  \Conversion of bigInteger to float works correctly.\n\
   \Conversion of bigInteger to big endian byte string works correctly.\n\
   \Conversion of bigInteger to little endian byte string works correctly.\n\
   \Conversion of big endian byte string to bigInteger works correctly.\n\
