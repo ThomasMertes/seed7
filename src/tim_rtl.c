@@ -963,6 +963,7 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
   {
     const_ustriType stri;
     const_ustriType numStri;
+    const_ustriType digitStri;
     boolType datePart = TRUE;
     boolType aUnitIsPresent = FALSE;
     boolType negativeSeconds = FALSE;
@@ -991,8 +992,11 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
         if (*stri == '-') {
           stri++;
         } /* if */
+        digitStri = stri;
         stri += strspn((const char *) stri, "0123456789");
-        if (*stri != '\0') {
+        if (unlikely(stri - digitStri > DECIMAL_DIGITS_IN_INTTYPE)) {
+          okay = FALSE;
+        } else if (*stri != '\0') {
           /* printf("switch %c\n", *stri); */
           switch (*stri) {
             case 'Y':
