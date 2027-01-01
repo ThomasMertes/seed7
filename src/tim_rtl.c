@@ -547,6 +547,58 @@ time_t timToOsTimestamp (intType year, intType month, intType day,
 
 
 
+#if defined MKTIME_NORMALIZES_SPRING_GAP && MKTIME_NORMALIZES_SPRING_GAP == 0
+static boolType inForwardDstJump (time_t dst_utc_time, intType day,
+    intType hour, intType minute)
+
+  {
+#if defined USE_LOCALTIME_R || defined USE_LOCALTIME_S
+    struct tm tm_result;
+#endif
+    struct tm *check_tm;
+    boolType isInForwardDstJump;
+
+  /* inForwardDstJump */
+    logFunction(printf("inForwardDstJump(" FMT_T ", "
+                       FMT_D ", " FMT_D ", " FMT_D ")\n",
+                       dst_utc_time, day, hour, minute););
+    /* MSVC/UCRT mktime() with tm_isdst == 1 does not normalize */
+    /* non-existent wall-clock times during a spring-forward    */
+    /* DST jump. Verify by round-tripping through localtime.    */
+#if defined USE_LOCALTIME_R
+    check_tm = localtime_r(&dst_utc_time, &tm_result);
+#elif defined USE_LOCALTIME_S
+    if (localtime_s(&tm_result, &dst_utc_time) != 0) {
+      check_tm = NULL;
+    } else {
+      check_tm = &tm_result;
+    } /* if */
+#else
+    check_tm = localtime(&dst_utc_time);
+#endif
+    if (unlikely(check_tm == NULL ||
+                 check_tm->tm_mday != day ||
+                 check_tm->tm_hour != hour ||
+                 check_tm->tm_min  != minute)) {
+      /* Non-existent wall-clock time during spring-forward DST jump */
+      isInForwardDstJump = TRUE;
+    } else {
+      /* Unambiguous DST (summer time) */
+      isInForwardDstJump = FALSE;
+    } /* if */
+    logFunction(printf("inForwardDstJump --> %d\n",
+                       isInForwardDstJump););
+    return isInForwardDstJump;
+  } /* inForwardDstJump */
+
+#else
+
+#define inForwardDstJump(dst_utc_time, day, hour, minute) FALSE
+
+#endif
+
+
+
 /**
  *  Sets timeZone and daylightSavingTime for a given time.
  *  @return the time in the local time zone.
@@ -568,7 +620,7 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
                                         F_D(02) ":" F_D(02) ":" F_D(02) ")\n",
                        year, month, day, hour, minute, second););
     timestamp = timToTimestamp(year, month, day, hour, minute, second, 0);
-    logMessage(printf("timSetLocalTZ: timestamp: " FMT_T "\n", timestamp););
+    logMessage(printf("timSetLocalTZ: timestamp: " FMT_D64 "\n", timestamp););
     if (unlikely(timestamp == TIMESTAMPTYPE_MIN)) {
       logError(printf("timSetLocalTZ: Time " F_D(04) "-" F_D(02) "-" F_D(02) " "
                                              F_D(02) ":" F_D(02) ":" F_D(02)
@@ -642,7 +694,8 @@ void timSetLocalTZ (intType year, intType month, intType day, intType hour,
                               dst_local_tm.tm_isdst > 0 ? " (DST)" : ""););
             if (dst_local_tm.tm_mday == day &&
                 dst_local_tm.tm_hour == hour &&
-                dst_local_tm.tm_min  == minute) {
+                dst_local_tm.tm_min  == minute &&
+                !inForwardDstJump(dst_utc_time, day, hour, minute)) {
               /* Unambiguous DST (summer time) */
               *isDst = dst_local_tm.tm_isdst > 0;
               *timeZone = (intType) ((timestamp - (timeStampType) dst_utc_time) / 60);
