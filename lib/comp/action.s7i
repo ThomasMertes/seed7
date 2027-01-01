@@ -314,6 +314,9 @@ const proc: process_action (in reference: function, in ref_list: params,
       when {"BIG_RAND"}:
         programUses.bigintLibrary := TRUE;
         process(BIG_RAND, function, params, c_expr);
+      when {"BIG_RATIONAL_TO_DOUBLE"}:
+        programUses.bigintLibrary := TRUE;
+        process(BIG_RATIONAL_TO_DOUBLE, function, params, c_expr);
       when {"BIG_REM"}:
         programUses.bigintLibrary := TRUE;
         process(BIG_REM, function, params, c_expr);
