@@ -1,7 +1,8 @@
 /********************************************************************/
 /*                                                                  */
 /*  tim_rtl.c     Time access using the C capabilities.             */
-/*  Copyright (C) 1989 - 2015, 2018, 2020  Thomas Mertes            */
+/*  Copyright (C) 1989 - 2015, 2018, 2020, 2023  Thomas Mertes      */
+/*  Copyright (C) 2025, 2026  Thomas Mertes                         */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -1090,6 +1091,7 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
               break;
             case 'T':
               if (datePart && unit < 4 && numStri == stri) {
+                aUnitIsPresent = FALSE;
                 datePart = FALSE;
                 stri++;
                 unit = 4;
