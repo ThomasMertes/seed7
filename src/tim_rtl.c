@@ -1012,6 +1012,12 @@ boolType assignTime (const_cstriType isoDate, intType *year, intType *month,
 
 
 
+/**
+ *  Assign a year to microsecond duration from the given 'isoDuration'.
+ *  The accepted format is inspired by the ISO 8601 Duration Format:
+ *  P [[-]nY] [[-]nM] [[-]nD] [ T [[-]nH] [[-]nM] [[-]n[.f]S] ]
+ *  @param isoDuration String with an ISO-inspired duration format.
+ */
 boolType assignIsoDuration (const const_ustriType isoDuration,
     intType *year, intType *month, intType *day, intType *hour,
     intType *minute, intType *second, intType *microSecond)
