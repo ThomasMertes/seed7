@@ -8531,7 +8531,7 @@ const proc: chkConvToFloat is func
 
     if  bin64(float(  2_ ** 100 - 1_              ))  <> bin64(16#4630000000000000 ) or   # ->  1.2676506002282294e+30
         bin64(float(  2_ ** 1024 - 2_ ** 971      ))  <> bin64(16#7fefffffffffffff ) or   # ->  1.7976931348623157e+308
-        bin64(float(  2_ ** 1024 - 2_ ** 970 - 1 _))  <> bin64(16#7fefffffffffffff ) or   # ->  1.7976931348623157e+308
+        bin64(float(  2_ ** 1024 - 2_ ** 970 - 1_ ))  <> bin64(16#7fefffffffffffff ) or   # ->  1.7976931348623157e+308
         bin64(float(  2_ ** 1024 - 2_ ** 970      ))  <> bin64(16#7ff0000000000000 ) or   # ->  Infinity
         bin64(float(  2_ ** 1024                  ))  <> bin64(16#7ff0000000000000 ) or   # ->  Infinity
         bin64(float(  2_ ** 10000                 ))  <> bin64(16#7ff0000000000000 ) or   # ->  Infinity
