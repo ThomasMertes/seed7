@@ -1017,6 +1017,7 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
     const_ustriType stri;
     const_ustriType numStri;
     const_ustriType digitStri;
+    unsigned int unit = 0;
     boolType datePart = TRUE;
     boolType aUnitIsPresent = FALSE;
     boolType negativeSeconds = FALSE;
@@ -1053,62 +1054,71 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
           /* printf("switch %c\n", *stri); */
           switch (*stri) {
             case 'Y':
-              if (datePart) {
+              if (datePart && unit < 1) {
                 okay &= sscanf((const char *) numStri, FMT_D "Y", &yearDuration) == 1;
                 aUnitIsPresent = okay;
                 stri++;
+                unit = 1;
               } else {
                 okay = FALSE;
               } /* if */
               break;
             case 'M':
-              if (datePart) {
+              if (datePart && unit < 2) {
                 okay &= sscanf((const char *) numStri, FMT_D "M", &monthDuration) == 1;
-              } else {
+                aUnitIsPresent = okay;
+                stri++;
+                unit = 2;
+              } else if (!datePart && unit < 6) {
                 okay &= sscanf((const char *) numStri, FMT_D "M", &minuteDuration) == 1;
+                aUnitIsPresent = okay;
+                stri++;
+                unit = 6;
+              } else {
+                okay = FALSE;
               } /* if */
-              aUnitIsPresent = okay;
-              stri++;
               break;
             case 'D':
-              if (datePart) {
+              if (datePart && unit < 3) {
                 okay &= sscanf((const char *) numStri, FMT_D "D", &dayDuration) == 1;
                 aUnitIsPresent = okay;
                 stri++;
+                unit = 3;
               } else {
                 okay = FALSE;
               } /* if */
               break;
             case 'T':
-              if (datePart) {
+              if (datePart && unit < 4 && numStri == stri) {
                 datePart = FALSE;
                 stri++;
+                unit = 4;
               } else {
                 okay = FALSE;
               } /* if */
               break;
             case 'H':
-              if (datePart) {
-                okay = FALSE;
-              } else {
+              if (!datePart && unit < 5) {
                 okay &= sscanf((const char *) numStri, FMT_D "H", &hourDuration) == 1;
                 aUnitIsPresent = okay;
                 stri++;
+                unit = 5;
+              } else {
+                okay = FALSE;
               } /* if */
               break;
             case 'S':
-              if (datePart) {
-                okay = FALSE;
-              } else {
+              if (!datePart && unit < 7) {
                 okay &= sscanf((const char *) numStri, FMT_D "S", &secondDuration) == 1;
                 aUnitIsPresent = okay;
                 stri++;
+                unit = 7;
+              } else {
+                okay = FALSE;
               } /* if */
               break;
             case '.':
-              if (datePart) {
-                okay = FALSE;
-              } else {
+              if (!datePart && unit < 8) {
                 negativeSeconds = *numStri == '-';
                 okay &= sscanf((const char *) numStri, FMT_D ".", &secondDuration) == 1;
                 if (okay) {
@@ -1154,6 +1164,9 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
                     } /* if */
                   } /* if */
                 } /* if */
+                unit = 8;
+              } else {
+                okay = FALSE;
               } /* if */
               break;
             default:
