@@ -28,6 +28,7 @@
 
 
 include "bigint.s7i";
+include "float.s7i";
 
 
 (**
@@ -384,6 +385,18 @@ const func bigRational: (attr bigRational) conv (in bigInteger: number) is func
     aRational.numerator := number;
     aRational.denominator := 1_;
   end func;
+
+
+const func float: BIG_RATIONAL_TO_DOUBLE (in bigInteger: numerator,
+                                          in bigInteger: denominator) is action "BIG_RATIONAL_TO_DOUBLE";
+
+
+(**
+ *  Convert a ''bigRational'' number to [[float]].
+ *  @return the [[float]] result of the conversion.
+ *)
+const func float: float (in bigRational: number) is
+  return BIG_RATIONAL_TO_DOUBLE(number.numerator, number.denominator);
 
 
 (**

@@ -28,6 +28,7 @@
 
 
 include "enable_io.s7i";
+include "float.s7i";
 
 
 (**
@@ -385,6 +386,13 @@ const func integer: ord (in bigInteger: number)                          is acti
  *  @exception RANGE_ERROR The result does not fit into an [[integer]].
  *)
 const func integer: integer (in bigInteger: number)                      is action "BIG_ORD";
+
+
+(**
+ *  Convert a ''bigInteger'' number to [[float]].
+ *  @return the [[float]] result of the conversion.
+ *)
+const func float: float (in bigInteger: number)                          is action "BIG_TO_DOUBLE";
 
 
 (**
