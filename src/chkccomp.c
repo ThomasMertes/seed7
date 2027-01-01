@@ -4639,6 +4639,35 @@ static void localtimeProperties (FILE *versionFile)
                                 "printf(\"%d\\n\",retval==0);return 0;}\n") && doTest() == 1) {
       fputs("#define HAS_GMTIME_S\n", versionFile);
     } /* if */
+    if (compileAndLinkOk("#include <stdio.h>\n#include <stdlib.h>\n"
+                         "#include <string.h>\n#include <time.h>\n"
+                         "#ifdef _WIN32\n"
+                         "#define putenv _putenv\n"
+                         "#define tzset _tzset\n"
+                         "#endif\n"
+                         "int main(int argc,char *argv[])\n"
+                         "{struct tm tm_val;\n"
+                         "time_t utc_time;\n"
+                         "if (putenv(\"TZ=CET-1CEST,M3.5.0/2,M10.5.0/3\") != 0) {\n"
+                         "  printf(\"2\\n\");\n"
+                         "} else {\n"
+                         "  tzset();\n"
+                         "  memset(&tm_val, 0, sizeof(tm_val));\n"
+                         "  tm_val.tm_year  = 2025 - 1900;\n"
+                         "  tm_val.tm_mon   = 3 - 1;\n"
+                         "  tm_val.tm_mday  = 30;\n"
+                         "  tm_val.tm_hour  = 2;\n"
+                         "  tm_val.tm_min   = 30;\n"
+                         "  tm_val.tm_sec   = 0;\n"
+                         "  tm_val.tm_isdst = 1;\n"
+                         "  utc_time = mktime(&tm_val);\n"
+                         "  if (utc_time != (time_t) -1 && tm_val.tm_hour == 2 && tm_val.tm_min == 30) {\n"
+                         "    printf(\"0\\n\");\n"
+                         "  } else {\n"
+                         "    printf(\"1\\n\");\n"
+                         "}}return 0;}\n")) {
+      fprintf(versionFile, "#define MKTIME_NORMALIZES_SPRING_GAP %d\n", doTest());
+    } /* if */
   } /* localtimeProperties */
 
 
