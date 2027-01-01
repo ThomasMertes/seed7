@@ -25,7 +25,8 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/tim_rtl.c                                       */
-/*  Changes: 2009, 2013 - 2015, 2018, 2020  Thomas Mertes           */
+/*  Changes: 2009, 2010, 2011, 2013 - 2015, 2018  Thomas Mertes     */
+/*  Changes: 2020, 2023, 2025, 2026  Thomas Mertes                  */
 /*  Content: Time access using the C capabilities.                  */
 /*                                                                  */
 /********************************************************************/
