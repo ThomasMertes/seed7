@@ -3482,9 +3482,9 @@ static void sqlBindTime (sqlStmtType sqlStatement, intType pos,
         } /* if */
         if (time_zone < 0) {
           if (unlikely(year == -1 && month == 12 && day == 31 &&
-                       (hour + (-time_zone) / 60 > 23 ||
-                       (hour + (-time_zone) / 60 == 23 &&
-                       minute + (-time_zone) % 60 > 59)))) {
+                       (hour - time_zone / 60 > 23 ||
+                       (hour - time_zone / 60 == 23 &&
+                       minute - time_zone % 60 > 59)))) {
             /* When time_zone would move the year from 1 BC to   */
             /* 1 AD, the function OCIDateTimeConstruct() fails.  */
             /* This is avoided by setting time_zone to zero.     */
@@ -3497,7 +3497,7 @@ static void sqlBindTime (sqlStmtType sqlStatement, intType pos,
           } /* if */
           timezoneStriLength =
               (memSizeType) sprintf(timezoneStri, "-" F_D(02) ":" F_D(02),
-                                    (-time_zone) / 60, (-time_zone) % 60);
+                                    - (time_zone / 60), - (time_zone % 60));
         } else {
           if (unlikely((year == 1 || year == -4712) && month == 1 && day == 1 &&
                        (time_zone / 60 > hour ||
