@@ -5756,10 +5756,11 @@ const proc: process (INT_MOD, in reference: function,
                 c_expr.expr &:= ">0";
               else
                 # Formula used: c=a%b,a<0^b<0&&c!=0?c+b:c
+                c_expr.expr &:= "(";
                 c_expr.expr &:= dividend_name;
-                c_expr.expr &:= "<0^";
+                c_expr.expr &:= "<0)^(";
                 c_expr.expr &:= divisor_name;
-                c_expr.expr &:= "<0";
+                c_expr.expr &:= "<0)";
               end if;
               c_expr.expr &:= "&&";
             end if;
