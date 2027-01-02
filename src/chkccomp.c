@@ -343,12 +343,6 @@
 #define COMMAND_SIZE 1024
 #define BUFFER_SIZE  4096
 
-#define FUNC_LOCALTIME_UNDEFINED   0
-#define FUNC_LOCALTIME             1
-#define FUNC_LOCALTIME_R           2
-#define FUNC_ALTERNATE_LOCALTIME_R 3
-#define FUNC_LOCALTIME_S           4
-
 static int testNumber = 0;
 static char c_compiler[COMMAND_SIZE];
 static const char *nullDevice = NULL;
@@ -4568,65 +4562,85 @@ static void determinePreprocessorProperties (FILE *versionFile)
 static void localtimeProperties (FILE *versionFile)
 
   {
-    int func_localtime = FUNC_LOCALTIME_UNDEFINED;
+    int has_localtime_r = 0;
+    int localtime_r_works_signed = 0;
+    int has_localtime_s = 0;
+    int localtime_s_works_signed = 0;
+    int has_localtime = 0;
     int localtime_works_signed = 0;
 
   /* localtimeProperties */
-#ifdef USE_ALTERNATE_LOCALTIME_R
-    func_localtime = FUNC_ALTERNATE_LOCALTIME_R
-    localtime_works_signed = isSignedType("time_t");
-#else
-    if (compileAndLinkOk("#include<time.h>\nint main(int argc,char *argv[])\n"
-                         "{time_t ts;struct tm res;struct tm*lt;\n"
-                         "lt=localtime_r(&ts,&res);return 0;}\n")) {
-      func_localtime = FUNC_LOCALTIME_R;
+    if (compileAndLinkOk("#include<stdio.h>\n#include<time.h>\nint main(int argc,char *argv[])\n"
+                         "{time_t ts=0;struct tm res;struct tm*lt;\n"
+                         "lt=localtime_r(&ts,&res);\n"
+                         "printf(\"%d\\n\",lt!=NULL);return 0;}\n") && doTest() == 1) {
+      has_localtime_r = 1;
       if (assertCompAndLnk("#include<stdio.h>\n#include<time.h>\n"
                            "int main(int argc,char *argv[])"
                            "{time_t ts=-2147483647-1;struct tm res;struct tm*lt;\n"
                            "lt=localtime_r(&ts,&res);\n"
                            "printf(\"%d\\n\",lt!=NULL&&lt->tm_year==1);return 0;}\n")) {
-        localtime_works_signed = doTest() == 1;
+        localtime_r_works_signed = doTest() == 1;
       } /* if */
-    } else if (compileAndLinkOk("#include<stdio.h>\n#include<time.h>\n"
-                                "int main(int argc,char *argv[])\n"
-                                "{time_t ts=0;struct tm res;int retval;\n"
-                                "retval=localtime_s(&res,&ts);\n"
-                                "printf(\"%d\\n\",retval==0);return 0;}\n") && doTest() == 1) {
-      func_localtime = FUNC_LOCALTIME_S;
+    } /* if */
+    if (compileAndLinkOk("#include<stdio.h>\n#include<time.h>\n"
+                         "int main(int argc,char *argv[])\n"
+                         "{time_t ts=0;struct tm res;int retval;\n"
+                         "retval=localtime_s(&res,&ts);\n"
+                         "printf(\"%d\\n\",retval==0);return 0;}\n") && doTest() == 1) {
+      has_localtime_s = 1;
       if (assertCompAndLnk("#include<stdio.h>\n#include<time.h>\n"
                            "int main(int argc,char *argv[])"
                            "{time_t ts=-2147483647-1;struct tm res;\n"
                            "printf(\"%d\\n\",localtime_s(&res,&ts)==0&&res.tm_year==1);return 0;}\n")) {
+        localtime_s_works_signed = doTest() == 1;
+      } /* if */
+    } /* if */
+    if (compileAndLinkOk("#include<stdio.h>\n#include<time.h>\nint main(int argc,char *argv[])\n"
+                         "{time_t ts=0;struct tm*lt;\n"
+                         "lt=localtime(&ts);\n"
+                         "printf(\"%d\\n\",lt!=NULL);return 0;}\n") && doTest() == 1) {
+      has_localtime = 1;
+      if (assertCompAndLnk("#include<stdio.h>\n#include<time.h>\n"
+                           "int main(int argc,char *argv[])"
+                           "{time_t ts=-2147483647-1;struct tm*lt;\n"
+                           "lt = localtime(&ts);\n"
+                           "printf(\"%d\\n\",lt!=NULL&&lt->tm_year==1);return 0;}\n")) {
         localtime_works_signed = doTest() == 1;
       } /* if */
-    } else if (assertCompAndLnk("#include<stdio.h>\n#include<time.h>\n"
-                                "int main(int argc,char *argv[])"
-                                "{time_t ts=-2147483647-1;struct tm*lt;\n"
-                                "lt = localtime(&ts);\n"
-                                "printf(\"%d\\n\",lt!=NULL&&lt->tm_year==1);return 0;}\n")) {
-      func_localtime = FUNC_LOCALTIME;
-      localtime_works_signed = doTest() == 1;
     } /* if */
-#endif
-    switch (func_localtime) {
-      case FUNC_LOCALTIME:
-        fputs("#define USE_LOCALTIME\n", versionFile);
-        break;
-      case FUNC_LOCALTIME_R:
-        fputs("#define USE_LOCALTIME_R\n", versionFile);
-        break;
-      case FUNC_ALTERNATE_LOCALTIME_R:
+    fprintf(versionFile, "#define HAS_LOCALTIME_R %d\n", has_localtime_r);
+    fprintf(versionFile, "#define HAS_LOCALTIME_S %d\n", has_localtime_s);
+    fprintf(versionFile, "#define HAS_LOCALTIME %d\n", has_localtime);
+#ifdef USE_ALTERNATE_LOCALTIME_R
+    fputs("#define USE_LOCALTIME_R\n", versionFile);
+    fprintf(versionFile, "#define LOCALTIME_WORKS_SIGNED %d\n",
+            isSignedType("time_t"));
+#else
+    if (has_localtime_r) {
+      fputs("#define USE_LOCALTIME_R\n", versionFile);
+      fprintf(versionFile, "#define LOCALTIME_WORKS_SIGNED %d\n",
+              localtime_r_works_signed);
+    } else if (has_localtime_s) {
+      if (localtime_s_works_signed) {
+        fputs("#define USE_LOCALTIME_S\n", versionFile);
+        fputs("#define LOCALTIME_WORKS_SIGNED 1\n", versionFile);
+      } else {
 #ifndef USE_ALTERNATE_LOCALTIME_R
         fputs("#define USE_ALTERNATE_LOCALTIME_R\n", versionFile);
 #endif
         fputs("#define USE_LOCALTIME_R\n", versionFile);
-        break;
-      case FUNC_LOCALTIME_S:
-        fputs("#define USE_LOCALTIME_S\n", versionFile);
-        break;
-    } /* switch */
-    fprintf(versionFile, "#define LOCALTIME_WORKS_SIGNED %d\n",
-            localtime_works_signed);
+        fprintf(versionFile, "#define LOCALTIME_WORKS_SIGNED %d\n",
+                isSignedType("time_t"));
+      } /* if */
+    } else if (has_localtime) {
+      fputs("#define USE_LOCALTIME\n", versionFile);
+      fprintf(versionFile, "#define LOCALTIME_WORKS_SIGNED %d\n",
+              localtime_works_signed);
+    } else {
+      fprintf(logFile, "\n *** Unable to determine localtime().\n");
+    } /* if */
+#endif
     if (compileAndLinkOk("#include<time.h>\n"
                          "int main(int argc,char *argv[])\n"
                          "{time_t ts;struct tm res;struct tm*lt;\n"
