@@ -74,13 +74,11 @@
 #define MINIMUM_TIMESTAMP_YEAR INT_SUFFIX(-292277022657)
 #define MAXIMUM_TIMESTAMP_YEAR  INT_SUFFIX(292277026596)
 
-#define isLeapYear(year) (((year) % 4 == 0 && (year) % 100 != 0) || (year) % 400 == 0)
-
 static const int monthDays[2][12] = {
     {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31},
     {31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}};
 
-static const time_t yearDays[2][13] = {
+const time_t yearDays[2][13] = {
     {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334, 366},
     {0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335, 367}};
 
@@ -1028,7 +1026,7 @@ boolType assignIsoDuration (const const_ustriType isoDuration,
     unsigned int unit = 0;
     boolType datePart = TRUE;
     boolType aUnitIsPresent = FALSE;
-    boolType negativeSeconds = FALSE;
+    boolType negativeSeconds;
     boolType roundUp = FALSE;
     memSizeType microsecStriLen;
     char microsecStri[6 + NULL_TERMINATION_LEN];

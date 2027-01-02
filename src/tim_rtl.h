@@ -29,6 +29,10 @@
 /*                                                                  */
 /********************************************************************/
 
+#define isLeapYear(year) (((year) % 4 == 0 && (year) % 100 != 0) || (year) % 400 == 0)
+
+extern const time_t yearDays[2][13];
+
 time_t unchecked_mkutc (struct tm *timeptr);
 void timFromOsTimestamp (time_t timestamp,
     intType *year, intType *month, intType *day, intType *hour,

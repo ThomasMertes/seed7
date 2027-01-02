@@ -226,26 +226,53 @@ void timNow (intType *year, intType *month, intType *day, intType *hour,
 
 
 
-struct tm *alternate_localtime_r (time_t *utc_seconds, struct tm *tm_result)
+struct tm *alternate_localtime_r (const time_t *utc_seconds, struct tm *tm_result)
 
   {
     union {
-      uint64Type nanosecs100; /*time since 1 Jan 1601 in 100ns units */
+      uint64Type nanosecs100; /* Time since 1 Jan 1601 in 100ns units. */
       FILETIME filetime;
-    } utc_time, time_zone_delta;
+    } utc_time;
+    TIME_ZONE_INFORMATION timeZoneInfo;
     SYSTEMTIME utc_time_struct;
     SYSTEMTIME local_time_struct;
-    static time_t time_zone_seconds = 1;
+    time_t std_offset_seconds;
+    int leap_year;
 
   /* alternate_localtime_r */
-    logFunction(printf("alternate_localtime_r(%ld)\n", *utc_seconds););
-    if (time_zone_seconds == 1) {
-      utc_time.nanosecs100 = (uint64Type) SECONDS_FROM_1601_TO_1970 * WINDOWS_TICK;
+    logFunction(printf("alternate_localtime_r(" FMT_T ")\n",
+                       *utc_seconds););
+    if (*utc_seconds >= 0 &&
+        /* The upper limit of TIMESTAMP_3000_12_31 is used  */
+        /* to support non-UCRT run-time libraries as well.  */
+        /* The upper limit of TIMESTAMP_3000_12_31 leaves   */
+        /* 24 hours room for possible timezone corrections. */
+        (int64Type) *utc_seconds < TIMESTAMP_3000_12_31) {
+#if HAS_LOCALTIME_S
+      if (localtime_s(tm_result, utc_seconds) != 0) {
+        tm_result = NULL;
+      } /* if */
+#else
+      tm_result = localtime(utc_seconds);
+#endif
+    } else if (unlikely((int64Type) *utc_seconds < -SECONDS_FROM_1601_TO_1970 ||
+                 (int64Type) *utc_seconds >
+                     (int64Type) (INT64TYPE_MAX / WINDOWS_TICK) - SECONDS_FROM_1601_TO_1970)) {
+      errno = EINVAL;
+      tm_result = NULL;
+    } else if (unlikely(GetTimeZoneInformation(&timeZoneInfo) == TIME_ZONE_ID_INVALID)) {
+      errno = EINVAL;
+      tm_result = NULL;
+    } else {
+      utc_time.nanosecs100 = (uint64Type) (
+          (int64Type) *utc_seconds + SECONDS_FROM_1601_TO_1970) * WINDOWS_TICK;
       if (unlikely(FileTimeToSystemTime(&utc_time.filetime, &utc_time_struct) == 0)) {
-        return NULL;
+        errno = EINVAL;
+        tm_result = NULL;
       } else if (unlikely(SystemTimeToTzSpecificLocalTime(
-          NULL, &utc_time_struct, &local_time_struct) == 0)) {
-        return NULL;
+          &timeZoneInfo, &utc_time_struct, &local_time_struct) == 0)) {
+        errno = EINVAL;
+        tm_result = NULL;
       } else {
         tm_result->tm_year  = local_time_struct.wYear - 1900;
         tm_result->tm_mon   = local_time_struct.wMonth - 1;
@@ -253,26 +280,24 @@ struct tm *alternate_localtime_r (time_t *utc_seconds, struct tm *tm_result)
         tm_result->tm_hour  = local_time_struct.wHour;
         tm_result->tm_min   = local_time_struct.wMinute;
         tm_result->tm_sec   = local_time_struct.wSecond;
-        time_zone_seconds = unchecked_mkutc(tm_result);
-        /* printf("%ld\n", time_zone_seconds); */
+        tm_result->tm_wday  = local_time_struct.wDayOfWeek;
+        leap_year = isLeapYear((intType) local_time_struct.wYear);
+        tm_result->tm_yday  = (int) yearDays[leap_year][tm_result->tm_mon] +
+                              local_time_struct.wDay - 1;
+        std_offset_seconds  = -(time_t) timeZoneInfo.Bias * 60;
+        tm_result->tm_isdst = unchecked_mkutc(tm_result) - *utc_seconds != std_offset_seconds;
       } /* if */
     } /* if */
-    utc_time.nanosecs100 = (uint64Type) (
-        (int64Type) *utc_seconds + SECONDS_FROM_1601_TO_1970) * WINDOWS_TICK;
-    if (unlikely(FileTimeToSystemTime(&utc_time.filetime, &utc_time_struct) == 0)) {
-      return NULL;
-    } else if (unlikely(SystemTimeToTzSpecificLocalTime(
-        NULL, &utc_time_struct, &local_time_struct) == 0)) {
-      return NULL;
-    } else {
-      tm_result->tm_year  = local_time_struct.wYear - 1900;
-      tm_result->tm_mon   = local_time_struct.wMonth - 1;
-      tm_result->tm_mday  = local_time_struct.wDay;
-      tm_result->tm_hour  = local_time_struct.wHour;
-      tm_result->tm_min   = local_time_struct.wMinute;
-      tm_result->tm_sec   = local_time_struct.wSecond;
-      tm_result->tm_isdst = unchecked_mkutc(tm_result) - *utc_seconds != time_zone_seconds;
-    } /* if */
+    logFunction(printf("alternate_localtime_r(" FMT_T ") --> ");
+                if (tm_result == NULL) {
+                  printf("NULL\n");
+                } else {
+                  printf("[%d, %d, %d, %d, %d, %d%s]\n",
+                         tm_result->tm_year, tm_result->tm_mon,
+                         tm_result->tm_mday, tm_result->tm_hour,
+                         tm_result->tm_min, tm_result->tm_sec,
+                         tm_result->tm_isdst ? ", (DST)" : "");
+                });
     return tm_result;
   } /* alternate_localtime_r */
 #endif

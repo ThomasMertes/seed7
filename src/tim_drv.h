@@ -38,8 +38,10 @@
 #endif
 
 /* Seconds between 1601-01-01 and 1970-01-01 */
-#define SECONDS_FROM_1601_TO_1970 INT64_SUFFIX(11644473600)
-#define WINDOWS_TICK UINT64_SUFFIX(10000000)
+#define SECONDS_FROM_1601_TO_1970  INT64_SUFFIX(11644473600)
+#define WINDOWS_TICK              UINT64_SUFFIX(10000000)
+#define TIMESTAMP_3000_12_31       INT64_SUFFIX(32535129600)
+#define TIMESTAMP_3001_01_01       INT64_SUFFIX(32535216000)
 
 #ifdef USE_ALTERNATE_LOCALTIME_R
 #define localtime_r alternate_localtime_r
@@ -52,7 +54,7 @@ void timNow (intType *year, intType *month, intType *day, intType *hour,
     intType *min, intType *sec, intType *micro_sec, intType *time_zone,
     boolType *is_dst);
 #ifdef USE_ALTERNATE_LOCALTIME_R
-struct tm *alternate_localtime_r (time_t *utc_seconds, struct tm *tm_result);
+struct tm *alternate_localtime_r (const time_t *utc_seconds, struct tm *tm_result);
 #endif
 #ifdef USE_ALTERNATE_UTIME
 int alternate_utime (const wchar_t *os_path, os_utimbuf_struct *utime_buf);
