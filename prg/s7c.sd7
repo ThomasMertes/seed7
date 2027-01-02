@@ -5858,7 +5858,7 @@ const proc: write_file_head is func
                     \typedef unsigned int fileNumType;\n\
                     \typedef int priorityType;\n\
                     \typedef uint16Type categoryType;");
-    writeln(c_prog, "typedef struct identStruct {\n\
+    writeln(c_prog, "struct identStruct {\n\
                     \  ustriType name;\n\
                     \  memSizeType length;\n\
                     \  identType next1;\n\
@@ -5870,7 +5870,7 @@ const proc: write_file_head is func
                     \  priorityType infix_priority;\n\
                     \  priorityType left_token_priority;\n\
                     \};");
-    writeln(c_prog, "typedef struct entityStruct {\n\
+    writeln(c_prog, "struct entityStruct {\n\
                     \  identType ident;\n\
                     \  objRefType syobject;\n\
                     \  listType fparam_list;\n\
@@ -5879,7 +5879,7 @@ const proc: write_file_head is func
                     \    entityType next;\n\
                     \  } data;\n\
                     \};");
-    writeln(c_prog, "typedef struct propertyStruct {\n\
+    writeln(c_prog, "struct propertyStruct {\n\
                     \  entityType entity;\n\
                     \  void *params;\n\
                     \  fileNumType file_number;\n\
