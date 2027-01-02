@@ -48,11 +48,14 @@
 #include "stdlib.h"
 #include "stdio.h"
 #include "string.h"
+#include "setjmp.h"
 
 #include "common.h"
 #include "data_rtl.h"
 #include "heaputl.h"
 #include "striutl.h"
+#include "stackutl.h"
+#include "segv_drv.h"
 #include "rtl_err.h"
 #include "int_rtl.h"
 
@@ -64,6 +67,16 @@
 #define TABLE_BITS 10
 #define TABLE_SIZE(bits) ((unsigned int) 1 << (bits))
 #define TABLE_MASK(bits) (TABLE_SIZE(bits)-1)
+
+/**
+ *  Hash element that is currently created by create_helem().
+ *  If a create function raises an exception this information
+ *  is used to free the element.
+ */
+typedef struct {
+    rtlHashElemType helem;
+    boolType hasKey;
+  } unfinishedHelemType;
 
 
 
@@ -103,8 +116,9 @@ static memSizeType free_helem (const const_rtlHashElemType old_helem,
 
 
 /**
- *  Free a hash table.
+ *  Free the elements of a hash table.
  *  This function uses old_hash->size and stops when no elements remain.
+ *  The hash table itself is not freed and its table is not changed.
  */
 static void free_hash (const const_rtlHashType old_hash,
     const destrFuncType key_destr_func, const destrFuncType data_destr_func)
@@ -120,20 +134,17 @@ static void free_hash (const const_rtlHashType old_hash,
                        (memSizeType) old_hash,
                        (memSizeType) key_destr_func,
                        (memSizeType) data_destr_func););
-    if (old_hash != NULL) {
-      to_free = old_hash->size;
-      if (to_free != 0) {
-        number = old_hash->table_size;
-        table = old_hash->table;
+    to_free = old_hash->size;
+    if (to_free != 0) {
+      number = old_hash->table_size;
+      table = old_hash->table;
+      do {
         do {
-          do {
-            number--;
-          } while (table[number] == NULL);
-          to_free -= free_helem(table[number],
-                                key_destr_func, data_destr_func);
-        } while (to_free != 0);
-      } /* if */
-      FREE_RTL_HASH(old_hash, old_hash->table_size);
+          number--;
+        } while (table[number] == NULL);
+        to_free -= free_helem(table[number],
+                              key_destr_func, data_destr_func);
+      } while (to_free != 0);
     } /* if */
     logFunction(printf("free_hash -->\n"););
   } /* free_hash */
@@ -141,7 +152,23 @@ static void free_hash (const const_rtlHashType old_hash,
 
 
 /**
- *  Free a hash table in case old_hash->size is wrong.
+ *  Free the elements of a hash table and leave it as empty hash table.
+ */
+static void clear_hash (const rtlHashType aHashMap,
+    const destrFuncType key_destr_func, const destrFuncType data_destr_func)
+
+  { /* clear_hash */
+    free_hash(aHashMap, key_destr_func, data_destr_func);
+    memset(aHashMap->table, 0,
+           aHashMap->table_size * sizeof(rtlHashElemType));
+    aHashMap->size = 0;
+  } /* clear_hash */
+
+
+
+/**
+ *  Free the elements of a hash table in case old_hash->size is wrong.
+ *  The hash table itself is not freed and its table is not changed.
  */
 static void free_hash2 (const const_rtlHashType old_hash,
     const destrFuncType key_destr_func, const destrFuncType data_destr_func)
@@ -156,15 +183,12 @@ static void free_hash2 (const const_rtlHashType old_hash,
                        (memSizeType) old_hash,
                        (memSizeType) key_destr_func,
                        (memSizeType) data_destr_func););
-    if (old_hash != NULL) {
-      table = old_hash->table;
-      for (number = 0; number < old_hash->table_size; number++) {
-        if (table[number] != NULL) {
-          free_helem(table[number], key_destr_func, data_destr_func);
-        } /* if */
-      } /* for */
-      FREE_RTL_HASH(old_hash, old_hash->table_size);
-    } /* if */
+    table = old_hash->table;
+    for (number = 0; number < old_hash->table_size; number++) {
+      if (table[number] != NULL) {
+        free_helem(table[number], key_destr_func, data_destr_func);
+      } /* if */
+    } /* for */
     logFunction(printf("free_hash2 -->\n"););
   } /* free_hash2 */
 
@@ -240,128 +264,155 @@ static rtlHashType new_hash (unsigned int bits)
 
 
 
-static rtlHashElemType create_helem (const const_rtlHashElemType source_helem,
+/**
+ *  Copy a hash element and all elements below it to *dest_helem.
+ *  The create functions of key and data might raise an exception.
+ *  In this case this function is left with longjmp(). Therefore an
+ *  element is only assigned to *dest_helem after its key and data have
+ *  been created. Until then it is referred to by unfinished->helem.
+ */
+static void create_helem (rtlHashElemType *const dest_helem,
+    const const_rtlHashElemType source_helem,
     const createFuncType key_create_func, const createFuncType data_create_func,
-    errInfoType *err_info)
+    volatile unfinishedHelemType *const unfinished, errInfoType *err_info)
 
   {
-    rtlHashElemType dest_helem;
+    rtlHashElemType helem;
 
   /* create_helem */
-    if (unlikely(!ALLOC_RECORD(dest_helem, rtlHashElemRecord, count.rtl_helem))) {
+    if (unlikely(!ALLOC_RECORD(helem, rtlHashElemRecord, count.rtl_helem))) {
       *err_info = MEMORY_ERROR;
     } else {
-      dest_helem->key.value =
-          key_create_func(source_helem->key.value);
-      dest_helem->data.value =
-          data_create_func(source_helem->data.value);
+      helem->next_less = NULL;
+      helem->next_greater = NULL;
+      unfinished->helem = helem;
+      helem->key.value = key_create_func(source_helem->key.value);
+      unfinished->hasKey = TRUE;
+      helem->data.value = data_create_func(source_helem->data.value);
+      *dest_helem = helem;
+      unfinished->helem = NULL;
+      unfinished->hasKey = FALSE;
       if (source_helem->next_less != NULL) {
-        dest_helem->next_less = create_helem(source_helem->next_less,
-            key_create_func, data_create_func, err_info);
-      } else {
-        dest_helem->next_less = NULL;
+        create_helem(&helem->next_less, source_helem->next_less,
+                     key_create_func, data_create_func,
+                     unfinished, err_info);
       } /* if */
-      if (source_helem->next_greater != NULL) {
-        dest_helem->next_greater = create_helem(source_helem->next_greater,
-            key_create_func, data_create_func, err_info);
-      } else {
-        dest_helem->next_greater = NULL;
+      if (source_helem->next_greater != NULL && *err_info == OKAY_NO_ERROR) {
+        create_helem(&helem->next_greater, source_helem->next_greater,
+                     key_create_func, data_create_func,
+                     unfinished, err_info);
       } /* if */
     } /* if */
-    return dest_helem;
   } /* create_helem */
 
 
 
-static rtlHashType create_hash (const const_rtlHashType source_hash,
-    const createFuncType key_create_func, const createFuncType data_create_func,
-    errInfoType *err_info)
-
-  {
-    unsigned int table_size;
-    unsigned int number;
-    const rtlHashElemType *source_helem;
-    rtlHashElemType *dest_helem;
-    rtlHashType dest_hash;
-
-  /* create_hash */
-    logFunction(printf("create_hash(" FMT_X_MEM ", " FMT_X_MEM ", "
-                                    FMT_X_MEM ", %d)\n",
-                       (memSizeType) source_hash,
-                       (memSizeType) key_create_func,
-                       (memSizeType) data_create_func, *err_info););
-    table_size = source_hash->table_size;
-    if (unlikely(!ALLOC_RTL_HASH(dest_hash, table_size))) {
-      *err_info = MEMORY_ERROR;
-    } else {
-      dest_hash->bits = source_hash->bits;
-      dest_hash->mask = source_hash->mask;
-      dest_hash->table_size = table_size;
-      dest_hash->size = source_hash->size;
-      if (source_hash->size == 0) {
-        memset(dest_hash->table, 0, table_size * sizeof(rtlHashElemType));
-      } else {
-        number = table_size;
-        source_helem = &source_hash->table[0];
-        dest_helem = &dest_hash->table[0];
-        while (number > 0) {
-          while (number > 0 && *source_helem == NULL) {
-            *dest_helem = NULL;
-            number--;
-            source_helem++;
-            dest_helem++;
-          } /* while */
-          if (number > 0 && *source_helem != NULL) {
-            *dest_helem = create_helem(*source_helem, key_create_func,
-                                       data_create_func, err_info);
-            number--;
-            source_helem++;
-            dest_helem++;
-          } /* if */
-        } /* while */
-      } /* if */
-    } /* if */
-    logFunction(printf("create_hash(*, %d) --> " FMT_X_MEM "\n",
-                       *err_info, (memSizeType) dest_hash););
-    return dest_hash;
-  } /* create_hash */
-
-
-
-static void copy_hash (const rtlHashType dest_hash, const const_rtlHashType source_hash,
+/**
+ *  Replace the elements of dest_table with copies of the source elements.
+ *  The old elements are freed step by step, to avoid that the elements
+ *  of two big hash tables exist in parallel. This function might be left
+ *  with longjmp(). Therefore dest_table never refers to freed elements.
+ */
+static void copy_table (rtlHashElemType *const dest_table,
+    const const_rtlHashType source_hash,
     const createFuncType key_create_func, const createFuncType data_create_func,
     const destrFuncType key_destr_func, const destrFuncType data_destr_func,
-    errInfoType *err_info)
+    volatile unfinishedHelemType *const unfinished, errInfoType *err_info)
 
   {
     unsigned int number;
-    const rtlHashElemType *source_helem;
-    rtlHashElemType *dest_helem;
+    rtlHashElemType old_helem;
+
+  /* copy_table */
+    for (number = 0;
+         number < source_hash->table_size && *err_info == OKAY_NO_ERROR;
+         number++) {
+      old_helem = dest_table[number];
+      if (old_helem != NULL) {
+        dest_table[number] = NULL;
+        free_helem(old_helem, key_destr_func, data_destr_func);
+      } /* if */
+      if (source_hash->table[number] != NULL) {
+        create_helem(&dest_table[number], source_hash->table[number],
+                     key_create_func, data_create_func,
+                     unfinished, err_info);
+      } /* if */
+    } /* for */
+  } /* copy_table */
+
+
+
+/**
+ *  Replace the elements of dest_hash with copies from source_hash.
+ *  The table sizes of dest_hash and source_hash must be equal.
+ *  The create functions of key and data might raise an exception.
+ *  This exception is caught, to free the elements copied so far.
+ *  @return OKAY_NO_ERROR if all elements have been copied, or
+ *          the number of the exception that occurred. In case of an
+ *          exception dest_hash is left as empty hash table and
+ *          error_file and error_line describe the exception.
+ */
+static int copy_hash (const rtlHashType dest_hash,
+    const const_rtlHashType source_hash,
+    const createFuncType key_create_func, const createFuncType data_create_func,
+    const destrFuncType key_destr_func, const destrFuncType data_destr_func)
+
+  {
+    volatile unfinishedHelemType unfinished = {NULL, FALSE};
+    errInfoType err_info = OKAY_NO_ERROR;
+    int fail_value;
 
   /* copy_hash */
     logFunction(printf("copy_hash(" FMT_X_MEM ", " FMT_X_MEM ")\n",
                        (memSizeType) dest_hash, (memSizeType) source_hash););
-    dest_hash->bits = source_hash->bits;
-    dest_hash->mask = source_hash->mask;
-    dest_hash->size = source_hash->size;
-    number = source_hash->table_size;
-    source_helem = &source_hash->table[0];
-    dest_helem = &dest_hash->table[0];
-    while (number > 0 && *err_info == OKAY_NO_ERROR) {
-      if (*dest_helem != NULL) {
-        free_helem(*dest_helem, key_destr_func, data_destr_func);
+    if (source_hash->size == 0) {
+      if (dest_hash->size != 0) {
+        clear_hash(dest_hash, key_destr_func, data_destr_func);
       } /* if */
-      if (*source_helem != NULL) {
-        *dest_helem = create_helem(*source_helem, key_create_func,
-                                   data_create_func, err_info);
+      fail_value = OKAY_NO_ERROR;
+    } else {
+      catch_stack_pos++;
+      if (unlikely(catch_stack_pos >= max_catch_stack &&
+                   !resizeCatchStackOkay())) {
+        /* In this case resizeCatchStackOkay() decrements catch_stack_pos. */
+        clear_hash(dest_hash, key_destr_func, data_destr_func);
+        error_file = __FILE__;
+        error_line = __LINE__;
+        fail_value = MEMORY_ERROR;
       } else {
-        *dest_helem = NULL;
+        fail_value = do_setjmp(catch_stack[catch_stack_pos]);
+        if (likely(fail_value == 0)) {
+          copy_table(dest_hash->table, source_hash,
+                     key_create_func, data_create_func,
+                     key_destr_func, data_destr_func,
+                     &unfinished, &err_info);
+          if (unlikely(err_info != OKAY_NO_ERROR)) {
+            error_file = __FILE__;
+            error_line = __LINE__;
+            fail_value = err_info;
+          } /* if */
+        } else {
+          resetExceptionCheck();
+        } /* if */
+        catch_stack_pos--;
+        if (likely(fail_value == OKAY_NO_ERROR)) {
+          dest_hash->size = source_hash->size;
+        } else {
+          if (unfinished.helem != NULL) {
+            if (unfinished.hasKey) {
+              key_destr_func(unfinished.helem->key.value);
+            } /* if */
+            FREE_RECORD(unfinished.helem, rtlHashElemRecord, count.rtl_helem);
+          } /* if */
+          free_hash2(dest_hash, key_destr_func, data_destr_func);
+          memset(dest_hash->table, 0,
+                 dest_hash->table_size * sizeof(rtlHashElemType));
+          dest_hash->size = 0;
+        } /* if */
       } /* if */
-      number--;
-      source_helem++;
-      dest_helem++;
-    } /* while */
-    logFunction(printf("copy_hash -->\n"););
+    } /* if */
+    logFunction(printf("copy_hash --> %d\n", fail_value););
+    return fail_value;
   } /* copy_hash */
 
 
@@ -757,6 +808,7 @@ printf("%lX\n", (long unsigned) aKey);
 /**
  *  Assign source to *dest.
  *  A copy function assumes that *dest contains a legal value.
+ *  If an exception is raised *dest is left as empty hash table.
  *  @exception MEMORY_ERROR Not enough memory to create dest.
  */
 void hshCpy (rtlHashType *const dest, const const_rtlHashType source,
@@ -764,27 +816,34 @@ void hshCpy (rtlHashType *const dest, const const_rtlHashType source,
     const createFuncType data_create_func, const destrFuncType data_destr_func)
 
   {
-    errInfoType err_info = OKAY_NO_ERROR;
+    rtlHashType dest_hash;
+    rtlHashType new_dest;
+    int fail_value;
 
   /* hshCpy */
     logFunction(printf("hshCpy(" FMT_X_MEM ", " FMT_X_MEM ")\n",
                        (memSizeType) *dest, (memSizeType) source););
-    if ((*dest)->table_size == source->table_size) {
-      /* The following check avoids an error for: aHash := aHash; */
-      if (*dest != source) {
-        copy_hash(*dest, source,
-            key_create_func, data_create_func,
-            key_destr_func, data_destr_func, &err_info);
+    dest_hash = *dest;
+    /* The following check avoids an error for: aHash := aHash; */
+    if (dest_hash != source) {
+      if (unlikely(dest_hash->table_size != source->table_size)) {
+        clear_hash(dest_hash, key_destr_func, data_destr_func);
+        new_dest = new_hash(source->bits);
+        if (unlikely(new_dest == NULL)) {
+          raise_error(MEMORY_ERROR);
+          return;
+        } else {
+          FREE_RTL_HASH(dest_hash, dest_hash->table_size);
+          *dest = new_dest;
+          dest_hash = new_dest;
+        } /* if */
       } /* if */
-    } else {
-      free_hash(*dest, key_destr_func, data_destr_func);
-      *dest = create_hash(source,
-          key_create_func, data_create_func, &err_info);
-    } /* if */
-    if (unlikely(err_info != OKAY_NO_ERROR)) {
-      free_hash2(*dest, key_destr_func, data_destr_func);
-      *dest = NULL;
-      raise_error(MEMORY_ERROR);
+      fail_value = copy_hash(dest_hash, source,
+          key_create_func, data_create_func,
+          key_destr_func, data_destr_func);
+      if (unlikely(fail_value != OKAY_NO_ERROR)) {
+        raise_error2(fail_value, error_file, error_line);
+      } /* if */
     } /* if */
     logFunction(printf("hshCpy -->\n"););
   } /* hshCpy */
@@ -803,18 +862,24 @@ rtlHashType hshCreate (const const_rtlHashType source,
     const createFuncType data_create_func, const destrFuncType data_destr_func)
 
   {
-    errInfoType err_info = OKAY_NO_ERROR;
+    int fail_value;
     rtlHashType result;
 
   /* hshCreate */
     logFunction(printf("hshCreate(" FMT_X_MEM ")\n",
                        (memSizeType) source););
-    result = create_hash(source,
-        key_create_func, data_create_func, &err_info);
-    if (unlikely(err_info != OKAY_NO_ERROR)) {
-      free_hash2(result, key_destr_func, data_destr_func);
-      result = NULL;
+    result = new_hash(source->bits);
+    if (unlikely(result == NULL)) {
       raise_error(MEMORY_ERROR);
+    } else {
+      fail_value = copy_hash(result, source,
+          key_create_func, data_create_func,
+          key_destr_func, data_destr_func);
+      if (unlikely(fail_value != OKAY_NO_ERROR)) {
+        FREE_RTL_HASH(result, result->table_size);
+        result = NULL;
+        raise_error2(fail_value, error_file, error_line);
+      } /* if */
     } /* if */
     logFunction(printf("hshCreate --> " FMT_X_MEM "\n",
                        (memSizeType) result););
@@ -833,7 +898,10 @@ void hshDestr (const const_rtlHashType old_hash,
 
   { /* hshDestr */
     logFunction(printf("hshDestr(" FMT_X_MEM ")\n", (memSizeType) old_hash););
-    free_hash(old_hash, key_destr_func, data_destr_func);
+    if (old_hash != NULL) {
+      free_hash(old_hash, key_destr_func, data_destr_func);
+      FREE_RTL_HASH(old_hash, old_hash->table_size);
+    } /* if */
     logFunction(printf("hshDestr -->\n"););
   } /* hshDestr */
 
@@ -1037,6 +1105,7 @@ rtlHashType hshGenHash (rtlHashElemType keyValuePairs,
       } /* while */
       if (unlikely(err_info != OKAY_NO_ERROR)) {
         free_hash(aHashMap, key_destr_func, data_destr_func);
+        FREE_RTL_HASH(aHashMap, aHashMap->table_size);
         raise_error(err_info);
         aHashMap = NULL;
       } /* if */
