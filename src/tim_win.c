@@ -1,7 +1,8 @@
 /********************************************************************/
 /*                                                                  */
 /*  tim_win.c     Time functions which call the Windows API.        */
-/*  Copyright (C) 1989 - 2011  Thomas Mertes                        */
+/*  Copyright (C) 1989 - 2011, 2013, 2015, 2016  Thomas Mertes      */
+/*  Copyright (C) 2018, 2021, 2022, 2024 - 2027  Thomas Mertes      */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -24,7 +25,8 @@
 /*                                                                  */
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/tim_win.c                                       */
-/*  Changes: 2006, 2009  Thomas Mertes                              */
+/*  Changes: 2006, 2009, 2010, 2011, 2013, 2015  Thomas Mertes      */
+/*  Changes: 2016, 2018, 2021, 2022, 2024 - 2027  Thomas Mertes     */
 /*  Content: Time functions which call the Windows API.             */
 /*                                                                  */
 /********************************************************************/
@@ -253,7 +255,14 @@ struct tm *alternate_localtime_r (const time_t *utc_seconds, struct tm *tm_resul
         tm_result = NULL;
       } /* if */
 #else
-      tm_result = localtime(utc_seconds);
+      {
+        struct tm *static_tm = localtime(utc_seconds);
+        if (static_tm == NULL) {
+          tm_result = NULL;
+        } else {
+          *tm_result = *static_tm;
+        } /* if */
+      }
 #endif
     } else if (unlikely((int64Type) *utc_seconds < -SECONDS_FROM_1601_TO_1970 ||
                  (int64Type) *utc_seconds >

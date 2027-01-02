@@ -2,7 +2,7 @@
 /*                                                                  */
 /*  tim_rtl.c     Time access using the C capabilities.             */
 /*  Copyright (C) 1989 - 2015, 2018, 2020, 2023  Thomas Mertes      */
-/*  Copyright (C) 2025, 2026  Thomas Mertes                         */
+/*  Copyright (C) 2025 - 2027  Thomas Mertes                        */
 /*                                                                  */
 /*  This file is part of the Seed7 Runtime Library.                 */
 /*                                                                  */
@@ -26,7 +26,7 @@
 /*  Module: Seed7 Runtime Library                                   */
 /*  File: seed7/src/tim_rtl.c                                       */
 /*  Changes: 2009, 2010, 2011, 2013 - 2015, 2018  Thomas Mertes     */
-/*  Changes: 2020, 2023, 2025, 2026  Thomas Mertes                  */
+/*  Changes: 2020, 2023, 2025 - 2027  Thomas Mertes                 */
 /*  Content: Time access using the C capabilities.                  */
 /*                                                                  */
 /********************************************************************/
