@@ -853,6 +853,8 @@ static bigIntType bigParseBasedPow2 (const const_striType stri, unsigned int shi
     } /* if */
     /* printf("mostSignificantDigitPos: " FMT_U_MEM "\n", mostSignificantDigitPos); */
     if (unlikely(mostSignificantDigitPos >= stri->size)) {
+      /* This covers the case stri->size == 0. */
+      /* In all other cases the variable negative has a value. */
       logError(printf("bigParseBasedPow2(\"%s\", %u): "
                       "Digit missing.\n",
                       striAsUnquotedCStri(stri), shift););
@@ -990,6 +992,8 @@ static bigIntType bigParseBased2To36 (const const_striType stri, unsigned int ba
     } /* if */
     /* printf("position: " FMT_U_MEM "\n", position); */
     if (unlikely(position >= stri->size)) {
+      /* This covers the case stri->size == 0. */
+      /* In all other cases the variable negative has a value. */
       logError(printf("bigParseBased2To36(\"%s\", %u): "
                       "Digit missing.\n",
                       striAsUnquotedCStri(stri), base););
@@ -4408,6 +4412,8 @@ bigIntType bigFromDecimalBuffer (const memSizeType size,
       } /* if */
     } /* if */
     if (unlikely(position >= size)) {
+      /* This covers the case size == 0. */
+      /* In all other cases the variable negative has a value. */
       logError(printf("bigFromDecimalBuffer(" FMT_U_MEM
                       ", \"%.*s%s\", %s%d): Digit missing.\n",
                       size, CSTRI_WITH_LIMIT(decimal, size),
@@ -6347,6 +6353,8 @@ bigIntType bigParse (const const_striType stri)
       } /* if */
     } /* if */
     if (unlikely(position >= stri->size)) {
+      /* This covers the case stri->size == 0. */
+      /* In all other cases the variable negative has a value. */
       logError(printf("bigParse(\"%s\"): "
                       "Digit missing.\n",
                       striAsUnquotedCStri(stri)););

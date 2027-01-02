@@ -412,6 +412,8 @@ intType getDecimalInt (const const_ustriType decimal, memSizeType length)
       } /* if */
     } /* if */
     if (unlikely(position >= length)) {
+      /* This covers the case length == 0. */
+      /* In all other cases the variable negative has a value. */
       logError(printf("getDecimalInt: Digit missing.\n"););
       raise_error(RANGE_ERROR);
       intResult = 0;
