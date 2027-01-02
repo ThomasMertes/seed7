@@ -96,12 +96,12 @@ s7: ../bin/s7 ../prg/s7
 
 s7c: ../bin/s7c ../prg/s7c
 
-../bin/s7: levelup next_lvl $(OBJ) $(ALL_S7_LIBS)
+../bin/s7: levelup next_lvl .WAIT $(OBJ) $(ALL_S7_LIBS)
 	$(CC) $(LDFLAGS) $(OBJ) $(ALL_S7_LIBS) $(ALL_SYSTEM_LIBS) -o ../bin/s7
 	rm next_lvl
 
 ../prg/s7:
-	ln -s ../bin/s7 ../prg
+	ln -sf ../bin/s7 ../prg
 
 ../bin/s7c: ../prg/s7c
 	cp -p ../prg/s7c ../bin
@@ -126,7 +126,8 @@ sql_srv.o: sql_srv.c
 	$(CC) $(CPPFLAGS) $(SQL_SERVER_INCLUDE_OPTION) $(CFLAGS) -c -o $@ $<
 
 all: depend
-	$(MAKE) -f mk_freebsd.mk s7 s7c
+	$(MAKE) -f mk_freebsd.mk s7
+	$(MAKE) -f mk_freebsd.mk s7c
 
 .PHONY: clean s7 s7c test check install all next_lvl strip clean_utils distclean uninstall
 
@@ -263,9 +264,12 @@ depend: version.h wrdepend
 ../bin/$(COMPILER_LIB): $(COMPILER_LIB_OBJ)
 	ar r ../bin/$(COMPILER_LIB) $(COMPILER_LIB_OBJ)
 
-../bin/%: ../prg/%.sd7 ../bin/s7c
-	../bin/s7c -l ../lib -b ../bin -O3 -oc3 $<
-	mv $(<:.sd7=) ../bin
+.for u in bas7 bigfiles calc7 cat comanche db7 diff7 find7 findchar ftp7 ftpserv hd \
+          ide7 make7 portfwd7 pv7 s7check sql7 sydir7 tar7 toutf8 which
+../bin/$(u): ../prg/$(u).sd7 ../bin/s7c
+	../bin/s7c -l ../lib -b ../bin -O3 -oc3 ../prg/$(u).sd7
+	mv ../prg/$(u) ../bin
+.endfor
 
 bas7: ../bin/bas7
 bigfiles: ../bin/bigfiles
